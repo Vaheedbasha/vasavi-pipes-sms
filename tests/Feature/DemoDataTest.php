@@ -10,6 +10,7 @@ use App\Models\ItemBalance;
 use App\Models\OutwardVoucher;
 use App\Models\StockMovement;
 use App\Models\StockVerification;
+use App\Models\SupplierReturn;
 use App\Models\User;
 use App\Services\StockLedger;
 use Database\Seeders\UomSeeder;
@@ -53,6 +54,8 @@ class DemoDataTest extends TestCase
             $this->assertSame($derived['quantity'], $balance->quantity);
             $this->assertSame($derived['stock_value'], $balance->stock_value);
         }
+
+        $this->assertSame(5, SupplierReturn::count());
 
         // A second run is refused (never duplicates data).
         $this->artisan('sms:demo-data')->assertFailed();

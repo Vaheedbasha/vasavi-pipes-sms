@@ -21,6 +21,7 @@ use App\Models\User;
 use App\Services\DepartmentReturnService;
 use App\Services\InwardService;
 use App\Services\OutwardService;
+use App\Services\ReturnAttachmentService;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -318,5 +319,20 @@ class DepartmentReturnTest extends TestCase
             ->assertHasFormErrors();
 
         $this->assertSame(0, DepartmentReturn::count());
+    }
+
+    public function test_attachments_are_optional_for_department_returns(): void
+    {
+        $return = $this->draft('1', '1', '0', $this->operator);
+        DepartmentReturnService::post($return, $this->operator); // posts without any attachment
+        $this->assertSame(VoucherStatus::Posted, $return->fresh()->status);
+
+        $second = $this->draft('1', '1', '0', $this->operator);
+        Storage::disk('local')->put('return-attachments/note.pdf', "%PDF-1.4\n%%EOF");
+        $attachment = ReturnAttachmentService::attachStored($second, 'return-attachments/note.pdf', 'note.pdf', $this->operator);
+
+        $this->actingAs($this->operator)->get(route('return-attachments.show', $attachment))->assertOk();
+        $second->delete();
+        Storage::disk('local')->assertMissing('return-attachments/note.pdf');
     }
 }

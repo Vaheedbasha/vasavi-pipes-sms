@@ -137,3 +137,11 @@ Do not use one generic status field to represent unrelated state machines if tha
 ### Local demo data
 
 `php artisan sms:demo-data` loads fictional data for every module through the real services (local environment only; refuses if items already exist). It creates a demo Stores Operator and prints its generated password once.
+
+### Phase 6C — Supplier Returns (implemented)
+
+- `supplier_returns` (code `SRT-0001`…) and `supplier_return_lines`. Status Draft → Pending approval → Approved → Posted (dispatched) → optionally Reversed; or Rejected (final). Each line references an Inward line through a composite FK `(inward_transaction_id, inward_line_id)`; there is no legacy/Opening Stock exception (C4 confirmed).
+- Quantity held by pending, approved and posted returns counts against the Inward line (returnable quantity). Rechecked at submit, approve and post under a lock on the Inward voucher. An Inward with such a return cannot be reversed.
+- Submit and Admin approval never change stock. The separate Post Return action (Operator or Admin, with a dispatch date) issues stock at the ORIGINAL Inward unit cost; the last returned unit takes the remaining line value. Insufficient stock refuses the post. Admin may reverse a posted return (reason mandatory), restoring the exact value.
+- `return_attachments` (polymorphic) holds optional supporting files for both Department Returns and Supplier Returns (C5 confirmed optional): PDF/JPG/PNG, 5 MB, up to 5, private disk, served by `return-attachments.show`.
+- `php artisan sms:demo-data --supplement` adds Supplier Return samples to an already-loaded local demo set.

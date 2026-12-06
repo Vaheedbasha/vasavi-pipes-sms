@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Support\Facades\Auth;
 use LogicException;
 
@@ -59,12 +60,19 @@ class DepartmentReturn extends Model
             if ($return->status !== VoucherStatus::Draft) {
                 throw new LogicException('Only draft Department Returns can be deleted.');
             }
+
+            $return->attachments->each->delete();
         });
     }
 
     public function lines(): HasMany
     {
         return $this->hasMany(DepartmentReturnLine::class);
+    }
+
+    public function attachments(): MorphMany
+    {
+        return $this->morphMany(ReturnAttachment::class, 'attachable');
     }
 
     public function outwardVoucher(): BelongsTo

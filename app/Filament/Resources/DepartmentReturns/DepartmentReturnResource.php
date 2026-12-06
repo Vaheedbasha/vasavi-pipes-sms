@@ -7,6 +7,8 @@ use App\Filament\Resources\DepartmentReturns\Pages\CreateDepartmentReturn;
 use App\Filament\Resources\DepartmentReturns\Pages\EditDepartmentReturn;
 use App\Filament\Resources\DepartmentReturns\Pages\ListDepartmentReturns;
 use App\Filament\Resources\DepartmentReturns\Pages\ViewDepartmentReturn;
+use App\Filament\Resources\Shared\ReturnAttachmentsRelationManager;
+use App\Filament\Support\ReturnAttachmentField;
 use App\Models\DepartmentReturn;
 use App\Models\OutwardLine;
 use App\Models\OutwardVoucher;
@@ -76,6 +78,7 @@ class DepartmentReturnResource extends Resource
                 ->helperText('May be backdated, but not earlier than the Outward date.'),
             Textarea::make('reason')->required()->rows(2)->maxLength(500),
             Textarea::make('inspection_remarks')->label('Inspection remarks')->required()->rows(2)->maxLength(1000),
+            ReturnAttachmentField::make(),
             Repeater::make('lines')
                 ->relationship('lines', modifyQueryUsing: fn (Builder $query, string $operation) => ($operation === 'view' && ! Auth::user()->isAdmin())
                     ? $query->select(['id', 'department_return_id', 'outward_voucher_id', 'outward_line_id', 'item_id', 'uom_id', 'received_quantity', 'accepted_quantity', 'rejected_quantity'])
@@ -149,6 +152,11 @@ class DepartmentReturnResource extends Resource
             ->recordActions([
                 ActionGroup::make([ViewAction::make(), EditAction::make(), DeleteAction::make()]),
             ]);
+    }
+
+    public static function getRelations(): array
+    {
+        return [ReturnAttachmentsRelationManager::class];
     }
 
     public static function getPages(): array

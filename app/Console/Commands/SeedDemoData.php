@@ -14,6 +14,7 @@ use App\Models\OpeningStock;
 use App\Models\OutwardVoucher;
 use App\Models\StockVerification;
 use App\Models\Supplier;
+use App\Models\SupplierReturn;
 use App\Models\Uom;
 use App\Models\User;
 use App\Services\DepartmentReturnService;
@@ -21,6 +22,7 @@ use App\Services\InwardService;
 use App\Services\OpeningStockService;
 use App\Services\OutwardService;
 use App\Services\StockVerificationService;
+use App\Services\SupplierReturnService;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
@@ -32,7 +34,7 @@ use Illuminate\Support\Str;
  */
 class SeedDemoData extends Command
 {
-    protected $signature = 'sms:demo-data';
+    protected $signature = 'sms:demo-data {--supplement : Only add Supplier Returns to an already-loaded demo set}';
 
     protected $description = 'Load fictional demo data for every module (local environment only; refuses if items already exist).';
 
@@ -49,6 +51,10 @@ class SeedDemoData extends Command
             $this->error('Demo data may only be loaded in the local environment.');
 
             return self::FAILURE;
+        }
+
+        if ($this->option('supplement')) {
+            return $this->supplement();
         }
 
         if (Item::query()->exists()) {
@@ -78,6 +84,7 @@ class SeedDemoData extends Command
         $this->outwards();
         $this->returns();
         $this->verifications();
+        $this->supplierReturns();
 
         $this->newLine();
         $this->info('Demo data loaded.');
@@ -85,6 +92,74 @@ class SeedDemoData extends Command
         $this->line('Operator password (shown once): '.$password);
 
         return self::SUCCESS;
+    }
+
+    /** Adds the Supplier Return samples to a demo set that was loaded before Supplier Returns existed. */
+    private function supplement(): int
+    {
+        $admin = User::query()->where('role', Role::Admin->value)->where('is_active', true)->orderBy('id')->first();
+        $operator = User::query()->where('email', 'operator@vasavi-demo.test')->first();
+
+        if (! $admin || ! $operator || ! Item::query()->where('name', 'Ball Bearing 6205')->exists()) {
+            $this->error('The demo set is not loaded; run sms:demo-data first.');
+
+            return self::FAILURE;
+        }
+
+        if (SupplierReturn::query()->exists()) {
+            $this->error('Supplier Returns already exist.');
+
+            return self::FAILURE;
+        }
+
+        $this->admin = $admin;
+        $this->operator = $operator;
+        $this->items = Item::query()->get()->keyBy('name')->all();
+        $this->supplierReturns();
+        $this->info('Supplier Return demo data added.');
+
+        return self::SUCCESS;
+    }
+
+    private function supplierReturns(): void
+    {
+        $inward = InwardTransaction::where('invoice_number', 'MB/0912')->firstOrFail();
+        $line = fn (string $name) => $inward->lines()->where('item_id', $this->items[$name]->id)->firstOrFail();
+
+        $make = function (string $reason, array $lines, ?string $creditNote = null) use ($inward) {
+            $this->as($this->operator);
+            $return = SupplierReturn::create(['inward_transaction_id' => $inward->id, 'reason' => $reason, 'credit_note_reference' => $creditNote]);
+            foreach ($lines as [$inwardLine, $qty]) {
+                $return->lines()->create(['inward_line_id' => $inwardLine->id, 'quantity' => $qty]);
+            }
+
+            return $return;
+        };
+
+        // Posted: approved by Admin, then dispatched.
+        $posted = $make('3 bearings failed incoming inspection', [[$line('Ball Bearing 6205'), 3]], 'DN-2041');
+        SupplierReturnService::submit($posted, $this->operator);
+        SupplierReturnService::approve($posted->fresh(), $this->admin);
+        SupplierReturnService::post($posted->fresh(), $this->operator);
+
+        // Approved, waiting for physical dispatch.
+        $approved = $make('Wrong V-belt section supplied', [[$line('V-Belt B-52'), 2]]);
+        SupplierReturnService::submit($approved, $this->operator);
+        SupplierReturnService::approve($approved->fresh(), $this->admin);
+
+        // Pending Admin approval.
+        $pending = $make('Bolts rusted in transit', [[$line('Hex Bolt M12'), 50]]);
+        SupplierReturnService::submit($pending, $this->operator);
+
+        // Rejected.
+        $rejected = $make('Return of usable stock', [[$line('Hex Bolt M12'), 20]]);
+        SupplierReturnService::submit($rejected, $this->operator);
+        SupplierReturnService::reject($rejected->fresh(), $this->admin, 'Stock is usable; keep it.');
+
+        // Draft.
+        $make('To be raised', [[$line('Ball Bearing 6205'), 1]]);
+
+        $this->as($this->admin);
     }
 
     private function as(User $user): void

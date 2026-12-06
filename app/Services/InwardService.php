@@ -3,12 +3,14 @@
 namespace App\Services;
 
 use App\Enums\MovementType;
+use App\Enums\SupplierReturnStatus;
 use App\Enums\VoucherStatus;
 use App\Exceptions\StockException;
 use App\Models\InwardTransaction;
 use App\Models\Item;
 use App\Models\StockMovement;
 use App\Models\Supplier;
+use App\Models\SupplierReturn;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -113,6 +115,10 @@ class InwardService
 
             if ($voucher->status !== VoucherStatus::Posted) {
                 throw new StockException('Only a posted voucher can be reversed.');
+            }
+
+            if (SupplierReturn::query()->where('inward_transaction_id', $voucher->getKey())->whereIn('status', SupplierReturnStatus::holdingQuantity())->exists()) {
+                throw new StockException('This voucher has pending, approved or posted Supplier Returns; reverse or reject those first.');
             }
 
             $movements = StockMovement::query()
