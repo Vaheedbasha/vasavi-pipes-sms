@@ -127,3 +127,13 @@ Do not use one generic status field to represent unrelated state machines if tha
 - Posting re-adds only the accepted quantity (`MovementType::DepartmentReturn`) at the original Outward unit cost; the final accepted unit takes the remaining issue value so totals never drift. Rejected quantity never touches stock. `unit_cost` / `return_value` are Admin-only.
 - Reversal (Admin, reason mandatory) removes exactly what was restocked and is blocked if a later movement exists for the item. An Outward voucher with a posted return cannot be reversed until the return is reversed.
 - C5 (attachments on returns) is still open: no upload field exists yet.
+
+### Phase 6B — Physical Stock Verification (implemented)
+
+- `stock_verifications` (code `SVF-0001`…) and `stock_verification_lines`. Status Draft → Pending approval → Posted (approved) or Rejected. The adjustment is not a separate table: each line keeps its `stock_movement_id` and Admin-only `adjustment_value`.
+- Submission snapshots `system_quantity` and `variance` (counted − system) and does not change stock. A reason is required for every non-zero variance. Counted figures are frozen after submission.
+- Admin approval posts every non-zero variance in one transaction as `MovementType::Adjustment` (shortage issued at WAC, surplus received at WAC — interim policy C11), and is refused if it would make stock negative. Rejection needs a reason and is final.
+
+### Local demo data
+
+`php artisan sms:demo-data` loads fictional data for every module through the real services (local environment only; refuses if items already exist). It creates a demo Stores Operator and prints its generated password once.
