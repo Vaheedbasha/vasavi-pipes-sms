@@ -152,3 +152,10 @@ Do not use one generic status field to represent unrelated state machines if tha
 - Period rule: an Outward counts in the period of its transaction date, a return in the period of its own date (a later return can make a later period negative).
 - Views: Department → Machine, Department, Machine, Item, Category, Month. Filters: date range (default current financial year from 1 April), Department, Machine (including "Machine Not Specified"), Category, Item. A shared machine is always allocated inside the Department of each Outward line.
 - Admin only: the page, its navigation entry and the service itself refuse Stores Operators.
+
+### Phase 8A — Role-specific dashboards (implemented)
+
+- No new tables. `App\Services\DashboardData` supplies the figures; valuation and approval queues refuse non-Admins at the service layer.
+- Admin: active items, stock valuation, low-stock alerts, pending master approvals (by type), pending Supplier Returns and Stock Verifications, approval queues with links, all drafts, low-stock list, recent movements, quick actions.
+- Stores Operator: active items, low-stock count, own drafts, own pending/rejected submissions (with rejection reason), low-stock list, recent movements, quick actions. No monetary value is computed or rendered for Operators.
+- Low stock = approved, active item with a minimum stock above zero whose on-hand quantity is at or below it (no ledger balance counts as zero).
