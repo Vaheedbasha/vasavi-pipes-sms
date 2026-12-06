@@ -1,0 +1,104 @@
+# 03 — Logical Data Model
+
+This is a logical design guide, not a demand to create every table in one migration. Inspect Laravel/Filament conventions and propose the concrete schema before implementation. Preserve stock traceability and monetary visibility restrictions.
+
+## 1. Core entities
+
+### Authentication and governance
+
+- `users` — name, email, password hash, account status, invitation/activation metadata and timestamps.
+- Role assignment — exactly Admin and Stores Operator. Use a well-maintained role/permission approach compatible with Filament; obtain approval before adding a role/permission package.
+- `invitations` (or equivalent) — invited email, assigned role, secure token hash, expiry, used timestamp, inviter and status.
+- `audit_logs` — actor, action, subject type/id, timestamp, request metadata where appropriate, before/after snapshots.
+- `notifications` — framework notifications and delivery status where needed.
+
+### Masters
+
+- `categories` — generated code, name, description if retained, approval status, creator, approver and timestamps.
+- `uoms` — code/name/label and active status; Admin-managed.
+- `items` — generated code, name, category, fixed UOM, minimum stock, approval status and lifecycle metadata.
+- `suppliers` — generated code, name and owner-approved supplier contact/tax/address fields, approval status and lifecycle metadata.
+- `departments` — code and name.
+- `machines` — code and name.
+- `department_machine` — pivot associating one Machine with one or more Departments.
+
+### Stock transaction headers and lines
+
+Use explicit transaction header/line tables or a consistent, well-justified polymorphic design. Prefer explicit tables when they improve integrity and readability.
+
+- `opening_stock` / opening stock lines — item, quantity, total value, transaction date, entry actor and posting metadata.
+- `inward_transactions` — supplier, invoice number/date, notes, transaction date, status, creator, poster and timestamps.
+- `inward_lines` — item, quantity, UOM snapshot/reference, item total amount, derived unit cost/value snapshot.
+- `outward_vouchers` — voucher number/date, Department, manual Requested By text, Issued By user, status, attachment reference, posting metadata.
+- `outward_lines` — item, quantity, UOM snapshot/reference, optional Machine, quantity/value snapshots and original line references.
+- `department_returns` — original Outward reference, Department, received/accepted/rejected quantities, reason, inspection remarks and posting metadata.
+- `supplier_returns` — supplier, original Inward reference, reason, supporting note reference, approval metadata and separate dispatch/post metadata.
+- `stock_verifications` — count session/reference, item, system quantity snapshot, counted quantity, variance, reason, submitted/approved/posted metadata.
+- `stock_adjustments` — signed quantity delta, reason, source verification/correction reference, actor and posting metadata.
+
+### Ledger and valuation
+
+- `stock_movements` — immutable posted movement rows with item, movement type, source transaction/line, transaction date, actual entry/post timestamp, quantity in, quantity out, resulting quantity or a reproducible balance reference, actor and valuation fields restricted to Admin.
+- `item_valuations` or equivalent — maintain the current WAC/stock value or a reproducible valuation state. Do not allow direct UI editing.
+- Posted source transactions must remain traceable to their ledger movements.
+
+### Files and settings
+
+- `media`/attachments or an equivalent private-file metadata table for mandatory Outward voucher attachments and optional approved supporting evidence.
+- `system_settings` — company profile, currency, timezone, financial year, reorder/email settings and backup configuration. Avoid storing raw credentials here unless encrypted using an approved secret-management mechanism.
+
+## 2. Important relationships
+
+- Category has many Items.
+- UOM has many Items; each Item uses one fixed UOM in V1.
+- Supplier has many Inward transactions and Supplier Returns.
+- Department has many Outward vouchers and Department Returns.
+- Department and Machine have a many-to-many relationship.
+- Outward voucher has many Outward lines.
+- Inward transaction has many Inward lines.
+- Each Outward line references one Item and optionally one Machine.
+- Department Return lines reference the original Outward line.
+- Supplier Return lines reference the original Inward line where available.
+- Each stock movement references the source transaction/line that caused it.
+- Users are referenced as creators, submitters, approvers, posters and audit actors.
+
+## 3. Data integrity rules
+
+- Use foreign keys for master and transaction relationships.
+- Use unique constraints for generated codes and voucher/reference numbers within the agreed scope.
+- Validate quantity > 0 for normal stock movement lines.
+- Prevent accepted + rejected Department Return quantity from differing from received quantity.
+- Prevent returned Department quantity exceeding remaining returnable quantity.
+- Prevent Supplier Return quantity exceeding eligible original Inward quantity, except for an explicitly approved legacy exception.
+- Prevent Outward quantity from taking stock below zero.
+- Prevent selecting a Machine not associated with the Outward Department.
+- A posted transaction's original values and posted ledger movements must be immutable to normal users.
+- Use database transactions and suitable locking when posting stock-sensitive multi-line vouchers.
+- Store time values consistently and present them in Asia/Kolkata.
+- Preserve decimal precision for quantities and monetary calculations according to the final supported UOM and currency precision; do not use binary floating-point for money.
+
+## 4. Derived values
+
+- Item current stock is derived from posted ledger movements.
+- WAC/stock value is derived from approved valuation movements.
+- Inward effective unit cost is derived from item total divided by quantity, subject to the confirmed landed-cost policy.
+- Outward issue value is snapshotted at posting time.
+- Accepted Department Return value uses the original Outward issue valuation.
+- Supplier Return valuation uses the original Inward valuation.
+- Department net consumption equals Outward value less accepted Department Return value.
+- `Machine Not Specified` is a reporting bucket, not a user-created Machine master record.
+
+## 5. Lifecycle/status concepts
+
+Use clear, consistently named statuses. Exact enum/string values should be proposed before migrations are created. Expected lifecycle concepts include:
+
+- Draft
+- Submitted/Pending Approval
+- Approved
+- Rejected
+- Posted
+- Reversed/Corrected
+- Active/Inactive
+- Invited/Accepted/Expired/Disabled
+
+Do not use one generic status field to represent unrelated state machines if that would make integrity or permissions ambiguous.

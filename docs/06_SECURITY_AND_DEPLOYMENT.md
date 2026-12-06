@@ -1,0 +1,91 @@
+# 06 — Security and Deployment Principles
+
+## 1. Environment separation
+
+Maintain separate environments:
+
+- Local development on the developer's Windows computer.
+- Hostinger pilot/staging environment.
+- Company-owned production environment after acceptance.
+
+Each environment has its own `.env`, database, application key, mail configuration and storage credentials. Never copy a production `.env` into local development or commit secrets to Git.
+
+## 2. Authentication and sessions
+
+- Use Laravel's secure authentication mechanisms and Filament panel authentication.
+- Hash passwords using Laravel's supported secure password hashing.
+- Apply login rate limiting and secure password reset flow.
+- Use HTTPS on hosted environments.
+- Use secure, HTTP-only and appropriate SameSite session cookies.
+- Disabling an account must revoke active sessions.
+- V1 has no 2FA and no inactivity-based forced logout requirement.
+- Encourage sign-out on shared factory computers; do not interpret the no-auto-logout decision as permission to use insecure sessions.
+
+## 3. Authorization and data privacy
+
+- Use server-side policies and action authorization.
+- Admin-only monetary information must not be sent to the Stores Operator browser, even if it is merely hidden in the UI.
+- Stores Operator exports and reports must remain quantity-only.
+- Validate ownership, Department/Machine relationship and transaction state on the server.
+- Never trust client-supplied role, price, WAC, stock balance or posting status.
+
+## 4. Private files
+
+- Keep private uploaded files outside the public web root using Laravel private storage.
+- Outward voucher attachment is mandatory.
+- Supporting evidence for returns may be optional subject to the confirmation checkpoints.
+- No Supplier Inward invoice image/PDF upload is required.
+- Serve private files through authorized controller/routes or an equivalent protected delivery method.
+- Validate file type, size and content as appropriate; use safe filenames and do not trust user-supplied paths.
+- Back up private files together with the database.
+
+## 5. Database and stock integrity
+
+- Use MariaDB/MySQL-compatible migrations and test on the same database family intended for deployment.
+- Use decimal types for monetary values; never use binary floating-point for money.
+- Use database transactions for posting multi-line vouchers and applying stock movements.
+- Lock or otherwise safely serialize item balance changes to prevent race-condition negative stock.
+- Preserve a traceable stock ledger and immutable posted records.
+- Do not hard-delete masters referenced by posted movements.
+- Backdate handling must follow the confirmed chronological valuation policy.
+
+## 6. Application configuration
+
+### Local
+
+- `APP_ENV=local`
+- `APP_DEBUG=true` may be used only in the local development environment.
+- Local database is separate from Hostinger.
+- Use `php artisan serve` for the initial local testing workflow unless the owner chooses another local server setup.
+
+### Hosted/pilot/production
+
+- `APP_ENV=production`
+- `APP_DEBUG=false`
+- HTTPS enforced.
+- Correct host/domain in `APP_URL`.
+- Private storage and `.env` remain outside the public web root.
+- Configure secure mail delivery before enabling invitations/password resets.
+- Set correct Asia/Kolkata timezone behavior.
+- Run migrations with a controlled deployment process and backup first.
+
+## 7. Hosting and ownership plan
+
+- Initial pilot may be deployed to the developer's Hostinger account and temporary domain with clear disclosure that it is a pilot environment.
+- If the company accepts the system, move it to company-owned hosting and domain.
+- Company should own the production domain, Hostinger account, source repository, database, private documents and backup account.
+- Proposed production subdomain: `stores.vasavipipes.com`, subject to company DNS/domain control.
+- Keep configuration portable. Do not hardcode host-specific paths or credentials.
+- Hostinger Premium may be used for the pilot; monitor resource/disk use before production sizing.
+
+## 8. Backups and disaster recovery
+
+- Daily database and uploaded-document backups are required.
+- Cloudflare R2 is the selected independent backup destination.
+- Keep backup credentials outside source code and encrypt/protect backup objects.
+- Define retention and restore-test schedule with the owner before production sign-off.
+- A backup is not considered verified until a restore test succeeds.
+
+## 9. Deployment rule
+
+Do not begin public deployment merely because the login screen works. Deployment readiness requires functional tests, permission tests, stock integrity tests, backup/restore verification, HTTPS, correct private file delivery and reviewed environment configuration.

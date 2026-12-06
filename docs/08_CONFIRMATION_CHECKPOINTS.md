@@ -1,0 +1,64 @@
+# 08 — Confirmation Checkpoints Before Affected Features
+
+Most core business requirements are already established. The items below are deliberately separated because their exact implementation policy is not fully settled in the project notes. Claude Code must not silently invent answers. These checkpoints do not block unrelated foundation work.
+
+## C1. Additional landed costs on Inward
+
+Established: each Inward line records quantity and item total; the system derives effective unit cost. WAC is used.
+
+Confirm before implementing final cost allocation:
+
+- Are freight, transport, loading/handling and other directly attributable costs entered separately and allocated to item lines?
+- How are recoverable GST, non-recoverable taxes and discounts treated in inventory valuation?
+
+Earlier discussion considered landed costs, but the later simplified entry design did not fully settle the detailed fields/allocation method.
+
+## C2. Supplier invoice with one combined total and no item-wise prices
+
+Established: multi-item invoices are supported and each item line has an item total from which unit cost is derived.
+
+Confirm the operator workflow when the supplier invoice provides only one combined total for multiple item lines. A manual allocation across lines was proposed; do not automatically divide equally or invent item costs.
+
+## C3. Backdated Inward and WAC recalculation
+
+Established: backdated transaction dates are allowed and actual entry timestamps are recorded. Outward valuation is snapshotted at posting time.
+
+Confirm how the system handles a backdated Inward that changes chronological WAC and whether later Outward valuations/stock value must be recalculated or preserved as originally posted. This is a critical valuation/accounting policy. Do not implement silent retroactive valuation changes.
+
+## C4. Supplier Return against Opening Stock
+
+Established: Supplier Return normally references the original Inward transaction.
+
+Confirm whether Admin may authorize an exception for legacy Opening Stock where no original Supplier/Inward reference exists, and what mandatory reason/evidence should be recorded.
+
+## C5. Supporting evidence on returns
+
+Established: Outward voucher attachment is mandatory. Supplier Inward invoice image/PDF capture is not required.
+
+Confirm whether attachments for Department Returns and Supplier Returns are optional, mandatory or not required. Do not add a requirement for invoice capture on Inward.
+
+## C6. Backup retention
+
+Established: daily database and uploaded-document backups; Cloudflare R2 as independent backup destination; restore tests required.
+
+Confirm retention duration (for example daily/weekly/monthly retention windows) and the approved restore-test frequency before production sign-off.
+
+## C7. Item UOM change after stock activity
+
+The working design is one fixed UOM per Item with no automatic conversion. A proposed safeguard was to lock UOM changes after the first stock movement. Confirm whether the system should block a UOM change permanently after movement, or allow only an Admin-controlled migration/correction process.
+
+## C8. Final required Supplier fields
+
+Supplier Code and Supplier Name are established. Contact Person, Phone, Email, Address and GSTIN were proposed as supporting fields. Confirm which are required versus optional before enforcing mandatory validation.
+
+## C9. Department/Machine master permissions
+
+Working access design: Admin manages Department and Machine masters; Stores Operator selects approved values in transactions. Confirm if this remains the intended rule before those screens are built.
+
+## C10. Recycle Bin permanent deletion safeguards
+
+Established: Admin-only Recycle Bin; manual retention until Admin permanently deletes. Masters used by transactions should be deactivated, not deleted. Confirm any retention/audit restrictions for permanently deleting unreferenced records and soft-deleted attachments.
+
+## How to resolve
+
+When a phase reaches one of these items, Claude Code should ask the project owner one focused question at a time, record the approved answer in this file and the relevant module document, then continue. Do not ask the owner to reconfirm decisions that are already established elsewhere in this documentation.
