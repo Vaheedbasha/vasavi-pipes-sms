@@ -109,3 +109,12 @@ Do not use one generic status field to represent unrelated state machines if tha
 - **Ledger:** `stock_movements` rows are immutable and written only by `App\Services\StockLedger` inside a DB transaction with a row lock on `item_balances`. `item_balances` is a projection of the ledger (quantity, stock value, WAC) and is never edited from a screen.
 - **Corrections:** an Admin-only reversal books an opposite ledger row with a mandatory reason; the original stays visible. An Opening Stock reversal is blocked if later movements exist for the item (use an adjustment instead).
 - **Opening Stock:** allowed only for an item with no active stock history (an item whose opening was reversed may be re-entered). Transaction date may be backdated but not future; the actual entry timestamp is always recorded. Operators may enter the opening value as input but never see monetary values after saving.
+
+### Phase 5 — Outward (implemented)
+
+- `outward_vouchers` (code `OUT-0001`…), `outward_lines`, `outward_attachments`. Status Draft → Posted → Reversed; `created_by` is the Issued By user; `requested_by` is free text.
+- `outward_lines.department_id` is a server-set copy of the voucher's Department. A composite foreign key `(department_id, machine_id)` → `department_machine` makes the database itself refuse a Machine not associated with the Department. A Machine association with Outward history cannot be removed.
+- Posting issues each line at the current WAC via `StockLedger::issue()`, in one transaction (item id order). The per-line `unit_cost`, `issue_value` and `stock_movement_id` snapshot is written once and never recalculated (C3 interim: entry-order WAC, owner-accepted).
+- Reversal (Admin, reason mandatory) returns the quantity at exactly the original issue value through a `Reversal` ledger row; the original voucher stays visible.
+- Attachments: PDF/JPG/PNG, max 5 MB, max 5 files, on the private `local` disk, type re-checked from file content, served only by `outward-attachments.show` for active signed-in users. Required to post (drafts may be saved without).
+- Operators never receive `unit_cost` / `issue_value` (Admin-only columns, excluded from the Operator view query).

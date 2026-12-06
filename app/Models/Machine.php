@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 
 #[Fillable(['name'])]
@@ -74,6 +75,12 @@ class Machine extends Model
 
         if ($allowed->count() !== $ids->count()) {
             throw new InvalidArgumentException('Unknown or inactive department selected.');
+        }
+
+        $removed = $current->diff($ids);
+
+        if ($removed->isNotEmpty() && DB::table('outward_lines')->where('machine_id', $this->getKey())->whereIn('department_id', $removed)->exists()) {
+            throw new InvalidArgumentException('This machine has Outward history for a department you are removing; keep that association.');
         }
 
         $before = $current->sort()->values()->all();
