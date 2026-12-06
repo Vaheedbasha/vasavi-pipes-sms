@@ -3,7 +3,7 @@
 #   cd ~/domains/<site>/vasavi-sms && bash deploy/deploy.sh
 #
 # Layout:  DOMAIN/vasavi-sms (this git checkout, not web accessible)  ->  DOMAIN/public_html (web root)
-# Override the PHP binary if SSH's default is older than 8.3:  PHP=/opt/alt/php83/usr/bin/php bash deploy/deploy.sh
+# Override the PHP binary if SSH's default is older than 8.4:  PHP=/opt/alt/php84/usr/bin/php bash deploy/deploy.sh
 set -euo pipefail
 
 PHP="${PHP:-php}"

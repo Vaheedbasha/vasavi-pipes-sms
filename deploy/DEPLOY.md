@@ -10,7 +10,7 @@ DOMAIN/vasavi-sms/    <- git checkout of the application (.env, vendor, storage,
 Repository: `https://github.com/Vaheedbasha/vasavi-pipes-sms` (private).
 
 ## 1. hPanel (browser) — once
-1. Websites > this site > PHP Configuration: choose **PHP 8.3 or higher**; enable extensions
+1. Websites > this site > PHP Configuration: choose **PHP 8.4 or higher**; enable extensions
    `mbstring, xml, zip, gd, intl, bcmath, pdo_mysql, fileinfo, openssl, curl`.
 2. Databases > MySQL: create a database + user. Note the full names (they start with `u422645837_`).
 3. Advanced > SSH Access: enable and note host/port/user.
@@ -39,7 +39,7 @@ php artisan db:seed --class=UomSeeder --force
 php artisan sms:create-admin     # prompts for the first Admin's name, email and password
 bash deploy/deploy.sh            # publishes assets into public_html and builds caches
 ```
-If `php` is older than 8.3 on SSH, prefix with `PHP=/opt/alt/php83/usr/bin/php` (or the path Hostinger shows)
+If `php` is older than 8.4 on SSH, prefix with `PHP=/opt/alt/php84/usr/bin/php` (or the path Hostinger shows)
 for `deploy.sh`, and call that binary directly for the artisan/composer commands above.
 
 ## 4. Scheduler (backups, recycle-bin purge)
