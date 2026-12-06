@@ -1,0 +1,63 @@
+# Deploying Vasavi SMS to Hostinger (pilot) — via Git
+
+Layout on the server (`DOMAIN` = `/home/u422645837/domains/steady-skyblue-mole-05.hostingersite.com`):
+
+```
+DOMAIN/public_html/   <- web root: index.php, .htaccess, build/, css/, js/, fonts/ (copied by deploy.sh)
+DOMAIN/vasavi-sms/    <- git checkout of the application (.env, vendor, storage, source) — NOT web accessible
+```
+
+Repository: `https://github.com/Vaheedbasha/vasavi-pipes-sms` (private).
+
+## 1. hPanel (browser) — once
+1. Websites > this site > PHP Configuration: choose **PHP 8.3 or higher**; enable extensions
+   `mbstring, xml, zip, gd, intl, bcmath, pdo_mysql, fileinfo, openssl, curl`.
+2. Databases > MySQL: create a database + user. Note the full names (they start with `u422645837_`).
+3. Advanced > SSH Access: enable and note host/port/user.
+4. File Manager: back up or delete the old files inside `public_html`.
+
+## 2. Let the server read the private repo — once (SSH)
+```
+ssh-keygen -t ed25519 -C "hostinger-vasavi-sms" -f ~/.ssh/id_ed25519 -N ""
+cat ~/.ssh/id_ed25519.pub
+```
+Copy that line into GitHub > repo > Settings > Deploy keys > Add deploy key (leave "Allow write access" OFF).
+Then check: `ssh -T git@github.com`.
+
+## 3. First install — once (SSH)
+```
+cd ~/domains/steady-skyblue-mole-05.hostingersite.com
+git clone git@github.com:Vaheedbasha/vasavi-pipes-sms.git vasavi-sms
+cd vasavi-sms
+cp deploy/env.production.template .env
+nano .env            # fill DB_DATABASE / DB_USERNAME / DB_PASSWORD
+composer install --no-dev --optimize-autoloader
+php artisan key:generate --force
+chmod -R u+rwX storage bootstrap/cache
+php artisan migrate --force
+php artisan db:seed --class=UomSeeder --force
+php artisan sms:create-admin     # prompts for the first Admin's name, email and password
+bash deploy/deploy.sh            # publishes assets into public_html and builds caches
+```
+If `php` is older than 8.3 on SSH, prefix with `PHP=/opt/alt/php83/usr/bin/php` (or the path Hostinger shows)
+for `deploy.sh`, and call that binary directly for the artisan/composer commands above.
+
+## 4. Scheduler (backups, recycle-bin purge)
+hPanel > Advanced > Cron Jobs, every minute:
+`cd /home/u422645837/domains/steady-skyblue-mole-05.hostingersite.com/vasavi-sms && php artisan schedule:run`
+
+## 5. Check
+Open the site URL, sign in as the Admin, then Settings > "Run backup now". Do NOT load demo data on the server.
+
+## Updating later (every release)
+On your PC (the build output `public/build` is committed, the server has no Node):
+```
+npm run build
+git add -A && git commit -m "..." && git push
+```
+On the server, after taking a backup if the release has migrations (Settings > Run backup now):
+```
+cd ~/domains/steady-skyblue-mole-05.hostingersite.com/vasavi-sms && bash deploy/deploy.sh
+```
+`deploy.sh` puts the site in maintenance mode, pulls, installs PHP dependencies, migrates, copies assets
+to `public_html`, rebuilds caches and brings the site back up. `.env` and `storage/` are never touched.
