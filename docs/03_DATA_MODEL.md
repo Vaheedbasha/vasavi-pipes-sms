@@ -118,3 +118,12 @@ Do not use one generic status field to represent unrelated state machines if tha
 - Reversal (Admin, reason mandatory) returns the quantity at exactly the original issue value through a `Reversal` ledger row; the original voucher stays visible.
 - Attachments: PDF/JPG/PNG, max 5 MB, max 5 files, on the private `local` disk, type re-checked from file content, served only by `outward-attachments.show` for active signed-in users. Required to post (drafts may be saved without).
 - Operators never receive `unit_cost` / `issue_value` (Admin-only columns, excluded from the Operator view query).
+
+### Phase 6A — Department Returns (implemented)
+
+- `department_returns` (code `DRT-0001`…) and `department_return_lines`. A return references one posted Outward voucher; each line references an Outward line through a composite FK `(outward_voucher_id, outward_line_id)`, so the database rejects a line from another voucher. The original voucher cannot be changed after creation.
+- Database check: `accepted + rejected = received`, `received > 0`.
+- Returnable quantity = issued quantity − received quantity (accepted + rejected) on posted, non-reversed returns. Enforced under row locks at posting.
+- Posting re-adds only the accepted quantity (`MovementType::DepartmentReturn`) at the original Outward unit cost; the final accepted unit takes the remaining issue value so totals never drift. Rejected quantity never touches stock. `unit_cost` / `return_value` are Admin-only.
+- Reversal (Admin, reason mandatory) removes exactly what was restocked and is blocked if a later movement exists for the item. An Outward voucher with a posted return cannot be reversed until the return is reversed.
+- C5 (attachments on returns) is still open: no upload field exists yet.

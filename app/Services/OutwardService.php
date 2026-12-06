@@ -6,6 +6,7 @@ use App\Enums\MovementType;
 use App\Enums\VoucherStatus;
 use App\Exceptions\StockException;
 use App\Models\Department;
+use App\Models\DepartmentReturn;
 use App\Models\Item;
 use App\Models\Machine;
 use App\Models\OutwardAttachment;
@@ -164,6 +165,10 @@ class OutwardService
 
             if ($voucher->status !== VoucherStatus::Posted) {
                 throw new StockException('Only a posted voucher can be reversed.');
+            }
+
+            if (DepartmentReturn::query()->where('outward_voucher_id', $voucher->getKey())->where('status', VoucherStatus::Posted->value)->exists()) {
+                throw new StockException('This voucher has posted Department Returns; reverse those first.');
             }
 
             $movements = StockMovement::query()
