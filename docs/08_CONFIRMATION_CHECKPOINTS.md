@@ -47,13 +47,17 @@ Confirm retention duration (for example daily/weekly/monthly retention windows) 
 
 The working design is one fixed UOM per Item with no automatic conversion. A proposed safeguard was to lock UOM changes after the first stock movement. Confirm whether the system should block a UOM change permanently after movement, or allow only an Admin-controlled migration/correction process.
 
+**CONFIRMED (2026-12-06, owner delegated the choice; recommended option adopted):** an Item's UOM is locked permanently once the Item has any stock movement. A wrong UOM after movement is corrected by deactivating the Item and creating a new one with an Admin-recorded opening/transfer adjustment, not by editing the UOM.
+
 ## C8. Final required Supplier fields
 
 Supplier Code and Supplier Name are established. Contact Person, Phone, Email, Address and GSTIN were proposed as supporting fields. Confirm which are required versus optional before enforcing mandatory validation.
 
+**CONFIRMED by the project owner (2026-12-06):** Required: Contact Person, Phone, Address. Optional: Email, GSTIN.
+
 ## C9. Department/Machine master permissions
 
-Working access design: Admin manages Department and Machine masters; Stores Operator selects approved values in transactions. Confirm if this remains the intended rule before those screens are built.
+**CONFIRMED by the project owner (2026-12-06):** Admin manages Department and Machine masters; Stores Operator only selects active records in transactions.
 
 ## C10. Recycle Bin permanent deletion safeguards
 

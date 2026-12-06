@@ -2,15 +2,13 @@
 
 namespace App\Filament\Resources\Categories;
 
-use App\Enums\ApprovalStatus;
 use App\Filament\Resources\Categories\Pages\ManageCategories;
+use App\Filament\Support\ApprovalActions;
 use App\Models\Category;
 use BackedEnum;
-use Filament\Actions\Action;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
-use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
@@ -31,19 +29,9 @@ class CategoryResource extends Resource
 
     protected static ?int $navigationSort = 20;
 
-    /** Operators see approved categories plus their own submissions; Admin sees all. */
     public static function getEloquentQuery(): Builder
     {
-        $query = parent::getEloquentQuery();
-        $user = Auth::user();
-
-        if ($user?->isAdmin()) {
-            return $query;
-        }
-
-        return $query->where(fn (Builder $q) => $q
-            ->where('status', ApprovalStatus::Approved->value)
-            ->orWhere('created_by', $user?->getKey()));
+        return parent::getEloquentQuery()->visibleTo(Auth::user());
     }
 
     public static function form(Schema $schema): Schema
@@ -60,10 +48,7 @@ class CategoryResource extends Resource
             ->columns([
                 TextColumn::make('code')->searchable()->sortable(),
                 TextColumn::make('name')->searchable()->sortable(),
-                TextColumn::make('status')
-                    ->badge()
-                    ->formatStateUsing(fn (ApprovalStatus $state): string => $state->label())
-                    ->color(fn (ApprovalStatus $state): string => $state->color()),
+                ApprovalActions::statusColumn(),
                 TextColumn::make('rejection_reason')->label('Rejection reason')->wrap()->placeholder('—'),
                 IconColumn::make('is_active')->label('Active')->boolean(),
                 TextColumn::make('creator.name')->label('Created by')->toggleable(),
@@ -71,60 +56,12 @@ class CategoryResource extends Resource
                 TextColumn::make('decided_at')->dateTime('d M Y H:i')->toggleable(isToggledHiddenByDefault: true),
             ])
             ->defaultSort('code')
-            ->filters([
-                SelectFilter::make('status')->options(collect(ApprovalStatus::cases())->mapWithKeys(fn ($c) => [$c->value => $c->label()])->all()),
-            ])
-            ->recordActions([
-                EditAction::make(),
-                Action::make('submit')
-                    ->label('Submit for approval')
-                    ->icon(Heroicon::OutlinedPaperAirplane)
-                    ->authorize('submit')
-                    ->requiresConfirmation()
-                    ->action(function (Category $record): void {
-                        $record->submit(Auth::user());
-                        Notification::make()->title('Submitted for Admin approval')->success()->send();
-                    }),
-                Action::make('approve')
-                    ->icon(Heroicon::OutlinedCheckCircle)
-                    ->color('success')
-                    ->authorize('approve')
-                    ->requiresConfirmation()
-                    ->action(function (Category $record): void {
-                        $record->approve(Auth::user());
-                        Notification::make()->title('Category approved')->success()->send();
-                    }),
-                Action::make('reject')
-                    ->icon(Heroicon::OutlinedXCircle)
-                    ->color('danger')
-                    ->authorize('reject')
-                    ->schema([
-                        Textarea::make('reason')->label('Rejection reason')->required()->maxLength(500),
-                    ])
-                    ->action(function (Category $record, array $data): void {
-                        $record->reject(Auth::user(), $data['reason']);
-                        Notification::make()->title('Category rejected')->success()->send();
-                    }),
-                Action::make('deactivate')
-                    ->icon(Heroicon::OutlinedNoSymbol)
-                    ->color('gray')
-                    ->authorize('toggleActive')
-                    ->requiresConfirmation()
-                    ->visible(fn (Category $record): bool => $record->is_active)
-                    ->action(fn (Category $record) => $record->setActive(false)),
-                Action::make('activate')
-                    ->icon(Heroicon::OutlinedCheckCircle)
-                    ->color('gray')
-                    ->authorize('toggleActive')
-                    ->visible(fn (Category $record): bool => ! $record->is_active)
-                    ->action(fn (Category $record) => $record->setActive(true)),
-            ]);
+            ->filters([SelectFilter::make('status')->options(ApprovalActions::statusOptions())])
+            ->recordActions([EditAction::make(), ...ApprovalActions::make('Category')]);
     }
 
     public static function getPages(): array
     {
-        return [
-            'index' => ManageCategories::route('/'),
-        ];
+        return ['index' => ManageCategories::route('/')];
     }
 }
