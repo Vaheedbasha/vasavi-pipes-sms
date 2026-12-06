@@ -7,6 +7,7 @@ use App\Filament\Resources\Users\Pages\ManageUsers;
 use App\Models\User;
 use BackedEnum;
 use Filament\Actions\Action;
+use Filament\Actions\ActionGroup;
 use Filament\Forms\Components\Select;
 use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
@@ -46,7 +47,7 @@ class UserResource extends Resource
                 TextColumn::make('created_at')->dateTime('d M Y H:i')->sortable()->toggleable(isToggledHiddenByDefault: true),
             ])
             ->defaultSort('name')
-            ->recordActions([
+            ->recordActions([ActionGroup::make([
                 Action::make('changeRole')
                     ->label('Change role')
                     ->icon(Heroicon::OutlinedShieldCheck)
@@ -97,7 +98,7 @@ class UserResource extends Resource
                         $record->enable();
                         Notification::make()->title('User enabled')->success()->send();
                     }),
-            ]);
+            ])]);
     }
 
     /** Server-side guard: an Admin cannot lock themselves out or remove the last active Admin. */

@@ -3,6 +3,8 @@
 namespace App\Providers;
 
 use App\Listeners\RecordAuthEvents;
+use Filament\Tables\Enums\RecordActionsPosition;
+use Filament\Tables\Table;
 use Illuminate\Auth\Events\Failed;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Auth\Events\Logout;
@@ -18,6 +20,9 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        // Keep row actions at the start of each row so they stay reachable on phones/tablets.
+        Table::configureUsing(fn (Table $table) => $table->recordActionsPosition(RecordActionsPosition::BeforeCells));
+
         Event::listen(Login::class, [RecordAuthEvents::class, 'handleLogin']);
         Event::listen(Logout::class, [RecordAuthEvents::class, 'handleLogout']);
         Event::listen(Failed::class, [RecordAuthEvents::class, 'handleFailed']);

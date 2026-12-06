@@ -9,6 +9,7 @@ use App\Models\Item;
 use App\Models\Uom;
 use BackedEnum;
 use Closure;
+use Filament\Actions\ActionGroup;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
@@ -98,7 +99,7 @@ class ItemResource extends Resource
                 SelectFilter::make('status')->options(ApprovalActions::statusOptions()),
                 SelectFilter::make('category_id')->label('Category')->relationship('category', 'name'),
             ])
-            ->recordActions([EditAction::make(), ...ApprovalActions::make('Item')]);
+            ->recordActions([ActionGroup::make([EditAction::make(), ...ApprovalActions::make('Item')])]);
     }
 
     public static function getPages(): array

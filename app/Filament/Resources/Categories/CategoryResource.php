@@ -6,6 +6,7 @@ use App\Filament\Resources\Categories\Pages\ManageCategories;
 use App\Filament\Support\ApprovalActions;
 use App\Models\Category;
 use BackedEnum;
+use Filament\Actions\ActionGroup;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
@@ -57,7 +58,7 @@ class CategoryResource extends Resource
             ])
             ->defaultSort('code')
             ->filters([SelectFilter::make('status')->options(ApprovalActions::statusOptions())])
-            ->recordActions([EditAction::make(), ...ApprovalActions::make('Category')]);
+            ->recordActions([ActionGroup::make([EditAction::make(), ...ApprovalActions::make('Category')])]);
     }
 
     public static function getPages(): array

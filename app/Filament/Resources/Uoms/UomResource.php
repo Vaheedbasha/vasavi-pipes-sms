@@ -5,6 +5,7 @@ namespace App\Filament\Resources\Uoms;
 use App\Filament\Resources\Uoms\Pages\ManageUoms;
 use App\Models\Uom;
 use BackedEnum;
+use Filament\Actions\ActionGroup;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
@@ -55,9 +56,7 @@ class UomResource extends Resource
             ->filters([
                 TernaryFilter::make('is_active')->label('Active'),
             ])
-            ->recordActions([
-                EditAction::make(),
-            ]);
+            ->recordActions([ActionGroup::make([EditAction::make()])]);
     }
 
     public static function getPages(): array

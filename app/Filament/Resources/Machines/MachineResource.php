@@ -6,6 +6,7 @@ use App\Filament\Resources\Machines\Pages\ManageMachines;
 use App\Models\Machine;
 use BackedEnum;
 use Filament\Actions\Action;
+use Filament\Actions\ActionGroup;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
@@ -60,7 +61,7 @@ class MachineResource extends Resource
                 SelectFilter::make('department')
                     ->relationship('departments', 'name'),
             ])
-            ->recordActions([
+            ->recordActions([ActionGroup::make([
                 EditAction::make(),
                 Action::make('deactivate')
                     ->icon(Heroicon::OutlinedNoSymbol)->color('gray')
@@ -72,7 +73,7 @@ class MachineResource extends Resource
                     ->authorize('update')
                     ->visible(fn (Machine $record): bool => ! $record->is_active)
                     ->action(fn (Machine $record) => $record->setActive(true)),
-            ]);
+            ])]);
     }
 
     public static function getPages(): array

@@ -6,6 +6,7 @@ use App\Filament\Resources\Departments\Pages\ManageDepartments;
 use App\Models\Department;
 use BackedEnum;
 use Filament\Actions\Action;
+use Filament\Actions\ActionGroup;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\TextInput;
 use Filament\Resources\Resource;
@@ -44,7 +45,7 @@ class DepartmentResource extends Resource
             ])
             ->defaultSort('code')
             ->filters([TernaryFilter::make('is_active')->label('Active')])
-            ->recordActions([
+            ->recordActions([ActionGroup::make([
                 EditAction::make(),
                 Action::make('deactivate')
                     ->icon(Heroicon::OutlinedNoSymbol)->color('gray')
@@ -56,7 +57,7 @@ class DepartmentResource extends Resource
                     ->authorize('update')
                     ->visible(fn (Department $record): bool => ! $record->is_active)
                     ->action(fn (Department $record) => $record->setActive(true)),
-            ]);
+            ])]);
     }
 
     public static function getPages(): array

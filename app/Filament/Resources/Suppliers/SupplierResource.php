@@ -6,6 +6,7 @@ use App\Filament\Resources\Suppliers\Pages\ManageSuppliers;
 use App\Filament\Support\ApprovalActions;
 use App\Models\Supplier;
 use BackedEnum;
+use Filament\Actions\ActionGroup;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
@@ -71,7 +72,7 @@ class SupplierResource extends Resource
             ])
             ->defaultSort('code')
             ->filters([SelectFilter::make('status')->options(ApprovalActions::statusOptions())])
-            ->recordActions([EditAction::make(), ...ApprovalActions::make('Supplier')]);
+            ->recordActions([ActionGroup::make([EditAction::make(), ...ApprovalActions::make('Supplier')])]);
     }
 
     public static function getPages(): array
