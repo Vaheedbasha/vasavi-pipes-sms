@@ -5,6 +5,7 @@ namespace App\Filament\Resources\OpeningStocks;
 use App\Enums\VoucherStatus;
 use App\Filament\Resources\OpeningStocks\Pages\CreateOpeningStock;
 use App\Filament\Resources\OpeningStocks\Pages\EditOpeningStock;
+use App\Filament\Resources\OpeningStocks\Pages\ImportOpeningStock;
 use App\Filament\Resources\OpeningStocks\Pages\ListOpeningStocks;
 use App\Filament\Resources\OpeningStocks\Pages\ViewOpeningStock;
 use App\Models\Item;
@@ -131,6 +132,7 @@ class OpeningStockResource extends Resource
         return [
             'index' => ListOpeningStocks::route('/'),
             'create' => CreateOpeningStock::route('/create'),
+            'import' => ImportOpeningStock::route('/import'),
             'view' => ViewOpeningStock::route('/{record}'),
             'edit' => EditOpeningStock::route('/{record}/edit'),
         ];

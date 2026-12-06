@@ -316,3 +316,12 @@ Admin configures the preferred notification email in System Settings; do not har
 - Backups must be private and encrypted in transit; backup credentials must be stored securely.
 - A restore test should be performed periodically.
 - Backup retention duration needs owner confirmation before it is finalized.
+
+## 8. Implemented behaviour notes
+
+### Opening Stock bulk import (Phase 3)
+
+- Upload `.csv` or `.xlsx` (max 2 MB, 1000 rows) using the downloadable template: Item Code, Quantity, Total Value. Items are identified by their system-generated Item Code.
+- The file is validated row by row and previewed. Valid rows become ONE draft voucher; rejected rows are listed with the reason and are never imported. Nothing posts: stock changes only when the draft is posted.
+- Rules per row: item exists, is approved/active and has no existing stock; no duplicate item in the file; quantity > 0 and total value >= 0, both plain numbers with at most 2 decimals. Formulas are never evaluated and are rejected.
+- The draft is created from a fresh server-side re-read and re-validation of the uploaded file, not from the on-screen preview.
