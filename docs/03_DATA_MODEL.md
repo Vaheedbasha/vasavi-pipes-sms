@@ -159,3 +159,55 @@ Do not use one generic status field to represent unrelated state machines if tha
 - Admin: active items, stock valuation, low-stock alerts, pending master approvals (by type), pending Supplier Returns and Stock Verifications, approval queues with links, all drafts, low-stock list, recent movements, quick actions.
 - Stores Operator: active items, low-stock count, own drafts, own pending/rejected submissions (with rejection reason), low-stock list, recent movements, quick actions. No monetary value is computed or rendered for Operators.
 - Low stock = approved, active item with a minimum stock above zero whose on-hand quantity is at or below it (no ledger balance counts as zero).
+
+## Phase 8B — Reports (viewing)
+
+- `app/Reports/*`: one class per report (`Report` base + `ReportRegistry`). Reports: Current Stock, Inward, Outward, Department Returns, Supplier Returns, Stock Verification, Stock Ledger (all roles; money columns flagged `admin` are never selected for Operators) and Department / Machine / Item / Month-wise / Year-month / Financial-year Consumption (Admin-only; financial year starts 1 April).
+- UI: `Reports > All Reports` hub and a generic viewer at `/admin/reports/{report}` with period, category, item, department, machine (incl. "Machine Not Specified"), supplier, status, movement type and low-stock filters, search, sorting and pagination.
+- `Report::cursor()` streams every matching row for the Phase 8C Excel/PDF exports (Export Filtered / Export All).
+
+## Phase 8C/8D — Exports, charts and UI polish
+
+- `App\Services\ReportExporter`: Excel (PhpSpreadsheet) and PDF (dompdf) for every report. Report viewer **Export** menu: *filtered view* (current filters + search) and *export all*. Rows come from `Report::cursor()`, so Operator exports never contain money columns. Text cells are written as explicit strings (no formula injection). PDF is capped at 2,000 rows (Excel has no cap). Every export writes an `report.exported` audit entry.
+- Dashboard charts (Chart.js via Filament): Inward vs Outward activity, Stock health (all roles); Net consumption trend and Consumption by Department (Admin only).
+- Theme: hover lift/accent KPI cards, motion, and a navy-tinted dark palette (**proposed; still pending owner approval**).
+
+## Phase 9 — Administration
+
+- **Audit Trail** (Admin, read-only, append-only model) with action/user/period filters and before/after detail.
+- **Notifications**: in-app bell (database notifications) for master/Supplier Return/Stock Verification submissions (to Admins), decisions (to the creator) and low-stock alerts (once per item per day). Email copy exists but is **off** until mail is configured (pending).
+- **Recycle Bin** (Admin): deleting a *draft* voucher stores a header+lines snapshot (`recycle_bin_items`); Admin can restore (as draft) or delete permanently; auto-purge after the retention setting. Attachments of a deleted draft are not kept. Posted records are never deletable; masters are deactivated, not deleted.
+- **System Settings** (Admin): company name, low-stock alerts, notification email, email toggle, retention days (`app_settings`).
+- **Backups**: `php artisan sms:backup` (pure-PHP SQL dump + uploads zip, to `BACKUP_DISK`: `backups` local by default, `r2` for Cloudflare R2 via `R2_*` env keys), pruned by retention; scheduled daily 02:00. `php artisan sms:backup-verify` restores into a scratch database and compares row counts against the backup manifest (set `BACKUP_VERIFY_DATABASE` to a pre-created empty DB where CREATE DATABASE is not allowed). Hostinger cron: `php artisan schedule:run` every minute.
+
+## Phase 8E — Analytical Reports (Stage 1: consumption analytics)
+
+- Reports menu: **Overview** (`/admin/analytics/overview`), **Consumption Analysis** (`/admin/analytics/consumption`), **Detailed Reports** (the 13 tabular reports with Excel/PDF export).
+- One shared filter bar (financial year or custom dates, Department, Machine incl. "Machine Not Specified", Category, Item, UOM for quantity charts, Admin-only "compare financial years"). The same filter state drives the KPI cards, every chart and the detail table.
+- `App\Services\Analytics\ConsumptionAnalytics` is the single source for all consumption figures (Outward − accepted Department Return, returns valued at the original Outward cost; Supplier Returns, Opening Stock, Inward and verification adjustments are never read). Money columns are replaced by a constant 0 in SQL for non-Admins.
+- Charts (Chart.js): mandatory **Department-wise Material Consumption Value Analysis** (vertical bars, highest first, ₹ value labels, tooltip with quantity per UOM, FY comparison as grouped series — Admin only), Department quantity (single UOM), Machine, Item ranking (horizontal), Category share (donut), Monthly trend (line). Stores Operators get quantity versions within one UOM and no ₹ charts.
+- Financial year start month is configurable in Settings (`fy_start_month`, default April). Colours are deterministic per name so a Department keeps its colour across charts.
+- Dashboard keeps only the at-a-glance charts (Stock health, Inward vs Outward); consumption charts live in Reports.
+- Decision (owner, confirmed): a Department Return reduces consumption in the period of the **return** date (as on the Cost Centre screen), not the original Outward date. The returned quantity is still valued at the original Outward cost.
+
+## Phase 8E — Analytical Reports (Stage 2: Stock, Inward, Returns)
+
+- New pages under Reports: **Stock Analysis**, **Inward Analysis**, **Returns Analysis** (same shared filter bar; each page shows only the filters that apply to it). Services: `StockAnalytics`, `InwardAnalytics`, `ReturnsAnalytics` (next to `ConsumptionAnalytics`).
+- Stock: value from `item_balances` (ledger-maintained), category valuation, stock distribution (healthy/low/out), top items, reorder analysis (stock as % of minimum, unit-less so UOMs compare fairly), month-end valuation trend from cumulative `stock_movements.value_change` (Admin only).
+- Inward: posted lines only; monthly trend, supplier, item, category and per-financial-year views (FY chart ignores the page period).
+- Returns: posted Department Returns split into accepted vs rejected (rejected restocks nothing and carries no value) and posted (dispatched) Supplier Returns; monthly trend. Supplier Returns are never counted as consumption.
+- Operators receive quantity views in one UOM and no money columns; value fields are replaced by a constant 0 in SQL. Supporting tables reuse the registered Reports so role limits live in one place.
+
+## Phase 8E — Analytical Reports (Stage 3: Verification and Financial Year Comparison)
+
+- **Stock Verification** page (`/admin/analytics/verification`): only POSTED (Admin-approved) verifications count, by count date. Shortage = counted < system quantity, excess = counted > system quantity. Value comes from the stored `adjustment_value` of each line (Admin only); Operators see quantities and line counts. Accuracy % = lines with no difference ÷ lines counted. Verification differences are adjustments, never Department Consumption.
+- **Financial Year Comparison** page (`/admin/analytics/financial-year`): defaults to the current and two previous financial years (Admin may pick up to four). Annual inward/issued/net consumption, Department × year bars, month-by-month lines aligned to the financial-year month order, top-10 items by year, and a Department × year table with % change. Each year's figures are the same `ConsumptionAnalytics`/`InwardAnalytics` results restricted to that year's date range. Operators see voucher counts and single-UOM quantities only.
+
+## Phase 8E — Analytical Reports (Stage 4: Exports)
+
+- Every analytics page has an **Export** menu: Excel with charts (filtered view), PDF with charts (filtered view), Excel (all data), PDF (all data, tables only).
+- `App\Services\AnalyticsExporter` builds exports from the SAME KPI/chart widget classes the page renders, driven by the same filters and the signed-in user, so exports always agree with the screen and Operators never receive money (value widgets are Admin-only; quantity widgets are single-UOM). Empty charts are omitted — nothing is fabricated.
+- Excel: a Summary sheet (title, generated time, filter summary, KPIs), then one data sheet per chart with a native, editable Excel chart. Text cells are written as explicit strings.
+- PDF (filtered view): KPI cards, a picture of each live Chart.js chart captured in the browser (validated server-side as PNG data URLs, size-capped), and each chart's data table. "Export all" PDF contains the tables only because chart pictures always reflect the on-screen filters.
+- Each chart has a **PNG** button that downloads that chart as an image.
+- Every export is audit logged (`analytics.exported`: page, format, scope, filters, chart count).

@@ -1,0 +1,138 @@
+<?php
+
+namespace App\Services\Analytics;
+
+use App\Models\User;
+use Carbon\CarbonImmutable;
+use Illuminate\Database\Query\Builder;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * Current-stock analytics from the ledger-maintained balances. Valuation (stock_value / WAC) is read for
+ * Admin only; for others the value column is a constant 0 in SQL. Quantities are never summed across UOMs.
+ */
+class StockAnalytics
+{
+    public function __construct(private readonly User $user) {}
+
+    public function isAdmin(): bool
+    {
+        return $this->user->isAdmin();
+    }
+
+    private function items(AnalyticsFilters $f): Builder
+    {
+        return DB::table('items as i')
+            ->join('categories as c', 'c.id', '=', 'i.category_id')
+            ->join('uoms as u', 'u.id', '=', 'i.uom_id')
+            ->leftJoin('item_balances as b', 'b.item_id', '=', 'i.id')
+            ->where('i.status', 'approved')
+            ->where('i.is_active', true)
+            ->when($f->categoryId, fn ($q, $v) => $q->where('i.category_id', $v))
+            ->when($f->itemId, fn ($q, $v) => $q->where('i.id', $v))
+            ->when($f->uomId, fn ($q, $v) => $q->where('i.uom_id', $v));
+    }
+
+    private function value(): string
+    {
+        return $this->isAdmin() ? 'COALESCE(b.stock_value, 0)' : '0';
+    }
+
+    /** @return array{items: int, low: int, out: int, stock_value?: string} */
+    public function kpis(AnalyticsFilters $f): array
+    {
+        $r = $this->items($f)->selectRaw(
+            'COUNT(*) AS n, '
+            .'SUM(CASE WHEN i.min_stock > 0 AND COALESCE(b.quantity, 0) <= i.min_stock THEN 1 ELSE 0 END) AS low, '
+            .'SUM(CASE WHEN i.min_stock > 0 AND COALESCE(b.quantity, 0) <= 0 THEN 1 ELSE 0 END) AS out_of_stock, '
+            .'SUM('.$this->value().') AS v'
+        )->first();
+
+        $out = ['items' => (int) $r->n, 'low' => (int) $r->low, 'out' => (int) $r->out_of_stock];
+        if ($this->isAdmin()) {
+            $out['stock_value'] = bcadd((string) $r->v, '0', 2);
+        }
+
+        return $out;
+    }
+
+    /** Healthy / low / out-of-stock item counts. @return array{healthy: int, low: int, out: int} */
+    public function distribution(AnalyticsFilters $f): array
+    {
+        $k = $this->kpis($f);
+
+        return ['healthy' => max(0, $k['items'] - $k['low']), 'low' => max(0, $k['low'] - $k['out']), 'out' => $k['out']];
+    }
+
+    /** @return Collection<int, array{label: string, items: int, value?: string}> */
+    public function byCategory(AnalyticsFilters $f): Collection
+    {
+        $rows = $this->items($f)->selectRaw('c.name AS label, COUNT(*) AS n, SUM('.$this->value().') AS v')
+            ->groupBy('c.name')->orderByRaw($this->isAdmin() ? 'SUM(COALESCE(b.stock_value, 0)) DESC' : 'COUNT(*) DESC')->get();
+
+        return $rows->map(fn ($r) => ['label' => $r->label, 'items' => (int) $r->n] + ($this->isAdmin() ? ['value' => bcadd((string) $r->v, '0', 2)] : []));
+    }
+
+    /**
+     * Top items: by stock value (Admin) or by quantity within the filtered UOM (everyone else).
+     *
+     * @return Collection<int, array{label: string, uom: string, quantity: string, value?: string}>
+     */
+    public function topItems(AnalyticsFilters $f, int $limit = 10): Collection
+    {
+        $q = $this->items($f)->selectRaw("CONCAT(i.code, ' – ', i.name) AS label, u.name AS uom, COALESCE(b.quantity, 0) AS qty, ".$this->value().' AS v')
+            ->orderByRaw($this->isAdmin() ? 'v DESC' : 'qty DESC')->limit($limit);
+
+        return $q->get()->map(fn ($r) => ['label' => $r->label, 'uom' => $r->uom, 'quantity' => bcadd((string) $r->qty, '0', 2)] + ($this->isAdmin() ? ['value' => bcadd((string) $r->v, '0', 2)] : []));
+    }
+
+    /** Items at or below minimum, most urgent first. Percentage is unit-less so items with different UOMs compare fairly. @return Collection<int, array<string, mixed>> */
+    public function lowStock(AnalyticsFilters $f, int $limit = 10): Collection
+    {
+        return $this->items($f)->whereRaw('i.min_stock > 0 AND COALESCE(b.quantity, 0) <= i.min_stock')
+            ->selectRaw("CONCAT(i.code, ' – ', i.name) AS label, u.name AS uom, COALESCE(b.quantity, 0) AS qty, i.min_stock AS min, ROUND(COALESCE(b.quantity, 0) / i.min_stock * 100, 1) AS pct")
+            ->orderByRaw('pct ASC, i.name ASC')->limit($limit)->get()
+            ->map(fn ($r) => ['label' => $r->label, 'uom' => $r->uom, 'quantity' => bcadd((string) $r->qty, '0', 2), 'minimum' => bcadd((string) $r->min, '0', 2), 'pct' => (float) $r->pct]);
+    }
+
+    /** UOMs of the active items in scope, most items first. @return array<int, string> */
+    public function uomOptions(AnalyticsFilters $f): array
+    {
+        return $this->items($f->withUom(null))->selectRaw('u.id AS id, u.name AS name, COUNT(*) AS n')->groupBy('u.id', 'u.name')
+            ->orderByDesc('n')->orderBy('u.name')->pluck('name', 'id')->all();
+    }
+
+    /**
+     * Month-end stock value from the ledger (cumulative value_change). Admin only.
+     *
+     * @return Collection<int, array{month: string, value: string}>
+     */
+    public function valuationTrend(AnalyticsFilters $f, int $defaultMonths = 12): Collection
+    {
+        if (! $this->isAdmin()) {
+            return collect();
+        }
+
+        [$from, $to] = $f->dateRange();
+        $to ??= now()->toDateString();
+        $from ??= now()->startOfMonth()->subMonths($defaultMonths - 1)->toDateString();
+
+        $scope = fn () => DB::table('stock_movements as sm')->join('items as i', 'i.id', '=', 'sm.item_id')
+            ->when($f->categoryId, fn ($q, $v) => $q->where('i.category_id', $v))
+            ->when($f->itemId, fn ($q, $v) => $q->where('sm.item_id', $v));
+
+        $opening = (string) ($scope()->where('sm.transaction_date', '<', $from)->sum('sm.value_change') ?? 0);
+        $monthly = $scope()->whereBetween('sm.transaction_date', [$from, $to])
+            ->selectRaw("DATE_FORMAT(sm.transaction_date, '%Y-%m') AS m, SUM(sm.value_change) AS v")->groupBy('m')->orderBy('m')->pluck('v', 'm');
+
+        $out = collect();
+        $running = $opening;
+        for ($d = CarbonImmutable::parse($from)->startOfMonth(); $d <= CarbonImmutable::parse($to); $d = $d->addMonth()) {
+            $running = bcadd($running, (string) ($monthly[$d->format('Y-m')] ?? 0), 6);
+            $out->push(['month' => $d->format('Y-m'), 'value' => bcadd($running, '0', 2)]);
+        }
+
+        return $out;
+    }
+}

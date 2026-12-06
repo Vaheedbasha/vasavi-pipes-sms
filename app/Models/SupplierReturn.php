@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Concerns\Auditable;
 use App\Concerns\GeneratesCode;
+use App\Concerns\Recyclable;
 use App\Enums\SupplierReturnStatus;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
@@ -17,7 +18,7 @@ use LogicException;
 #[Fillable(['inward_transaction_id', 'reason', 'credit_note_reference', 'notes'])]
 class SupplierReturn extends Model
 {
-    use Auditable, GeneratesCode;
+    use Auditable, GeneratesCode, Recyclable;
 
     public const CODE_PREFIX = 'SRT';
 

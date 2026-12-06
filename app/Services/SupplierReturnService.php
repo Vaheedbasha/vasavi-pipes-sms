@@ -6,6 +6,7 @@ use App\Enums\MovementType;
 use App\Enums\SupplierReturnStatus;
 use App\Enums\VoucherStatus;
 use App\Exceptions\StockException;
+use App\Filament\Resources\SupplierReturns\SupplierReturnResource;
 use App\Models\InwardLine;
 use App\Models\InwardTransaction;
 use App\Models\Item;
@@ -41,6 +42,7 @@ class SupplierReturnService
             $return->forceFill(['status' => SupplierReturnStatus::PendingApproval, 'submitted_at' => now()])->save();
 
             AuditLogger::record('supplierreturn.submitted', $return, ['status' => 'draft'], ['status' => 'pending_approval'], $actor);
+            DB::afterCommit(fn () => Notifier::admins('Supplier Return awaiting approval', "{$return->code} was submitted by {$actor->name}.", SupplierReturnResource::getUrl('index'), 'heroicon-o-truck', 'warning'));
 
             return $return;
         });
@@ -63,6 +65,7 @@ class SupplierReturnService
             $return->forceFill(['status' => SupplierReturnStatus::Approved, 'decided_by' => $actor->getKey(), 'decided_at' => now()])->save();
 
             AuditLogger::record('supplierreturn.approved', $return, ['status' => 'pending_approval'], ['status' => 'approved'], $actor);
+            DB::afterCommit(fn () => Notifier::user($return->creator, 'Supplier Return approved', "{$return->code} was approved. Post it once the goods are dispatched.", SupplierReturnResource::getUrl('index'), 'heroicon-o-check-circle', 'success'));
 
             return $return;
         });
@@ -91,6 +94,7 @@ class SupplierReturnService
             ])->save();
 
             AuditLogger::record('supplierreturn.rejected', $return, ['status' => 'pending_approval'], ['status' => 'rejected', 'reason' => $reason], $actor);
+            DB::afterCommit(fn () => Notifier::user($return->creator, 'Supplier Return rejected', "{$return->code}: {$reason}", SupplierReturnResource::getUrl('index'), 'heroicon-o-x-circle', 'danger'));
 
             return $return;
         });

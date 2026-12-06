@@ -20,7 +20,7 @@ class ConsumptionReport
 {
     public const NOT_SPECIFIED = 'Machine Not Specified';
 
-    public const GROUPS = ['department_machine', 'department', 'machine', 'item', 'category', 'month'];
+    public const GROUPS = ['department_machine', 'department', 'machine', 'item', 'category', 'month', 'month_of_year', 'financial_year'];
 
     /** Financial year starts 1 April (docs 02 §5). */
     public static function financialYearStart(?CarbonImmutable $on = null): CarbonImmutable
@@ -83,12 +83,27 @@ class ConsumptionReport
             'item' => ['x.item_id', "CONCAT(i.code, ' – ', i.name) AS item", 'i.code, i.name'],
             'category' => ['i.category_id', 'c.name AS category', 'c.name'],
             'month' => ["DATE_FORMAT(x.d, '%Y-%m')", "DATE_FORMAT(x.d, '%Y-%m') AS month", "DATE_FORMAT(x.d, '%Y-%m')"],
+            // Calendar month across all years in range (Jan..Dec), labelled by name.
+            'month_of_year' => ['MONTH(x.d)', 'MONTHNAME(x.d) AS period', 'MONTHNAME(x.d)'],
+            // Financial year runs 1 April - 31 March (docs 02 §5).
+            'financial_year' => [
+                'CASE WHEN MONTH(x.d) >= 4 THEN YEAR(x.d) ELSE YEAR(x.d) - 1 END',
+                "CONCAT('FY ', CASE WHEN MONTH(x.d) >= 4 THEN YEAR(x.d) ELSE YEAR(x.d) - 1 END, '-', RIGHT(CASE WHEN MONTH(x.d) >= 4 THEN YEAR(x.d) ELSE YEAR(x.d) - 1 END + 1, 2)) AS period",
+                'period',
+            ],
+        };
+
+        $order = match ($groupBy) {
+            'month' => 'month',
+            'month_of_year' => 'MONTH(x.d)',
+            'financial_year' => 'period',
+            default => 'net DESC',
         };
 
         $rows = $base
             ->selectRaw("{$labelCols}, SUM(x.oq) AS outward_qty, SUM(x.ov) AS outward_value, SUM(x.rv) AS return_value, SUM(x.ov) - SUM(x.rv) AS net")
             ->groupByRaw($keyCols.', '.$labelGroup)
-            ->orderByRaw($groupBy === 'month' ? 'month' : 'net DESC')
+            ->orderByRaw($order)
             ->get();
 
         return $rows->map(function ($r) use ($groupBy) {
@@ -101,6 +116,7 @@ class ConsumptionReport
                 'item' => $r->item ?? null,
                 'category' => $r->category ?? null,
                 'month' => $r->month ?? null,
+                'period' => $r->period ?? null,
                 'outward_qty' => bcadd((string) $r->outward_qty, '0', 2),
                 'outward_value' => bcadd((string) $r->outward_value, '0', 2),
                 'return_value' => bcadd((string) $r->return_value, '0', 2),

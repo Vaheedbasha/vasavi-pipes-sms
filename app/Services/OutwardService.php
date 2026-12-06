@@ -143,6 +143,7 @@ class OutwardService
             ])->save();
 
             AuditLogger::record('outwardvoucher.posted', $voucher, ['status' => 'draft'], ['status' => 'posted', 'lines' => $lines->count()], $actor);
+            DB::afterCommit(fn () => Notifier::lowStockCheck($lines->pluck('item_id')->unique()->all()));
 
             return $voucher;
         });

@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Enums\MovementType;
 use App\Enums\VerificationStatus;
 use App\Exceptions\StockException;
+use App\Filament\Resources\StockVerifications\StockVerificationResource;
 use App\Models\Item;
 use App\Models\ItemBalance;
 use App\Models\StockVerification;
@@ -60,6 +61,7 @@ class StockVerificationService
             ])->save();
 
             AuditLogger::record('stockverification.submitted', $verification, ['status' => 'draft'], ['status' => 'pending_approval', 'lines' => $lines->count()], $actor);
+            DB::afterCommit(fn () => Notifier::admins('Stock Verification awaiting approval', "{$verification->code} was submitted by {$actor->name}.", StockVerificationResource::getUrl('index'), 'heroicon-o-clipboard-document-check', 'warning'));
 
             return $verification;
         });
@@ -117,6 +119,7 @@ class StockVerificationService
             ])->save();
 
             AuditLogger::record('stockverification.approved', $verification, ['status' => 'pending_approval'], ['status' => 'posted', 'adjusted_lines' => $adjusted], $actor);
+            DB::afterCommit(fn () => Notifier::user($verification->creator, 'Stock Verification approved', "{$verification->code} was approved and stock adjusted.", StockVerificationResource::getUrl('index'), 'heroicon-o-check-circle', 'success'));
 
             return $verification;
         });
@@ -145,6 +148,7 @@ class StockVerificationService
             ])->save();
 
             AuditLogger::record('stockverification.rejected', $verification, ['status' => 'pending_approval'], ['status' => 'rejected', 'reason' => $reason], $actor);
+            DB::afterCommit(fn () => Notifier::user($verification->creator, 'Stock Verification rejected', "{$verification->code}: {$reason}", StockVerificationResource::getUrl('index'), 'heroicon-o-x-circle', 'danger'));
 
             return $verification;
         });

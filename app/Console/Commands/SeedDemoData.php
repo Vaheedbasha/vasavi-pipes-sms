@@ -362,7 +362,7 @@ class SeedDemoData extends Command
     }
 
     /** A tiny but valid single-page PDF so attachments open in a browser. */
-    private function pdf(string $text): string
+    public function pdf(string $text): string
     {
         $text = str_replace(['\\', '(', ')'], ['\\\\', '\\(', '\\)'], $text);
         $stream = "BT /F1 18 Tf 60 740 Td ({$text}) Tj ET";

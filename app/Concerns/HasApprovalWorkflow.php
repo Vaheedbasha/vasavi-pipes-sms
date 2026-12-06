@@ -4,6 +4,7 @@ namespace App\Concerns;
 
 use App\Enums\ApprovalStatus;
 use App\Models\User;
+use App\Services\Notifier;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Facades\Auth;
@@ -86,6 +87,8 @@ trait HasApprovalWorkflow
             'submitted_at' => now(),
             'rejection_reason' => null,
         ])->save();
+
+        Notifier::admins('Awaiting approval: '.class_basename($this), ($this->name ?? $this->getKey()).' was submitted by '.$actor->name.'.', null, 'heroicon-o-inbox-arrow-down', 'warning');
     }
 
     public function approve(User $actor): void
@@ -98,6 +101,8 @@ trait HasApprovalWorkflow
             'decided_at' => now(),
             'rejection_reason' => null,
         ])->save();
+
+        Notifier::user($this->creator, class_basename($this).' approved', (string) ($this->name ?? ''), null, 'heroicon-o-check-circle', 'success');
     }
 
     public function reject(User $actor, string $reason): void
@@ -114,6 +119,8 @@ trait HasApprovalWorkflow
             'decided_at' => now(),
             'rejection_reason' => $reason,
         ])->save();
+
+        Notifier::user($this->creator, class_basename($this).' rejected', ($this->name ?? '').': '.$reason, null, 'heroicon-o-x-circle', 'danger');
     }
 
     public function setActive(bool $active): void

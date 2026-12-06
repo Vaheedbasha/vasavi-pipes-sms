@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Concerns\Auditable;
 use App\Concerns\GeneratesCode;
+use App\Concerns\Recyclable;
 use App\Enums\VoucherStatus;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
@@ -16,7 +17,7 @@ use LogicException;
 #[Fillable(['department_id', 'transaction_date', 'requested_by', 'notes'])]
 class OutwardVoucher extends Model
 {
-    use Auditable, GeneratesCode;
+    use Auditable, GeneratesCode, Recyclable;
 
     public const CODE_PREFIX = 'OUT';
 
