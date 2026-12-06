@@ -8,8 +8,7 @@ use App\Concerns\HasApprovalWorkflow;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use LogicException;
 
 // Current stock and WAC are NOT item fields: they are derived from the ledger (Phase 3).
@@ -44,15 +43,19 @@ class Item extends Model
         return $this->belongsTo(Category::class);
     }
 
+    public function balance(): HasOne
+    {
+        return $this->hasOne(ItemBalance::class);
+    }
+
     public function uom(): BelongsTo
     {
         return $this->belongsTo(Uom::class);
     }
 
-    /** True once any ledger movement exists for this item. The ledger table arrives in Phase 3. */
+    /** True once any ledger movement exists for this item (UOM is then locked permanently, C7). */
     public function hasStockMovements(): bool
     {
-        return Schema::hasTable('stock_movements')
-            && DB::table('stock_movements')->where('item_id', $this->getKey())->exists();
+        return StockMovement::query()->where('item_id', $this->getKey())->exists();
     }
 }

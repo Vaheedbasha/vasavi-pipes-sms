@@ -1,0 +1,174 @@
+@import '../../../../vendor/filament/filament/resources/css/theme.css';
+
+@source '../../../../app/Filament/**/*';
+@source '../../../../resources/views/filament/**/*';
+
+/*
+ * Vasavi Pipes SMS — Filament theme.
+ * Approved light-theme tokens (docs/05_UI_UX_GUIDE.md §3). The dark palette is NOT finalised:
+ * dark mode keeps Filament's neutral dark surfaces until the owner approves a dark palette.
+ */
+:root {
+    --sms-navy: #142b4a;
+    --sms-navy-2: #1b3a63;
+    --sms-blue: #2457c5;
+    --sms-orange: #f28c28;
+    --sms-bg: #f4f7fb;
+    --sms-text: #172b4d;
+    --sms-border: #dfe6f1;
+    --sms-muted: #5b6b86;
+    --sms-radius: 0.625rem;
+}
+
+/* ---------- Light theme ---------- */
+html:not(.dark) body.fi-body,
+html:not(.dark) .fi-body {
+    background-color: var(--sms-bg);
+    color: var(--sms-text);
+}
+
+/* Sidebar: deep navy with a clear active state and an orange accent bar */
+html:not(.dark) .fi-sidebar,
+html:not(.dark) .fi-sidebar-header {
+    background-color: var(--sms-navy);
+    --tw-ring-color: transparent;
+    border-color: rgb(255 255 255 / 0.08);
+}
+
+html:not(.dark) .fi-sidebar-header .fi-logo,
+html:not(.dark) .fi-sidebar-header a,
+html:not(.dark) .fi-sidebar-header-logo-ctn {
+    color: #ffffff;
+}
+
+html:not(.dark) .fi-sidebar-group-label {
+    color: rgb(255 255 255 / 0.55);
+    font-size: 0.6875rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+
+html:not(.dark) .fi-sidebar-group-collapse-btn,
+html:not(.dark) .fi-sidebar-item-icon,
+html:not(.dark) .fi-sidebar-item-label {
+    color: rgb(255 255 255 / 0.82);
+}
+
+html:not(.dark) .fi-sidebar-item-btn {
+    border-radius: 0.5rem;
+    position: relative;
+    transition: background-color 120ms ease;
+}
+
+html:not(.dark) .fi-sidebar-item-btn:hover {
+    background-color: rgb(255 255 255 / 0.08);
+}
+
+html:not(.dark) .fi-sidebar-item.fi-active > .fi-sidebar-item-btn {
+    background-color: rgb(36 87 197 / 0.32);
+}
+
+html:not(.dark) .fi-sidebar-item.fi-active > .fi-sidebar-item-btn::before {
+    content: '';
+    position: absolute;
+    left: -0.5rem;
+    top: 0.45rem;
+    bottom: 0.45rem;
+    width: 3px;
+    border-radius: 3px;
+    background-color: var(--sms-orange);
+}
+
+html:not(.dark) .fi-sidebar-item.fi-active .fi-sidebar-item-icon,
+html:not(.dark) .fi-sidebar-item.fi-active .fi-sidebar-item-label {
+    color: #ffffff;
+    font-weight: 600;
+}
+
+/* Topbar: clean white bar with a hairline border */
+html:not(.dark) .fi-topbar > nav,
+html:not(.dark) .fi-topbar nav {
+    background-color: #ffffff;
+    border-bottom: 1px solid var(--sms-border);
+    box-shadow: none;
+    --tw-ring-color: transparent;
+}
+
+/* Page heading */
+.fi-header-heading {
+    font-weight: 700;
+    letter-spacing: -0.01em;
+}
+
+html:not(.dark) .fi-header-heading {
+    color: var(--sms-navy);
+}
+
+/* Cards, sections and tables: white surface, soft border, restrained shadow */
+html:not(.dark) .fi-section,
+html:not(.dark) .fi-ta-ctn,
+html:not(.dark) .fi-wi-stats-overview-stat {
+    background-color: #ffffff;
+    border: 1px solid var(--sms-border);
+    border-radius: var(--sms-radius);
+    box-shadow: 0 1px 2px rgb(20 43 74 / 0.04);
+    --tw-ring-color: transparent;
+}
+
+.fi-section,
+.fi-ta-ctn {
+    border-radius: var(--sms-radius);
+}
+
+/* Dense but readable tables */
+.fi-ta-header-cell {
+    font-size: 0.6875rem;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+}
+
+html:not(.dark) .fi-ta-header-cell {
+    background-color: var(--sms-bg);
+    color: var(--sms-muted);
+}
+
+.fi-ta-cell .fi-ta-text {
+    padding-block: 0.5rem;
+}
+
+html:not(.dark) .fi-ta-row:hover {
+    background-color: #f8faff;
+}
+
+.fi-ta-cell,
+.fi-ta-header-cell {
+    font-variant-numeric: tabular-nums;
+}
+
+/* Inputs: clearer focus using the primary blue */
+.fi-input-wrp {
+    border-radius: 0.5rem;
+}
+
+/* Buttons: slightly tighter radius, consistent weight */
+.fi-btn {
+    border-radius: 0.5rem;
+    font-weight: 600;
+}
+
+/* Status badges: compact pills */
+.fi-badge {
+    border-radius: 999px;
+    font-weight: 600;
+}
+
+/* Modals */
+.fi-modal-window {
+    border-radius: 0.875rem;
+}
+
+/* Subtle scrollbars inside table containers */
+.fi-ta-content-ctn {
+    scrollbar-width: thin;
+}

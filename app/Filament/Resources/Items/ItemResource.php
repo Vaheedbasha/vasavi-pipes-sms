@@ -37,7 +37,10 @@ class ItemResource extends Resource
 
     public static function getEloquentQuery(): Builder
     {
-        return parent::getEloquentQuery()->visibleTo(Auth::user())->with(['category', 'uom']);
+        $query = parent::getEloquentQuery()->visibleTo(Auth::user())->with(['category', 'uom']);
+
+        // Operators get the quantity only; cost/value columns are never loaded for them.
+        return $query->with(['balance' => fn ($q) => Auth::user()?->isAdmin() ? $q : $q->select('item_id', 'quantity')]);
     }
 
     public static function form(Schema $schema): Schema
@@ -88,7 +91,13 @@ class ItemResource extends Resource
                 TextColumn::make('name')->searchable()->sortable(),
                 TextColumn::make('category.name')->sortable()->searchable(),
                 TextColumn::make('uom.name')->label('UOM'),
-                TextColumn::make('min_stock')->label('Min. stock')->numeric(3)->alignEnd(),
+                TextColumn::make('min_stock')->label('Min. stock')->numeric(2)->alignEnd(),
+                TextColumn::make('balance.quantity')->label('Current stock')->numeric(2)->alignEnd()->default(0)
+                    ->color(fn (Item $record): string => (float) ($record->balance?->quantity ?? 0) <= (float) $record->min_stock ? 'danger' : 'success'),
+                TextColumn::make('balance.wac')->label('WAC')->money('INR', decimalPlaces: 2)->alignEnd()
+                    ->visible(fn (): bool => Auth::user()?->isAdmin() ?? false)->toggleable(),
+                TextColumn::make('balance.stock_value')->label('Stock value')->money('INR', decimalPlaces: 2)->alignEnd()
+                    ->visible(fn (): bool => Auth::user()?->isAdmin() ?? false)->toggleable(),
                 ApprovalActions::statusColumn(),
                 TextColumn::make('rejection_reason')->label('Rejection reason')->wrap()->placeholder('—'),
                 IconColumn::make('is_active')->label('Active')->boolean(),

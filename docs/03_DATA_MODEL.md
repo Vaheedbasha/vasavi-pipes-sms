@@ -102,3 +102,10 @@ Use clear, consistently named statuses. Exact enum/string values should be propo
 - Invited/Accepted/Expired/Disabled
 
 Do not use one generic status field to represent unrelated state machines if that would make integrity or permissions ambiguous.
+
+## 6. Confirmed Phase 3 decisions (project owner, 2026-12-06)
+
+- **Precision:** quantities 2 decimal places; monetary amounts 2 decimal places. Unit cost, WAC and the running stock value are kept at 6 decimal places internally (shown rounded to 2) so repeated rounding cannot drift. All arithmetic uses decimal strings (bcmath), never floats.
+- **Ledger:** `stock_movements` rows are immutable and written only by `App\Services\StockLedger` inside a DB transaction with a row lock on `item_balances`. `item_balances` is a projection of the ledger (quantity, stock value, WAC) and is never edited from a screen.
+- **Corrections:** an Admin-only reversal books an opposite ledger row with a mandatory reason; the original stays visible. An Opening Stock reversal is blocked if later movements exist for the item (use an adjustment instead).
+- **Opening Stock:** allowed only for an item with no active stock history (an item whose opening was reversed may be re-entered). Transaction date may be backdated but not future; the actual entry timestamp is always recorded. Operators may enter the opening value as input but never see monetary values after saving.
