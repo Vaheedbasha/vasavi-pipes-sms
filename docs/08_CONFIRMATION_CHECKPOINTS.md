@@ -66,3 +66,9 @@ Established: Admin-only Recycle Bin; manual retention until Admin permanently de
 ## How to resolve
 
 When a phase reaches one of these items, Claude Code should ask the project owner one focused question at a time, record the approved answer in this file and the relevant module document, then continue. Do not ask the owner to reconfirm decisions that are already established elsewhere in this documentation.
+
+## Decision log
+
+- **C2 — CONFIRMED (project owner, 2026-12-06): allowed.** When the supplier invoice shows only one combined total for several item lines, the operator enters that invoice total and allocates it manually across the item lines. The system never divides it automatically. At posting, the line totals must add up exactly to the entered invoice total; any difference blocks posting and is shown to the user.
+- **C1 — OPEN. Interim behaviour (Phase 4):** the valuation amount of an Inward line is the line total as entered. There are no separate freight/landed-cost, tax or discount fields yet. Final cost allocation must be confirmed before any such fields are added.
+- **C3 — OPEN. Interim behaviour (Phase 4):** an Inward may be backdated (transaction date), but WAC is applied in the order movements are posted (entry order). Posting a backdated Inward does NOT retroactively recalculate earlier Outward valuations or stock value; those stay as originally posted. The owner must confirm or change this policy before Outward (Phase 5) relies on it.

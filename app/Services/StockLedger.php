@@ -64,6 +64,7 @@ class StockLedger
         User $actor,
         ?string $reason = null,
         ?int $reversesMovementId = null,
+        ?string $exactValue = null,
     ): StockMovement {
         self::assertInTransaction();
         self::assertPositive($quantity);
@@ -75,12 +76,24 @@ class StockLedger
         }
 
         $newQty = bcsub($balance->quantity, $quantity, self::QTY);
-        $unitCost = $balance->wac;
-        // Issuing everything clears the value exactly, so no rounding residue is left behind.
-        $valueOut = bccomp($newQty, '0', self::QTY) === 0
-            ? $balance->stock_value
-            : bcmul($quantity, $unitCost, self::COST);
+
+        if ($exactValue !== null) {
+            // Reversal of a specific receipt: remove exactly the value that receipt added.
+            $valueOut = $exactValue;
+            $unitCost = bcdiv($exactValue, $quantity, self::COST);
+        } else {
+            $unitCost = $balance->wac;
+            // Issuing everything clears the value exactly, so no rounding residue is left behind.
+            $valueOut = bccomp($newQty, '0', self::QTY) === 0
+                ? $balance->stock_value
+                : bcmul($quantity, $unitCost, self::COST);
+        }
+
         $newValue = bcsub($balance->stock_value, $valueOut, self::COST);
+
+        if (bccomp($newValue, '0', self::COST) < 0 || (bccomp($newQty, '0', self::QTY) === 0 && bccomp($newValue, '0', self::COST) !== 0)) {
+            throw new StockException('Stock value would become inconsistent for '.$item->code.'; posting refused.');
+        }
 
         return self::write($balance, $item, $type, $source, $transactionDate, '0', $quantity, $newQty, $unitCost,
             bcsub('0', $valueOut, self::COST), $newValue, $actor, $reason, $reversesMovementId);
