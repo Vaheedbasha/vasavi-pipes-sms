@@ -145,3 +145,10 @@ Do not use one generic status field to represent unrelated state machines if tha
 - Submit and Admin approval never change stock. The separate Post Return action (Operator or Admin, with a dispatch date) issues stock at the ORIGINAL Inward unit cost; the last returned unit takes the remaining line value. Insufficient stock refuses the post. Admin may reverse a posted return (reason mandatory), restoring the exact value.
 - `return_attachments` (polymorphic) holds optional supporting files for both Department Returns and Supplier Returns (C5 confirmed optional): PDF/JPG/PNG, 5 MB, up to 5, private disk, served by `return-attachments.show`.
 - `php artisan sms:demo-data --supplement` adds Supplier Return samples to an already-loaded local demo set.
+
+### Phase 7 — Cost Centre Management (implemented)
+
+- No new tables: `App\Services\ConsumptionReport` reads posted `outward_lines` (issue snapshot) and posted `department_return_lines` (accepted quantity at the original Outward cost) directly. Net consumption = Outward value − accepted return value; reversed vouchers/returns, Opening Stock, Inward, Supplier Returns and Adjustments are never read.
+- Period rule: an Outward counts in the period of its transaction date, a return in the period of its own date (a later return can make a later period negative).
+- Views: Department → Machine, Department, Machine, Item, Category, Month. Filters: date range (default current financial year from 1 April), Department, Machine (including "Machine Not Specified"), Category, Item. A shared machine is always allocated inside the Department of each Outward line.
+- Admin only: the page, its navigation entry and the service itself refuse Stores Operators.
