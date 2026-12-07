@@ -28,7 +28,7 @@ Branch `feature/tallstackui-ui`. Filament (`/admin`) untouched and still working
 | Toast, confirm dialog, server callback | Passed | Browser: toast appears; dialog opens; confirm ran the Livewire method and showed its toast |
 | Horizontal overflow, 5 viewports x light/dark | Passed (structural) | 1440x900, 1366x768, 768x1024, 390x844, 360x800: `scrollWidth == clientWidth` in all 10 combinations; the sample table scrolls inside its own container |
 | Visual inspection at ~334 px wide (phone), light and dark | Passed | Screenshots reviewed: header, tokens, type, KPIs, buttons, forms, badges, table, dialog, empty state |
-| Visual inspection at 1440, 1366, 768, 390 | **Blocked** | The Browser pane is ~334 px wide, so larger emulated viewports are downscaled to an unreadable screenshot. Needs a wider pane or the Playwright dev harness (decision pending, see below) |
+| Visual inspection, full page, 1440x900 / 1366x768 / 768x1024 / 390x844 / 360x800, light and dark | Passed | Playwright harness (`npm run visual`): all 10 full-page captures were opened and reviewed. 0 px horizontal overflow, 0 console errors, 0 failed requests in every capture |
 | Colour contrast | Passed (measured) | Dark secondary/primary outline text raised to 4.9:1 and 8:1+ on the dark surface |
 | Stores Operator view | Not applicable | The style guide is Admin-only |
 | Business-rule impact | Not applicable | No business logic touched |
@@ -42,5 +42,18 @@ Branch `feature/tallstackui-ui`. Filament (`/admin`) untouched and still working
 
 ### Open items carried forward
 - Dark palette approval (proposal in `sms.css`).
-- Install Playwright (dev dependency plus a Chromium download) for repeatable five-viewport screenshots, or widen the pane. Needs owner OK before downloading.
+- Cosmetic nits from the full-size review (not blocking): in dark mode the Deep Navy and Primary Text swatches are faint against the surface (add a light ring); the sample table's first column sits ~4 px left of the panel padding; on phones the table scrolls sideways with no visible cue (the shared data-table in M4 will own this).
 - Six interactive elements are under 24 px tall (xs buttons and theme-switch segments): review touch-target sizes when the shell is built (M1).
+
+## Visual regression harness
+
+Dev-only Playwright (`@playwright/test`, Chromium headless shell downloaded to the user profile, approved by the owner 2026-12-07).
+Captures full-page screenshots at the five approved viewports in light and dark and reports overflow, console errors and failed requests.
+It refuses any base URL that is not localhost and takes credentials only from environment variables (local development accounts only).
+
+```powershell
+$env:SMS_EMAIL = "<local admin email>"; $env:SMS_PASSWORD = "<local password>"
+npm run visual -- /app/style-guide /app/other-page
+```
+
+Output goes to `tests/Visual/output/` (git-ignored). In Git Bash prefix the command with `MSYS_NO_PATHCONV=1` so `/app/...` is not rewritten.
