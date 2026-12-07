@@ -3,20 +3,34 @@
 // Colours come from the --sms-chart-* tokens in sms.css so charts follow the light and dark themes.
 import Chart from 'chart.js/auto';
 
-const css = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+// While a PDF snapshot is drawn the light palette is forced, so exported charts are readable on white paper
+// whichever theme the screen is in.
+const LIGHT = {
+    '--sms-ink': '#172b4d', '--sms-muted': '#5b6b86', '--sms-line': '#d9e1ee', '--sms-surface': '#ffffff',
+    '--sms-navy': '#142b4a', '--sms-accent': '#f28c28', '--sms-success': '#15803d', '--sms-warning': '#b45309', '--sms-danger': '#b42318',
+    '--sms-chart-1': '#1d4f91', '--sms-chart-2': '#f28c28', '--sms-chart-3': '#15803d', '--sms-chart-4': '#7c3aed',
+    '--sms-chart-5': '#0e7490', '--sms-chart-6': '#b42318', '--sms-chart-7': '#a16207', '--sms-chart-8': '#64748b',
+};
+let override = null;
+const css = (name) => override?.[name] ?? getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 const palette = () => Array.from({ length: 8 }, (_, i) => css(`--sms-chart-${i + 1}`));
 
 const formats = {
     number: (v) => Number(v).toLocaleString('en-IN', { maximumFractionDigits: 2 }),
     integer: (v) => Number(v).toLocaleString('en-IN', { maximumFractionDigits: 0 }),
     currency: (v) => '₹' + Number(v).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
+    percent: (v) => Number(v).toLocaleString('en-IN', { maximumFractionDigits: 1 }) + '%',
 };
+
+// A colour may be a series number (1-8), a theme token (success, warning, danger, accent, navy) or a hex value.
+const resolve = (c) => (typeof c === 'number' ? css(`--sms-chart-${c}`) : (c.startsWith('#') ? c : css(`--sms-${c}`) || c));
 
 // Axis labels use a compact form (₹1.2L, 3.4K) so they never crowd the plot.
 const compact = (format) => (v) => {
     const n = Number(v);
     const abs = Math.abs(n);
     const prefix = format === 'currency' ? '₹' : '';
+    if (format === 'percent') return n.toLocaleString('en-IN', { maximumFractionDigits: 0 }) + '%';
     if (abs >= 1e7) return prefix + (n / 1e7).toFixed(abs >= 1e8 ? 0 : 1).replace(/\.0$/, '') + 'Cr';
     if (abs >= 1e5) return prefix + (n / 1e5).toFixed(abs >= 1e6 ? 0 : 1).replace(/\.0$/, '') + 'L';
     if (abs >= 1e3) return prefix + (n / 1e3).toFixed(abs >= 1e4 ? 0 : 1).replace(/\.0$/, '') + 'K';
@@ -62,19 +76,21 @@ function build(config) {
 
     const datasets = config.datasets.map((d, i) => {
         const base = d.color ? css(`--sms-chart-${d.color}`) || d.color : colors[i % colors.length];
+        const picked = (config.colors ?? d.colors)?.map(resolve);
         if (round) {
-            return { ...d, data: d.data, backgroundColor: config.labels.map((_, k) => colors[k % colors.length]), borderColor: surface, borderWidth: 2 };
+            return { ...d, data: d.data, backgroundColor: config.labels.map((_, k) => (picked ?? colors)[k % (picked ?? colors).length]), borderColor: surface, borderWidth: 2 };
         }
         const isLine = (d.type ?? config.type) === 'line';
         return {
             ...d,
-            backgroundColor: isLine ? base : base,
+            backgroundColor: picked && !isLine ? picked : base,
             borderColor: base,
             borderWidth: isLine ? 2.5 : 0,
             borderRadius: isLine ? 0 : 3,
             pointRadius: isLine ? 3 : 0,
             pointHoverRadius: 5,
             tension: 0.25,
+            spanGaps: true,
             maxBarThickness: 40,
         };
     });
@@ -107,6 +123,8 @@ function build(config) {
                             const value = round ? ctx.parsed : (horizontal ? ctx.parsed.x : ctx.parsed.y);
                             return ` ${ctx.dataset.label ? ctx.dataset.label + ': ' : (round ? ctx.label + ': ' : '')}${fmt(value)}`;
                         },
+                        // Optional per-point detail line (e.g. "On hand: 12 Nos").
+                        afterLabel: (ctx) => ctx.dataset.extra?.[ctx.dataIndex] ?? '',
                     },
                 },
             },
@@ -116,9 +134,42 @@ function build(config) {
     };
 }
 
+/** A light-themed PNG of a chart, drawn off screen. */
+function snapshot(config, width = 900, height = 420) {
+    override = LIGHT;
+    const canvas = document.createElement('canvas');
+    canvas.width = width;
+    canvas.height = height;
+    const settings = build(config);
+    override = null;
+
+    settings.options.responsive = false;
+    settings.options.animation = false;
+    settings.options.devicePixelRatio = 1;
+    settings.plugins = [{ id: 'paper', beforeDraw(c) { c.ctx.save(); c.ctx.fillStyle = '#ffffff'; c.ctx.fillRect(0, 0, c.width, c.height); c.ctx.restore(); } }];
+
+    const chart = new Chart(canvas, settings);
+    const url = canvas.toDataURL('image/png');
+    chart.destroy();
+
+    return url;
+}
+
 window.smsCharts = {
+    /** Light-theme PNGs of every chart on the page that carries data-chart-title: { title: dataUrl }. Used by the PDF export. */
+    snapshots() {
+        const out = {};
+        document.querySelectorAll('[data-chart-title]').forEach((el) => {
+            const config = el.querySelector('canvas')?.__smsConfig;
+            if (config) out[el.dataset.chartTitle] = snapshot(config);
+        });
+
+        return out;
+    },
+
     /** Draw a chart into a canvas and keep it in step with the theme. Returns an object with destroy(). */
     mount(canvas, config) {
+        canvas.__smsConfig = config;
         const chart = new Chart(canvas, build(config));
         const observer = new MutationObserver(() => {
             const next = build(config);

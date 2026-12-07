@@ -6,6 +6,7 @@
     'height' => 'h-64',
     'horizontal' => false,
     'stacked' => false,
+    'colors' => null,           // optional per-point colours: series numbers 1-8, theme tokens (success|warning|danger|accent|navy) or hex
     'summary' => null,          // screen-reader description of what the chart shows
 ])
 @php
@@ -13,10 +14,11 @@
     $config = [
         'type' => $type,
         'labels' => array_values($labels),
-        'datasets' => collect($datasets)->map(fn ($d) => array_merge($d, ['data' => array_map('floatval', array_values($d['data'] ?? []))]))->values()->all(),
+        'datasets' => collect($datasets)->map(fn ($d) => array_merge($d, ['data' => array_map(fn ($v) => $v === null ? null : (float) $v, array_values($d['data'] ?? []))]))->values()->all(),
         'format' => $format,
         'horizontal' => (bool) $horizontal,
         'stacked' => (bool) $stacked,
+        'colors' => $colors,
     ];
 @endphp
 

@@ -107,10 +107,10 @@ class Navigation
                 ['label' => 'Cost Centre Consumption', 'icon' => 'banknotes', 'route' => 'sms.cost-centre.consumption', 'can' => 'admin'],
             ]],
             ['label' => 'Reports', 'icon' => 'chart-bar', 'items' => [
-                ['label' => 'Stock Analysis', 'icon' => 'chart-bar', 'path' => '/admin/analytics/stock'],
-                ['label' => 'Inward Analysis', 'icon' => 'chart-bar', 'path' => '/admin/analytics/inward'],
-                ['label' => 'Consumption Analysis', 'icon' => 'chart-bar', 'path' => '/admin/analytics/consumption'],
-                ['label' => 'Financial Year Comparison', 'icon' => 'chart-bar', 'path' => '/admin/analytics/financial-year'],
+                ['label' => 'Stock Analysis', 'icon' => 'chart-bar', 'route' => 'sms.reports.stock'],
+                ['label' => 'Inward Analysis', 'icon' => 'chart-bar', 'route' => 'sms.reports.inward'],
+                ['label' => 'Consumption Analysis', 'icon' => 'chart-bar', 'route' => 'sms.reports.consumption'],
+                ['label' => 'Financial Year Comparison', 'icon' => 'chart-bar', 'route' => 'sms.reports.financial-year'],
             ]],
             ['label' => 'Administration & Control', 'icon' => 'shield-check', 'items' => [
                 ['label' => 'Users', 'icon' => 'users', 'route' => 'sms.admin.users', 'can' => ['viewAny', User::class]],

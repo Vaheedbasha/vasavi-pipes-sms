@@ -1,0 +1,204 @@
+@php
+    $show = fn (string $k) => in_array($k, $keys, true);
+    $cell = function ($value, string $type) {
+        if ($value === null || $value === '') {
+            return '—';
+        }
+
+        return match ($type) {
+            'money' => '₹'.number_format((float) $value, 2),
+            'qty' => number_format((float) $value, 2),
+            'percent' => sprintf('%s%.1f%%', (float) $value >= 0 ? '+' : '', (float) $value),
+            'date' => \Illuminate\Support\Carbon::parse($value)->format('d M Y'),
+            'datetime' => \Illuminate\Support\Carbon::parse($value)->format('d M Y H:i'),
+            default => (string) $value,
+        };
+    };
+    $right = ['money', 'qty', 'percent'];
+    $pies = collect($charts)->filter(fn ($c) => in_array($c['type'], ['pie', 'doughnut'], true))->count();
+    $kpiCols = match (true) { count($kpis) >= 4 => 'lg:grid-cols-4', count($kpis) === 3 => 'lg:grid-cols-3', default => 'lg:grid-cols-2' };
+@endphp
+
+<div>
+    <x-sms.page-header :title="$report->title()" :description="$report->description()">
+        <x-slot:actions>
+            <div x-data="{ open: false }" x-on:keydown.escape.window="open = false" class="relative">
+                <x-button text="Export" icon="arrow-down-tray" x-on:click="open = ! open" x-bind:aria-expanded="open" aria-haspopup="menu" />
+                <div x-show="open" x-cloak x-transition.opacity x-on:click.outside="open = false" role="menu" aria-label="Export options"
+                     class="absolute right-0 z-30 mt-1 w-72 rounded-lg border border-line bg-surface p-1 text-sm shadow-lg">
+                    <button type="button" role="menuitem" wire:click="exportExcel('filtered')" x-on:click="open = false" class="block w-full rounded-md px-3 py-2 text-left hover:bg-surface-2">Excel with charts — filtered view</button>
+                    <button type="button" role="menuitem" x-on:click="open = false; $wire.exportPdf(window.smsCharts ? window.smsCharts.snapshots() : {}, 'filtered')" class="block w-full rounded-md px-3 py-2 text-left hover:bg-surface-2">PDF with charts — filtered view</button>
+                    <div class="my-1 border-t border-line"></div>
+                    <button type="button" role="menuitem" wire:click="exportExcel('all')" x-on:click="open = false" class="block w-full rounded-md px-3 py-2 text-left hover:bg-surface-2">Excel — all periods, no filters</button>
+                    <button type="button" role="menuitem" x-on:click="open = false; $wire.exportPdf({}, 'all')" class="block w-full rounded-md px-3 py-2 text-left hover:bg-surface-2">PDF — all periods, no filters (tables)</button>
+                </div>
+            </div>
+        </x-slot:actions>
+    </x-sms.page-header>
+
+    {{-- Filters --}}
+    <x-sms.panel class="mb-3">
+        <div class="flex flex-wrap items-end gap-x-4 gap-y-3">
+            @if ($show('fy'))
+                <x-sms.filter-select label="Financial year" wire:model.live="filters.fy">
+                    <option value="all">All time</option>
+                    @foreach ($financialYears as $year => $label) <option value="{{ $year }}">{{ $label }}</option> @endforeach
+                </x-sms.filter-select>
+            @endif
+            @if ($show('from')) <x-sms.date-filter label="From" wire:model.live="filters.from" /> @endif
+            @if ($show('to')) <x-sms.date-filter label="To" wire:model.live="filters.to" /> @endif
+            @if ($show('department'))
+                <x-sms.filter-select label="Department" wire:model.live="filters.department" class="max-w-[11rem]">
+                    <option value="">All departments</option>
+                    @foreach ($departments as $d) <option value="{{ $d->id }}">{{ $d->name }}</option> @endforeach
+                </x-sms.filter-select>
+            @endif
+            @if ($show('machine'))
+                <x-sms.filter-select label="Machine" wire:model.live="filters.machine" class="max-w-[11rem]">
+                    <option value="">All machines</option>
+                    <option value="none">{{ \App\Services\ConsumptionReport::NOT_SPECIFIED }}</option>
+                    @foreach ($machines as $m) <option value="{{ $m->id }}">{{ $m->name }}</option> @endforeach
+                </x-sms.filter-select>
+            @endif
+            @if ($show('supplier'))
+                <x-sms.filter-select label="Supplier" wire:model.live="filters.supplier" class="max-w-[11rem]">
+                    <option value="">All suppliers</option>
+                    @foreach ($suppliers as $s) <option value="{{ $s->id }}">{{ $s->name }}</option> @endforeach
+                </x-sms.filter-select>
+            @endif
+            @if ($show('category'))
+                <x-sms.filter-select label="Category" wire:model.live="filters.category" class="max-w-[11rem]">
+                    <option value="">All categories</option>
+                    @foreach ($categories as $c) <option value="{{ $c->id }}">{{ $c->name }}</option> @endforeach
+                </x-sms.filter-select>
+            @endif
+            @if ($show('item'))
+                <x-sms.filter-select label="Item" wire:model.live="filters.item" class="max-w-[14rem]">
+                    <option value="">All items</option>
+                    @foreach ($items as $i) <option value="{{ $i->id }}">{{ $i->code }} – {{ $i->name }}</option> @endforeach
+                </x-sms.filter-select>
+            @endif
+            @if ($show('uom') && ! $admin)
+                <x-sms.filter-select label="UOM for quantity charts" wire:model.live="filters.uom" class="max-w-[9rem]">
+                    <option value="">Most active</option>
+                    @foreach ($uoms as $u) <option value="{{ $u->id }}">{{ $u->name }}</option> @endforeach
+                </x-sms.filter-select>
+            @endif
+            <button type="button" wire:click="resetFilters" class="h-9 rounded-md px-2 text-sm font-medium text-primary-600 hover:underline">Reset</button>
+        </div>
+
+        @if ($show('compare') && $admin)
+            <fieldset class="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-line pt-3">
+                <legend class="sr-only">Compare financial years</legend>
+                <span class="text-xs font-medium text-muted">Compare financial years</span>
+                @foreach ($financialYears as $year => $label)
+                    <label class="flex items-center gap-1.5 text-sm text-ink">
+                        <input type="checkbox" value="{{ $year }}" wire:model.live="filters.compare" class="size-4 rounded border-line text-primary-600 focus:ring-primary-600">
+                        {{ $label }}
+                    </label>
+                @endforeach
+            </fieldset>
+        @endif
+    </x-sms.panel>
+
+    <p class="mb-4 text-xs text-muted">Showing: {{ $context }}</p>
+
+    {{-- Headline figures --}}
+    @if (count($kpis))
+        <div class="mb-4 grid gap-3 sm:grid-cols-2 {{ $kpiCols }}">
+            @foreach ($kpis as $k)
+                <x-sms.kpi wire:key="kpi-{{ $loop->index }}" :label="$k['label']" :value="$k['value']" :hint="$k['note']" :tone="$k['tone'] ?? null" />
+            @endforeach
+        </div>
+    @endif
+
+    {{-- Charts --}}
+    @if (count($charts))
+        <div class="mb-4 grid gap-4 lg:grid-cols-2">
+            @foreach ($charts as $c)
+                @php
+                    $isPie = in_array($c['type'], ['pie', 'doughnut'], true);
+                    $height = match (true) {
+                        (bool) $c['horizontal'] => max(280, 70 + count($c['labels']) * 32),
+                        $isPie => 340,
+                        default => 320,
+                    };
+                    $wide = ! $isPie || $pies === 1;
+                @endphp
+                <x-sms.panel wire:key="chart-{{ $c['key'] }}" :title="$c['title']" :description="$c['description']" class="{{ $wide ? 'lg:col-span-2' : '' }}">
+                    <x-sms.chart :type="$c['type']" :labels="$c['labels']" :datasets="$c['datasets']" :format="$c['format']" :horizontal="$c['horizontal']"
+                                 :colors="$c['colors']" height="" class="{{ $isPie ? 'mx-auto max-w-xl' : '' }}" :style="'height:'.$height.'px'" :data-chart-title="$c['title']" :summary="$c['title'].'. '.$c['description']" />
+                </x-sms.panel>
+            @endforeach
+        </div>
+    @else
+        <x-sms.panel class="mb-4">
+            <x-sms.empty-state icon="chart-bar" title="No data for these filters" description="Widen the period or clear a filter to see charts." />
+        </x-sms.panel>
+    @endif
+
+    {{-- Supporting table --}}
+    <x-sms.panel flush :title="$tableTitle" description="Every row behind the charts, with the same filters.">
+        <x-slot:actions>
+            <label class="relative">
+                <span class="sr-only">Search the table</span>
+                <input type="search" wire:model.live.debounce.300ms="search" placeholder="Search" class="h-9 w-44 rounded-md border-line bg-canvas py-0 text-sm text-ink focus:border-primary-600 focus:ring-primary-600">
+            </label>
+        </x-slot:actions>
+        <div class="sms-scroll overflow-x-auto" wire:loading.class="opacity-60" wire:target="search,sort,perPage,filters,gotoPage,previousPage,nextPage">
+            <table class="w-full min-w-[32rem] text-sm">
+                <thead class="border-b border-line bg-surface-2/60 text-xs uppercase tracking-wide text-muted">
+                    <tr>
+                        @foreach ($columns as $col)
+                            @php $isRight = in_array($col['type'], $right, true); @endphp
+                            <th scope="col" @class(['whitespace-nowrap px-3 py-2 font-medium', 'text-right' => $isRight, 'text-left' => ! $isRight]) aria-sort="{{ $sortKey === $col['key'] ? ($sortDir === 'asc' ? 'ascending' : 'descending') : 'none' }}">
+                                @if ($col['sortable'])
+                                    <button type="button" wire:click="sort('{{ $col['key'] }}')" class="inline-flex items-center gap-1 uppercase tracking-wide hover:text-ink">
+                                        {{ $col['label'] }}
+                                        @if ($sortKey === $col['key']) <span aria-hidden="true">{{ $sortDir === 'asc' ? '▲' : '▼' }}</span> @endif
+                                    </button>
+                                @else
+                                    {{ $col['label'] }}
+                                @endif
+                            </th>
+                        @endforeach
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-line text-ink">
+                    @forelse ($table as $row)
+                        <tr wire:key="row-{{ $table->currentPage() }}-{{ $loop->index }}">
+                            @foreach ($columns as $col)
+                                @php $v = $row[$col['key']] ?? null; @endphp
+                                <td @class([
+                                    'px-3 py-2.5',
+                                    'whitespace-nowrap text-right tabular-nums' => in_array($col['type'], $right, true),
+                                    'text-warning' => $col['type'] === 'percent' && $v !== null && (float) $v > 0,
+                                    'text-success' => $col['type'] === 'percent' && $v !== null && (float) $v < 0,
+                                ])>{{ $cell($v, $col['type']) }}</td>
+                            @endforeach
+                        </tr>
+                    @empty
+                        <tr><td colspan="{{ count($columns) }}" class="px-3 py-10 text-center text-muted">No records for this selection.</td></tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
+        <div class="flex flex-wrap items-center justify-between gap-2 border-t border-line px-3 py-2 text-xs text-muted">
+            <span>@if ($table->total() > 0) Showing {{ $table->firstItem() }}–{{ $table->lastItem() }} of {{ $table->total() }} @else 0 results @endif</span>
+            <div class="flex items-center gap-3">
+                <label class="flex items-center gap-1.5">Rows
+                    <select wire:model.live="perPage" class="h-8 rounded-md border-line bg-canvas py-0 pl-2 pr-7 text-xs text-ink focus:border-primary-600 focus:ring-primary-600">
+                        @foreach ([10, 25, 50] as $n) <option value="{{ $n }}">{{ $n }}</option> @endforeach
+                    </select>
+                </label>
+                @if ($table->hasPages())
+                    <div class="flex items-center gap-1">
+                        <button type="button" wire:click="previousPage" @disabled($table->onFirstPage()) class="flex size-8 items-center justify-center rounded-md border border-line hover:bg-surface-2 disabled:opacity-40" aria-label="Previous page"><x-icon name="chevron-left" class="size-4" /></button>
+                        <span class="px-1 tabular-nums">Page {{ $table->currentPage() }} of {{ $table->lastPage() }}</span>
+                        <button type="button" wire:click="nextPage" @disabled(! $table->hasMorePages()) class="flex size-8 items-center justify-center rounded-md border border-line hover:bg-surface-2 disabled:opacity-40" aria-label="Next page"><x-icon name="chevron-right" class="size-4" /></button>
+                    </div>
+                @endif
+            </div>
+        </div>
+    </x-sms.panel>
+</div>

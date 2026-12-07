@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Uom;
 use App\Models\User;
+use App\Reports\Analytics\AnalyticsReport;
 use App\Services\Analytics\AnalyticsContext;
 use App\Services\Analytics\AnalyticsFilters;
 use Dompdf\Dompdf;
@@ -40,9 +41,34 @@ class AnalyticsExporter
      */
     public static function export(string $pageClass, User $user, string $format, array $filters, string $scope = 'filtered', array $images = []): array
     {
+        return self::render(self::collect($pageClass, $filters), $user, $format, $filters, $scope, $images);
+    }
+
+    /**
+     * Exports one of the new analytics pages (App\Reports\Analytics). Same files as {@see export()}, built from the report
+     * definition the screen itself uses, so the file always matches what the user sees.
+     *
+     * @param  array<string, mixed>  $filters
+     * @param  array<string, string>  $images  chart title => PNG data URL captured from the live charts (PDF only)
+     * @return array{filename: string, content: string, mime: string}
+     */
+    public static function exportReport(AnalyticsReport $report, User $user, string $format, array $filters, string $scope = 'filtered', array $images = []): array
+    {
+        $data = $report->build($user, $filters);
+        // The chart sheets and the PDF read these keys; the report carries extra keys the exports ignore.
+        $data['kpis'] = array_map(fn ($k) => ['label' => $k['label'], 'value' => $k['value'], 'note' => $k['note']], $data['kpis']);
+
+        return self::render($data, $user, $format, $filters, $scope, $images);
+    }
+
+    /**
+     * @param  array{title: string, filters: string, kpis: array<int, array<string, mixed>>, charts: array<int, array<string, mixed>>}  $data
+     * @return array{filename: string, content: string, mime: string}
+     */
+    private static function render(array $data, User $user, string $format, array $filters, string $scope, array $images): array
+    {
         abort_unless(in_array($format, ['xlsx', 'pdf'], true), 422);
 
-        $data = self::collect($pageClass, $filters);
         $data['by'] = $user->name;
         $slug = str($data['title'])->slug();
         $filename = "{$slug}_".AnalyticsContext::slug($filters).'_'.now()->format('Ymd-His').'.'.$format;

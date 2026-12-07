@@ -15,6 +15,10 @@ use App\Livewire\Masters\Items;
 use App\Livewire\Masters\Machines;
 use App\Livewire\Masters\Suppliers;
 use App\Livewire\Masters\Uoms;
+use App\Livewire\Reports\ConsumptionAnalysis;
+use App\Livewire\Reports\FinancialYearComparison;
+use App\Livewire\Reports\InwardAnalysis;
+use App\Livewire\Reports\StockAnalysis;
 use App\Livewire\Stock\InwardForm;
 use App\Livewire\Stock\InwardIndex;
 use App\Livewire\Stock\InwardShow;
@@ -76,6 +80,14 @@ Route::prefix('app')->name('sms.')->group(function () {
 
         // Cost Centre Management (Admin only: it exposes monetary values; the screen re-checks the gate on every request).
         Route::get('/cost-centre/consumption', Consumption::class)->middleware('can:admin-only')->name('cost-centre.consumption');
+
+        // Reports: four analytical pages for both roles. Money is produced for Admin only (the services never select it for others).
+        Route::prefix('reports')->name('reports.')->group(function () {
+            Route::get('/stock', StockAnalysis::class)->name('stock');
+            Route::get('/inward', InwardAnalysis::class)->name('inward');
+            Route::get('/consumption', ConsumptionAnalysis::class)->name('consumption');
+            Route::get('/financial-year', FinancialYearComparison::class)->name('financial-year');
+        });
 
         // Administration & Control (Admin only; each screen also authorises through its policy).
         Route::prefix('admin')->name('admin.')->middleware('can:admin-only')->group(function () {

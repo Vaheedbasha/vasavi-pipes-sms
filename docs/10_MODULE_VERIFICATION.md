@@ -169,6 +169,28 @@ Admin-only. Consumption is the value of posted Outward vouchers (valued at the O
 2. Doughnut legend truncated long names on the right; the legend now sits below the chart.
 3. Long "Department → Machine" axis labels were clipped at 360px; labels are shortened to fit the chart width and the tooltip keeps the full name.
 
+## Milestone 7: Reports (`/app/reports/*`)
+
+Four analytical pages for both roles, each with bar, line and pie charts, headline figures, a supporting table and exports: Stock Analysis, Inward Analysis, Consumption Analysis, Financial Year Comparison. Filters are kept in the URL.
+
+Each page is defined once in `app/Reports/Analytics/*` (headline figures, charts, table) on top of the existing `Analytics` services. The screen and the Excel/PDF exports are both drawn from that definition, so a file always matches the screen. Admin sees value (₹); a Stores Operator sees quantities within one UOM, and the services never select money for them. Export offers Excel with native charts and PDF with chart pictures (drawn in a light palette whatever the screen theme), for the filtered view or everything.
+
+### Gate results
+| Check | Result |
+|---|---|
+| Automated tests (AnalyticsPagesTest 9) | Passed: both roles open all four pages; Operator receives no money on screen, in the data, in the table columns or in the exported workbook; every page has bar, line and pie for both roles; filters, junk filters, search, sort, paging; compare-years is Admin only; exports |
+| Functional in a real browser: Excel and PDF downloads from the Export menu, department filter, table search and sort, from dark mode | Passed: valid .xlsx and %PDF files; PDF charts light-themed; no console errors |
+| Visual: 4 pages x 5 viewports x light and dark as Admin (40 captures) plus 4 pages x 5 viewports x light and dark as Operator (40); scrolled captures of the lower sections | Passed: no overflow or console errors; screenshots inspected (both roles, desktop, tablet, phone) |
+
+### Defects found and fixed during M7
+1. Pies with more than eight slices repeated colours; the seven largest slices are now kept and the rest folded into "All others".
+2. Out-of-stock items drew an invisible (0%) bar in the reorder chart; they are now labelled "(out of stock)".
+3. PDF charts would have carried dark-theme (light-on-white) text when exported from dark mode; they are now redrawn off screen in the light palette.
+
+### Notes
+- The old Filament analytics pages and their widgets still exist until Milestone 9; the exporter keeps its old entry point for them until then.
+- The first PDF page holds only the headline figures when the first chart does not fit beneath them (template behaviour carried over from the old export).
+
 ## Visual regression harness
 
 Dev-only Playwright (`@playwright/test`, Chromium headless shell downloaded to the user profile, approved by the owner 2026-12-07).
