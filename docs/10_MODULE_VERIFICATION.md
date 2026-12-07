@@ -128,6 +128,29 @@ Business rules carried over unchanged: unique names, machine linked to at least 
 2. Admin Actions column was off-screen on 1366 px: it now stays pinned at the right edge.
 3. "Items below minimum" now counts approved items that have no ledger balance yet as zero stock.
 
+## Milestone 5: Stock Management (2026-12-07)
+
+### What was built
+Stock Ledger, Opening Stock (list, form, detail, file import), Inward and Outward (list, form, detail) under `/app/stock/*`. Posting, reversal and every stock rule are unchanged: the screens call the existing `OpeningStockService`, `InwardService` and `OutwardService`; no business logic lives in the UI classes.
+Shared pieces: `ManagesVoucherActions` (post, reverse with reason, delete draft, each re-authorised through the voucher policy), `<x-sms.voucher-header>`, `<x-sms.fact>`, `<x-sms.data-table-lite>`, `<x-sms.reverse-modal>`, `<x-sms.date-filter>`.
+Rules kept: a draft never changes stock; Operators may post only their own drafts and cannot reverse; only Admin sees WAC, unit cost, values and totals (they are never loaded for Operators); Outward needs an attachment (PDF/JPG/PNG, 5 MB, 5 files) before posting; machines offered per department; supplier invoice number unique per supplier; Inward line totals must equal an entered invoice total; deleting a draft goes to the Recycle Bin.
+Legacy ledger rows from the removed Returns and Verification modules still display (the Stock Ledger shows them as "Department Return", "Supplier Return" and "Stock Adjustment").
+
+### Gate results
+| Check | Result |
+|---|---|
+| Automated tests (OpeningStockScreensTest 11, InwardOutwardScreensTest 14) | Passed |
+| Functional in a real browser as Stores Operator: new Outward, searchable item picker with availability, department-filtered machine, file upload, save draft, post with confirmation, ledger entry | Passed |
+| Visual: 12 Admin screens and 10 Operator screens x 5 viewports x light and dark (220 captures) | Passed: no overflow, no console or network errors; representative screenshots inspected (form, detail, confirmation, picker, phone) |
+| Role check: Operator sees no cost or value on list, detail or ledger (also asserted on the loaded columns) | Passed |
+
+### Defects found and fixed during M5
+1. TallStackUI's native select renders its label without linking it to the control (screen readers and label clicks failed). A small script in the shell now links label and select and keeps doing so after Livewire re-renders.
+2. The Staff-facing "Edit" link on lists is shown only when the policy allows it (own draft or Admin), so no dead links.
+
+### Notes
+- A file named `.pdf` whose content is plain text is accepted as a PDF, because the type check falls back to the extension for text content. It is served with `nosniff`, a sandboxing CSP and a private cache header, so the risk is low; a stricter signature check can be added if wanted.
+
 ## Visual regression harness
 
 Dev-only Playwright (`@playwright/test`, Chromium headless shell downloaded to the user profile, approved by the owner 2026-12-07).

@@ -1,0 +1,77 @@
+<?php
+
+namespace App\Livewire\Stock;
+
+use App\Enums\VoucherStatus;
+use App\Livewire\Concerns\HasDataTable;
+use App\Models\Department;
+use App\Models\OutwardVoucher;
+use Illuminate\Contracts\View\View;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Gate;
+use Livewire\Attributes\Layout;
+use Livewire\Attributes\Title;
+use Livewire\Component;
+
+/** Stock Management > Outward: material issued to a department. */
+#[Layout('layouts.app', ['crumbs' => [['Stock Management'], ['Outward']]])]
+#[Title('Outward')]
+class OutwardIndex extends Component
+{
+    use HasDataTable;
+
+    public function mount(): void
+    {
+        Gate::authorize('viewAny', OutwardVoucher::class);
+    }
+
+    protected function tableQuery(): Builder
+    {
+        $query = OutwardVoucher::query()
+            ->with(['department:id,name', 'creator:id,name'])
+            ->withCount('lines')
+            ->when($this->filter('status'), fn (Builder $q, $v) => $q->where('status', $v))
+            ->when($this->filter('department'), fn (Builder $q, $v) => $q->where('department_id', $v))
+            ->when($this->filter('from'), fn (Builder $q, $v) => $q->whereDate('transaction_date', '>=', $v))
+            ->when($this->filter('to'), fn (Builder $q, $v) => $q->whereDate('transaction_date', '<=', $v));
+
+        // Monetary totals are loaded for Admin only.
+        return Auth::user()?->isAdmin() ? $query->withSum('lines', 'issue_value') : $query;
+    }
+
+    protected function searchable(): array
+    {
+        return ['code', 'requested_by', 'department.name'];
+    }
+
+    protected function sortable(): array
+    {
+        return ['code' => 'code', 'date' => 'transaction_date', 'status' => 'status', 'entered' => 'created_at'];
+    }
+
+    protected function defaultSort(): array
+    {
+        return ['id', 'desc'];
+    }
+
+    public function render(): View
+    {
+        $departments = Department::query()->orderBy('name')->get(['id', 'name']);
+
+        $chips = collect([
+            $this->filter('status') ? ['label' => 'Status: '.ucfirst((string) $this->filter('status')), 'clear' => 'status'] : null,
+            $this->filter('department') ? ['label' => 'Department: '.($departments->firstWhere('id', (int) $this->filter('department'))?->name ?? '?'), 'clear' => 'department'] : null,
+            $this->filter('from') ? ['label' => 'From '.$this->filter('from'), 'clear' => 'from'] : null,
+            $this->filter('to') ? ['label' => 'To '.$this->filter('to'), 'clear' => 'to'] : null,
+        ])->filter()->values()->all();
+
+        return view('livewire.stock.outward-index', [
+            'rows' => $this->rows(),
+            'chips' => $chips,
+            'statuses' => VoucherStatus::cases(),
+            'departments' => $departments,
+            'admin' => Auth::user()?->isAdmin() ?? false,
+        ]);
+    }
+}

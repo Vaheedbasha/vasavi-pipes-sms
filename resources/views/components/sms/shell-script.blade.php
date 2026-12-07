@@ -69,3 +69,26 @@
         }));
     });
 </script>
+
+{{-- TallStackUI's native select renders its label without linking it to the control. Link them (and keep doing so as
+     Livewire re-renders) so the label names the select for screen readers and clicking the label focuses it. --}}
+<script>
+    (function () {
+        let queued = false;
+        const link = () => {
+            queued = false;
+            document.querySelectorAll('select').forEach((select) => {
+                if (select.labels && select.labels.length) return;
+                const label = select.parentElement && select.parentElement.querySelector(':scope > label:not([for])');
+                if (!label) return;
+                if (!select.id) select.id = 'sel-' + Math.random().toString(36).slice(2, 9);
+                label.setAttribute('for', select.id);
+            });
+        };
+        const queue = () => { if (!queued) { queued = true; requestAnimationFrame(link); } };
+        document.addEventListener('DOMContentLoaded', () => {
+            link();
+            new MutationObserver(queue).observe(document.body, { childList: true, subtree: true });
+        });
+    })();
+</script>

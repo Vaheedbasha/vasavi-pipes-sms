@@ -14,6 +14,17 @@ use App\Livewire\Masters\Items;
 use App\Livewire\Masters\Machines;
 use App\Livewire\Masters\Suppliers;
 use App\Livewire\Masters\Uoms;
+use App\Livewire\Stock\InwardForm;
+use App\Livewire\Stock\InwardIndex;
+use App\Livewire\Stock\InwardShow;
+use App\Livewire\Stock\OpeningStockForm;
+use App\Livewire\Stock\OpeningStockImport;
+use App\Livewire\Stock\OpeningStockIndex;
+use App\Livewire\Stock\OpeningStockShow;
+use App\Livewire\Stock\OutwardForm;
+use App\Livewire\Stock\OutwardIndex;
+use App\Livewire\Stock\OutwardShow;
+use App\Livewire\Stock\StockLedger;
 use App\Livewire\StyleGuide;
 use Illuminate\Support\Facades\Route;
 
@@ -30,6 +41,27 @@ Route::prefix('app')->name('sms.')->group(function () {
         Route::get('/password', ChangePassword::class)->name('password');
 
         Route::get('/', Home::class)->name('home');
+
+        // Stock Management. Detail and edit routes take a numeric id; each screen authorises through the voucher policy.
+        Route::prefix('stock')->name('stock.')->group(function () {
+            Route::get('/ledger', StockLedger::class)->name('ledger');
+
+            Route::get('/opening', OpeningStockIndex::class)->name('opening');
+            Route::get('/opening/create', OpeningStockForm::class)->name('opening.create');
+            Route::get('/opening/import', OpeningStockImport::class)->name('opening.import');
+            Route::get('/opening/{id}', OpeningStockShow::class)->whereNumber('id')->name('opening.show');
+            Route::get('/opening/{id}/edit', OpeningStockForm::class)->whereNumber('id')->name('opening.edit');
+
+            Route::get('/inward', InwardIndex::class)->name('inward');
+            Route::get('/inward/create', InwardForm::class)->name('inward.create');
+            Route::get('/inward/{id}', InwardShow::class)->whereNumber('id')->name('inward.show');
+            Route::get('/inward/{id}/edit', InwardForm::class)->whereNumber('id')->name('inward.edit');
+
+            Route::get('/outward', OutwardIndex::class)->name('outward');
+            Route::get('/outward/create', OutwardForm::class)->name('outward.create');
+            Route::get('/outward/{id}', OutwardShow::class)->whereNumber('id')->name('outward.show');
+            Route::get('/outward/{id}/edit', OutwardForm::class)->whereNumber('id')->name('outward.edit');
+        });
 
         // Master Management (each screen authorises through its policy: Admin-only masters return 403 to Operators).
         Route::prefix('masters')->name('masters.')->group(function () {

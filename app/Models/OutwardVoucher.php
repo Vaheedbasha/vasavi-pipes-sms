@@ -76,6 +76,11 @@ class OutwardVoucher extends Model
         return $this->belongsTo(Department::class);
     }
 
+    public function poster(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'posted_by');
+    }
+
     public function creator(): BelongsTo
     {
         return $this->belongsTo(User::class, 'created_by');

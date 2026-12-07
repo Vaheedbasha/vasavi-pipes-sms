@@ -46,7 +46,8 @@ class Navigation
                     'label' => $item['label'],
                     'icon' => $item['icon'],
                     'url' => $isRoute ? route($item['route']) : url($item['path']),
-                    'active' => $isRoute && $currentRoute === $item['route'],
+                    // A detail or form page (sms.stock.inward.show) keeps its list entry highlighted.
+                    'active' => $isRoute && ($currentRoute === $item['route'] || str_starts_with((string) $currentRoute, $item['route'].'.')),
                     'legacy' => ! $isRoute,
                 ];
             }
@@ -89,10 +90,10 @@ class Navigation
                 ['label' => 'Dashboard', 'icon' => 'home', 'route' => 'sms.home'],
             ]],
             ['label' => 'Stock Management', 'icon' => 'archive-box', 'items' => [
-                ['label' => 'Opening Stock', 'icon' => 'flag', 'path' => '/admin/opening-stocks', 'can' => ['viewAny', OpeningStock::class]],
-                ['label' => 'Inward', 'icon' => 'arrow-down-tray', 'path' => '/admin/inward-transactions', 'can' => ['viewAny', InwardTransaction::class]],
-                ['label' => 'Outward', 'icon' => 'arrow-up-tray', 'path' => '/admin/outward-vouchers', 'can' => ['viewAny', OutwardVoucher::class]],
-                ['label' => 'Stock Ledger', 'icon' => 'book-open', 'path' => '/admin/stock-movements', 'can' => ['viewAny', StockMovement::class]],
+                ['label' => 'Opening Stock', 'icon' => 'flag', 'route' => 'sms.stock.opening', 'can' => ['viewAny', OpeningStock::class]],
+                ['label' => 'Inward', 'icon' => 'arrow-down-tray', 'route' => 'sms.stock.inward', 'can' => ['viewAny', InwardTransaction::class]],
+                ['label' => 'Outward', 'icon' => 'arrow-up-tray', 'route' => 'sms.stock.outward', 'can' => ['viewAny', OutwardVoucher::class]],
+                ['label' => 'Stock Ledger', 'icon' => 'book-open', 'route' => 'sms.stock.ledger', 'can' => ['viewAny', StockMovement::class]],
             ]],
             ['label' => 'Master Management', 'icon' => 'rectangle-stack', 'items' => [
                 ['label' => 'Units of Measure', 'icon' => 'scale', 'route' => 'sms.masters.uoms', 'can' => ['viewAny', Uom::class]],
