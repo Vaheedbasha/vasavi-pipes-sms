@@ -19,7 +19,7 @@ class UserPolicy
 
     public function create(User $user): bool
     {
-        return false; // Accounts are created via the controlled setup command / future invitations.
+        return $user->isAdmin(); // Interim: admin-issued temporary password until mail/invitations are configured.
     }
 
     public function update(User $user, User $target): bool

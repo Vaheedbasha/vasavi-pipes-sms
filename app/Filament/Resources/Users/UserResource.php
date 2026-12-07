@@ -71,6 +71,20 @@ class UserResource extends Resource
                         $record->changeRole($role);
                         Notification::make()->title('Role updated')->success()->send();
                     }),
+                Action::make('resetPassword')
+                    ->label('Reset password')
+                    ->icon(Heroicon::OutlinedKey)
+                    ->requiresConfirmation()
+                    ->modalDescription('A new temporary password is generated and shown once. The user is signed out everywhere and must set their own password at next sign-in.')
+                    ->action(function (User $record): void {
+                        if ($record->is(Auth::user())) {
+                            Notification::make()->title('Change your own password from My profile.')->danger()->send();
+
+                            return;
+                        }
+
+                        static::announceTemporaryPassword($record, $record->issueTemporaryPassword(), 'Password reset');
+                    }),
                 Action::make('disable')
                     ->label('Disable')
                     ->icon(Heroicon::OutlinedNoSymbol)
@@ -99,6 +113,17 @@ class UserResource extends Resource
                         Notification::make()->title('User enabled')->success()->send();
                     }),
             ])]);
+    }
+
+    /** Shown once to the acting Admin only (a browser toast; never written to the database or audit log). */
+    public static function announceTemporaryPassword(User $user, string $password, string $title): void
+    {
+        Notification::make()
+            ->title("{$title}: {$user->email}")
+            ->body("Temporary password: {$password}  —  shown once, copy it now and give it to the user privately. They must change it at first sign-in.")
+            ->success()
+            ->persistent()
+            ->send();
     }
 
     /** Server-side guard: an Admin cannot lock themselves out or remove the last active Admin. */

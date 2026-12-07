@@ -30,6 +30,7 @@ class User extends Authenticatable implements FilamentUser
             'password' => 'hashed',
             'role' => Role::class,
             'is_active' => 'boolean',
+            'must_change_password' => 'boolean',
             'disabled_at' => 'datetime',
         ];
     }
@@ -95,5 +96,52 @@ class User extends Authenticatable implements FilamentUser
     public function changeRole(Role $role): void
     {
         $this->forceFill(['role' => $role])->save();
+    }
+
+    /**
+     * Admin-issued account while mail (invitations) is not configured: create the user with a random
+     * temporary password they must replace at first sign-in. Returns the plain password ONCE; it is never stored or logged.
+     *
+     * @return array{0: User, 1: string}
+     */
+    public static function provision(string $name, string $email, Role $role): array
+    {
+        $plain = static::generateTemporaryPassword();
+
+        $user = new static(['name' => $name, 'email' => $email, 'password' => $plain]);
+        $user->forceFill(['role' => $role, 'is_active' => true, 'must_change_password' => true, 'email_verified_at' => now()])->save();
+
+        AuditLogger::record('user.created', $user, after: ['role' => $role->value, 'email' => $email, 'via' => 'admin-issued temporary password']);
+
+        return [$user, $plain];
+    }
+
+    /** New temporary password; forces a change at next sign-in and signs the user out everywhere. */
+    public function issueTemporaryPassword(): string
+    {
+        $plain = static::generateTemporaryPassword();
+
+        $this->forceFill(['password' => $plain, 'must_change_password' => true, 'remember_token' => null])->save();
+        DB::table(config('session.table', 'sessions'))->where('user_id', $this->getKey())->delete();
+
+        AuditLogger::record('user.password_reset_by_admin', $this, after: ['must_change_password' => true]);
+
+        return $plain;
+    }
+
+    /** 14 characters, letters and digits only (no look-alikes), always containing both. */
+    public static function generateTemporaryPassword(): string
+    {
+        $letters = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz';
+        $digits = '23456789';
+        $pool = $letters.$digits;
+
+        $chars = [$letters[random_int(0, strlen($letters) - 1)], $digits[random_int(0, strlen($digits) - 1)]];
+        while (count($chars) < 14) {
+            $chars[] = $pool[random_int(0, strlen($pool) - 1)];
+        }
+        shuffle($chars);
+
+        return implode('', $chars);
     }
 }

@@ -81,6 +81,7 @@ This matrix is a baseline. Implement explicit policies and tests for each resour
 - An Admin can create an invitation for either role.
 - The invitation is single-use and expires after 24 hours.
 - The invited person sets their own password.
+- **Interim (until mail is configured; owner-approved 2026-12-07):** an Admin creates the user in Users → Create user (name, login email, role). The system generates a random 14-character temporary password, shows it once to the Admin only (never stored in plain text, never in the audit log) and the Admin passes it to the user privately. The user is confined to My profile until they set their own password (min 12 characters, letters and numbers). Admin → Reset password issues a new temporary password, signs the user out everywhere and forces the same change. Admins cannot reset their own password here (they use My profile). The invitation flow above replaces this once mail is available.
 - Account status supports Active and Disabled.
 - Disabling a user revokes active sessions.
 - Secure password hashing, reset flow, rate limiting and secure session handling are required.
