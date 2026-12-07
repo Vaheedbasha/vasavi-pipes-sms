@@ -59,6 +59,9 @@ for (const theme of ['light', 'dark']) {
             problems.length = 0;
             await page.goto(base + path, { waitUntil: 'networkidle' });
             await page.waitForTimeout(400);
+            // SMS_SCROLL=<px> scrolls the main content area first, to inspect the lower part of a long page.
+            if (process.env.SMS_SCROLL) await page.evaluate((y) => { const m = document.querySelector('main'); if (m) m.scrollTop = y; }, Number(process.env.SMS_SCROLL));
+            await page.waitForTimeout(150);
             const isDark = await page.evaluate(() => document.documentElement.classList.contains('dark'));
             const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
             const name = `${path.replace(/\W+/g, '_').replace(/^_|_$/g, '')}__${label}__${theme}.png`;

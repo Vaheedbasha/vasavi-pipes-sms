@@ -245,8 +245,10 @@ class AuthAndShellTest extends TestCase
         // Migrated screens point at the new application; a screen not migrated yet still points at its Filament page.
         $this->assertStringEndsWith('/app/stock/inward', $items['Inward']['url']);
         $this->assertFalse($items['Inward']['legacy']);
-        $this->assertStringEndsWith('/admin/cost-centre/consumption', $items['Cost Centre Consumption']['url']);
-        $this->assertTrue($items['Cost Centre Consumption']['legacy']);
+        $this->assertStringEndsWith('/app/cost-centre/consumption', $items['Cost Centre Consumption']['url']);
+        $this->assertFalse($items['Cost Centre Consumption']['legacy']);
+        $this->assertStringEndsWith('/admin/analytics/stock', $items['Stock Analysis']['url']);
+        $this->assertTrue($items['Stock Analysis']['legacy']);
     }
 
     public function test_the_current_page_is_marked_in_the_sidebar(): void

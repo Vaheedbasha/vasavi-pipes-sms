@@ -22,7 +22,7 @@
     </script>
     {{-- Library defaults first, then the Vasavi tokens so they win the cascade. --}}
     @tallStackUiStyle
-    @vite('resources/css/sms.css')
+    @vite(['resources/css/sms.css', 'resources/js/sms-charts.js'])
 </head>
 <body class="min-h-screen bg-canvas text-ink antialiased">
     {{ $slot }}

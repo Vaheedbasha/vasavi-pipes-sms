@@ -151,6 +151,24 @@ Legacy ledger rows from the removed Returns and Verification modules still displ
 ### Notes
 - A file named `.pdf` whose content is plain text is accepted as a PDF, because the type check falls back to the extension for text content. It is served with `nosniff`, a sandboxing CSP and a private cache header, so the risk is low; a stricter signature check can be added if wanted.
 
+## Milestone 6: Cost Centre Consumption (`/app/cost-centre/consumption`) and the chart component
+
+Admin-only. Consumption is the value of posted Outward vouchers (valued at the Outward WAC), read through the unchanged `ConsumptionReport` service. Filters (View by, From, To, Department, Machine incl. "Machine Not Specified", Category, Item) are kept in the URL. The page shows three headline figures, a top-10 bar chart (a time-ordered bar chart when viewed by month), a share-of-consumption doughnut (top six plus "All others"), and a paged detail table with a total.
+
+`<x-sms.chart>` is the single Chart.js wrapper for the product (bar, line, pie, doughnut; number, integer and currency formats; horizontal and stacked options). Colours come from the `--sms-chart-*` tokens, so charts follow light and dark (including a live theme switch). It redraws when the data changes, shows "No data for the selected filters." when empty, and carries an `aria-label` summary.
+
+### Gate results
+| Check | Result |
+|---|---|
+| Automated tests (ConsumptionScreenTest 7 + updated AuthAndShellTest) | Passed: Admin totals and chart, Operator 403 on the page and on the component, guest redirect, every grouping and filter, date range, invalid grouping |
+| Functional in a real browser: change View by (month, item), apply a department filter, toggle theme | Passed: chart redrawn each time, total changed with the filter, no console errors |
+| Visual: 5 viewports x light and dark (10 captures, plus scrolled captures of the lower page) | Passed: no overflow or console errors; screenshots inspected |
+
+### Defects found and fixed during M6
+1. Horizontal bar axis showed 0 to 9 instead of names (an explicit `undefined` tick callback overrode Chart.js's default). Axis options are now built without it.
+2. Doughnut legend truncated long names on the right; the legend now sits below the chart.
+3. Long "Department → Machine" axis labels were clipped at 360px; labels are shortened to fit the chart width and the tooltip keeps the full name.
+
 ## Visual regression harness
 
 Dev-only Playwright (`@playwright/test`, Chromium headless shell downloaded to the user profile, approved by the owner 2026-12-07).

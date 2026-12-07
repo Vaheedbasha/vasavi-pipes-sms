@@ -46,9 +46,28 @@
     --sms-success: #15803d;
     --sms-warning: #b45309;
     --sms-danger: #b42318;
+
+    /* Chart series colours (read by resources/js/sms-charts.js). Navy leads, orange is the second series. */
+    --sms-chart-1: #1d4f91;
+    --sms-chart-2: #f28c28;
+    --sms-chart-3: #15803d;
+    --sms-chart-4: #7c3aed;
+    --sms-chart-5: #0e7490;
+    --sms-chart-6: #b42318;
+    --sms-chart-7: #a16207;
+    --sms-chart-8: #64748b;
 }
 
 .dark {
+    --sms-chart-1: #6ea0e8;
+    --sms-chart-2: #f59f4a;
+    --sms-chart-3: #4ade80;
+    --sms-chart-4: #b595f5;
+    --sms-chart-5: #5fd0e8;
+    --sms-chart-6: #f87171;
+    --sms-chart-7: #e3b341;
+    --sms-chart-8: #94a3b8;
+
     --sms-canvas: #0b1424;
     --sms-surface: #121d31;
     --sms-surface-2: #1a2740;

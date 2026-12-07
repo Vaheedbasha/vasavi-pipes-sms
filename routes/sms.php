@@ -7,6 +7,7 @@ use App\Livewire\Admin\Settings;
 use App\Livewire\Admin\Users;
 use App\Livewire\Auth\ChangePassword;
 use App\Livewire\Auth\Login;
+use App\Livewire\CostCentre\Consumption;
 use App\Livewire\Home;
 use App\Livewire\Masters\Categories;
 use App\Livewire\Masters\Departments;
@@ -72,6 +73,9 @@ Route::prefix('app')->name('sms.')->group(function () {
             Route::get('/suppliers', Suppliers::class)->name('suppliers');
             Route::get('/items', Items::class)->name('items');
         });
+
+        // Cost Centre Management (Admin only: it exposes monetary values; the screen re-checks the gate on every request).
+        Route::get('/cost-centre/consumption', Consumption::class)->middleware('can:admin-only')->name('cost-centre.consumption');
 
         // Administration & Control (Admin only; each screen also authorises through its policy).
         Route::prefix('admin')->name('admin.')->middleware('can:admin-only')->group(function () {

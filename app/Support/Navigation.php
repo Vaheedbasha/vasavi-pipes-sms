@@ -104,7 +104,7 @@ class Navigation
                 ['label' => 'Items', 'icon' => 'cube', 'route' => 'sms.masters.items', 'can' => ['viewAny', Item::class]],
             ]],
             ['label' => 'Cost Centre Management', 'icon' => 'banknotes', 'items' => [
-                ['label' => 'Cost Centre Consumption', 'icon' => 'banknotes', 'path' => '/admin/cost-centre/consumption', 'can' => 'admin'],
+                ['label' => 'Cost Centre Consumption', 'icon' => 'banknotes', 'route' => 'sms.cost-centre.consumption', 'can' => 'admin'],
             ]],
             ['label' => 'Reports', 'icon' => 'chart-bar', 'items' => [
                 ['label' => 'Stock Analysis', 'icon' => 'chart-bar', 'path' => '/admin/analytics/stock'],
