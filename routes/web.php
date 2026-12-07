@@ -14,3 +14,5 @@ Route::get('/outward-attachments/{attachment}', [OutwardAttachmentController::cl
 Route::get('/return-attachments/{attachment}', [ReturnAttachmentController::class, 'show'])
     ->middleware('web')
     ->name('return-attachments.show');
+
+require __DIR__.'/sms.php';

@@ -58,7 +58,7 @@ Where appropriate, provide:
 - Consistent date, quantity and currency formatting
 - View/detail actions and safe confirmation for destructive or irreversible actions
 
-Use Filament table functionality instead of rebuilding standard table behavior from scratch.
+Build tables from the shared `<x-sms.data-table>` (TallStackUI Table plus the project's filter bar, chips, column control and bulk actions) so behaviour is identical on every screen.
 
 ## 6. Forms and transactions
 
@@ -90,6 +90,6 @@ Use consistent labels and visual treatments for Draft, Pending Approval, Approve
 - Persist the user's preference using an appropriate supported preference mechanism.
 - Check contrast, table readability, status colors and form controls in both themes.
 
-## 10. Filament-first implementation
+## 10. TallStackUI implementation (owner-approved 2026-12-07; supersedes "Filament-first")
 
-Build UI with Filament Resources, Pages, Widgets, Forms, Tables, Actions and Notifications. Use custom Filament theme tokens and narrowly scoped custom components where the built-in interface cannot meet the guide. Avoid a separate design system or a fully custom SPA in V1.
+Build UI with Livewire components and TallStackUI, wrapped in the project's `<x-sms.*>` design-system components so every screen shares one visual language. The approved tokens in section 3 are the single source of colour; no token changes without approval. Each page is designed for its own purpose (not forced into one template), reviewed before coding, and verified at 1440x900, 1366x768, 768x1024, 390x844 and 360x800 in light and dark before it is accepted. See `docs/09_TALLSTACKUI_MIGRATION_PLAN.md`. Filament stays only until the final cutover milestone.

@@ -24,15 +24,18 @@ Treat these files as the project's source of truth. If code, an old comment, a g
 
 - PHP 8.3 or later
 - Laravel 13
-- Filament 5 for the administration and operational interface
-- Livewire 4 as used by Filament
-- Tailwind CSS 4 for the custom Filament theme
+- TallStackUI 4 for the application UI (approved by the project owner 2026-12-07, replacing Filament 5; see `docs/09_TALLSTACKUI_MIGRATION_PLAN.md`)
+- Filament 5 remains installed ONLY during the migration and is removed at Milestone 9 after owner sign-off. Do not add new Filament screens.
+- Livewire 4
+- Alpine.js 3
+- Chart.js behind a single styled wrapper component for analytical charts
+- Tailwind CSS 4 with the approved Vasavi design tokens
 - MariaDB (MySQL-compatible)
 - Vite for frontend asset compilation
 - Composer for PHP dependencies
 - Node.js/npm for frontend asset tooling
 
-Use Filament Resources, Pages, Widgets, Forms, Tables, Actions, Notifications and Policies as the primary application UI architecture. Blade and Livewire may be used where Filament customization requires them, but do not create a separate standalone Livewire application or a React/Next.js frontend.
+Build the UI as Livewire components using TallStackUI components wrapped in the project's `<x-sms.*>` design-system components, with Laravel Policies for authorization. Business logic stays in services/models, never in UI classes. Every page follows the page-purpose-first design process and the module acceptance gate in `docs/09_TALLSTACKUI_MIGRATION_PLAN.md` (design reviewed before coding; tested at 1440x900, 1366x768, 768x1024, 390x844 and 360x800 in light and dark). Do not create a React/Next.js frontend.
 
 Do not introduce Docker, Redis, microservices, a Node.js backend, or other infrastructure without explicit approval. Keep V1 practical for a small factory stores team and the planned Hostinger deployment.
 
