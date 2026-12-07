@@ -4,11 +4,13 @@ namespace App\Livewire;
 
 use Illuminate\Contracts\View\View;
 use Livewire\Attributes\Layout;
+use Livewire\Attributes\Title;
 use Livewire\Component;
 use TallStackUi\Traits\Interactions;
 
 /** Living style guide: the reference for every shared visual pattern (Milestone 0). Admin only. */
-#[Layout('layouts.sms')]
+#[Layout('layouts.app', ['crumbs' => [['Design system'], ['Style guide']]])]
+#[Title('Style guide')]
 class StyleGuide extends Component
 {
     use Interactions;

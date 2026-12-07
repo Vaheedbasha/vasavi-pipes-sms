@@ -15,7 +15,7 @@ class StyleGuideTest extends TestCase
 
     public function test_guest_is_sent_to_sign_in(): void
     {
-        $this->get('/app/style-guide')->assertRedirect('/admin/login');
+        $this->get('/app/style-guide')->assertRedirect(route('sms.login'));
     }
 
     public function test_admin_sees_the_style_guide(): void
@@ -39,12 +39,12 @@ class StyleGuideTest extends TestCase
         $this->actingAs(User::factory()->admin()->disabled()->create())->get('/app/style-guide')->assertForbidden();
     }
 
-    public function test_user_with_a_temporary_password_is_sent_to_the_profile_page(): void
+    public function test_user_with_a_temporary_password_is_sent_to_the_password_page(): void
     {
         $user = User::factory()->admin()->create();
         $user->forceFill(['must_change_password' => true])->save();
 
-        $this->actingAs($user)->get('/app/style-guide')->assertRedirect('/admin/profile');
+        $this->actingAs($user)->get('/app/style-guide')->assertRedirect(route('sms.password'));
     }
 
     public function test_toast_and_confirm_dialog_actions_run_on_the_server(): void

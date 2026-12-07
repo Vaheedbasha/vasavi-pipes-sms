@@ -45,6 +45,48 @@ Branch `feature/tallstackui-ui`. Filament (`/admin`) untouched and still working
 - Cosmetic nits from the full-size review (not blocking): in dark mode the Deep Navy and Primary Text swatches are faint against the surface (add a light ring); the sample table's first column sits ~4 px left of the panel padding; on phones the table scrolls sideways with no visible cue (the shared data-table in M4 will own this).
 - Six interactive elements are under 24 px tall (xs buttons and theme-switch segments): review touch-target sizes when the shell is built (M1).
 
+## Milestone 1: Authentication and application shell (2026-12-07)
+
+Branch `feature/tallstackui-ui`. Designs (sign-in card, sign-in error, forced password change, shell with Deep Navy sidebar, top bar) approved by the owner before coding. Filament `/admin` still has its own login and screens.
+
+### What was built
+- New sign-in `/app/login` (Livewire): active users only, generic error ("Email or password is incorrect. Try again."), rate limit 5 attempts per minute per email+IP, session regeneration, intended-URL redirect. Forgot-password text points users to an Admin (no email reset in V1).
+- Forced password change `/app/password` for accounts with `must_change_password` (no current password asked, minimum 12 characters with letters and numbers, live checklist, audit entry `user.password_changed`); voluntary change from the account menu asks for the current password.
+- Shell (`layouts/app`): Deep Navy sidebar built from `App\Support\Navigation` (filtered by Laravel Policies), collapsible groups, icon rail on desktop (state in `localStorage`), slide-over drawer on phones and tablets, top bar with breadcrumbs, command palette (Ctrl/Cmd+K, client-side, only pages the user may open), light/dark switch, notification bell (reads the existing database notifications, same-site links only), account menu (Change password, Sign out).
+- `EnsureActiveUser` middleware: inactive users get 403; users who must change their password are redirected to `/app/password` until they do.
+- Home `/app` is a placeholder with an empty state and a link to the current dashboard until Milestone 8.
+- Navigation items not yet migrated link to their existing `/admin/...` screens (marked `legacy`).
+
+### Gate results
+
+| Check | Status | Evidence |
+| --- | --- | --- |
+| Automated tests | Passed | Full suite 307/307 (includes `AuthAndShellTest`); Pint clean; `npm run build` succeeds |
+| Authorization and navigation by role | Passed | Tests: guest redirects per UI (`/app` to `/app/login`, `/admin` to Filament login), disabled account gets the same generic message, Operator sees no Cost Centre or Administration. Browser: Admin nav lists 6 groups, Operator nav lists Dashboard, Stock Management, Master Management, Reports |
+| Sign-in security | Passed | Tests: generic error for wrong email and wrong password, throttle after 5 attempts, sign-in and sign-out are audited (no password recorded), logout ends the session |
+| Forced password change | Passed | Tests: redirect until changed, validation rules, `must_change_password` cleared, user released to the home page. Browser: page captured at 5 sizes, light and dark |
+| Shell interactions (browser, Playwright `shell-interactions.mjs`) | Passed | Admin and Operator, 18 checks each: group toggle, rail collapse (240px to 64px) and persistence across reload, Ctrl+K palette open/filter/Esc, theme switch and persistence, bell panel, account menu, `wire:navigate` without full reload, phone drawer open and backdrop close, no console errors or failed requests |
+| Horizontal overflow, 5 viewports x light/dark | Passed (structural) | Admin `/app`, `/app/style-guide`, `/app/password`; Operator `/app`; forced-change page: 0 px overflow, 0 console errors, 0 failed requests in every capture |
+| Visual inspection | Passed | Screenshots opened and reviewed: Admin `/app` at 1440x900 light and dark, 768x1024 light, 390x844 light, 360x800 dark; collapsed rail; open palette; account menu; bell panel; phone drawer; Operator `/app` at 1366x768 and its account menu; forced change page at 1440x900 light and 360x800 dark. The remaining size/theme captures were checked structurally only |
+| Stores Operator view | Passed | No monetary values on the shell; no Admin navigation; palette lists only permitted pages |
+| Business-rule impact | Not applicable | Only authentication and layout; the two roles and all policies are unchanged |
+
+### Defects found and fixed during M1
+1. Inputs had no inner padding (the forms plugin was registered class-only). Enabled `@tailwindcss/forms` in default strategy.
+2. Filled primary button looked lighter than the brand blue. Shifted the light primary scale (500 `#2457c5`, 600 `#1d47a1`).
+3. Sidebar chevron `@js()` inside a component tag was not compiled and broke Alpine ("Invalid or unexpected token"). Replaced with `Js::from`.
+4. Icons passed an explicit `class` lost their `sm` size and rendered huge (command palette search icon, account menu, sign-in error). All now carry explicit `size-4`.
+5. Rules appended inside layered CSS blocks were dropped by the build; kept unlayered.
+
+### Decisions made by the developer (changeable on request)
+- The theme choice is stored in the browser only. A per-account preference would need a database change and is not yet approved.
+- The bell shows in-app notifications only (no email).
+
+### Open items carried forward
+- Dark palette approval (proposal in `sms.css`); the first-column and dark-swatch nits from M0 remain.
+- Six small touch targets (< 24 px) from M0 are still to review: the top bar controls are 36 px; the remaining ones are inside style-guide samples.
+- Mail is not configured, so there is no emailed password reset; Admin reset remains the process.
+
 ## Visual regression harness
 
 Dev-only Playwright (`@playwright/test`, Chromium headless shell downloaded to the user profile, approved by the owner 2026-12-07).
@@ -55,5 +97,7 @@ It refuses any base URL that is not localhost and takes credentials only from en
 $env:SMS_EMAIL = "<local admin email>"; $env:SMS_PASSWORD = "<local password>"
 npm run visual -- /app/style-guide /app/other-page
 ```
+
+`npm run` is not needed for the interaction checks: `node tests/Visual/shell-interactions.mjs` (same env variables, optional `SMS_EXPECT=operator`) exercises the shell controls and prints PASS/FAIL per check.
 
 Output goes to `tests/Visual/output/` (git-ignored). In Git Bash prefix the command with `MSYS_NO_PATHCONV=1` so `/app/...` is not rewritten.

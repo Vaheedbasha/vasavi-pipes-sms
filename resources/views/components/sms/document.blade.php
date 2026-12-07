@@ -1,3 +1,4 @@
+@props(['title' => null])
 <!DOCTYPE html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}"
       x-data="tallstackui_darkTheme({ default: 'light' })"
@@ -6,7 +7,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex, nofollow">
-    <title>{{ isset($title) ? $title.' · ' : '' }}Vasavi Pipes SMS</title>
+    <title>{{ $title ? $title.' · ' : '' }}Vasavi Pipes SMS</title>
     {{-- Apply the saved theme before first paint so there is no light/dark flash. --}}
     <script>
         (function () {
@@ -15,6 +16,7 @@
                 // Default is light until the dark palette is approved (docs/05 §3).
                 var dark = t === 'dark' || t === 'true' || (t === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
                 document.documentElement.classList.toggle('dark', dark);
+                if (localStorage.getItem('sms-sidebar') === '1') document.documentElement.dataset.sidebar = 'collapsed';
             } catch (e) {}
         })();
     </script>

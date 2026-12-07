@@ -1,15 +1,4 @@
-<div class="mx-auto max-w-6xl px-4 py-6 sm:px-6">
-    <div class="mb-6 flex items-center justify-between gap-3 border-b border-line pb-4">
-        <div class="flex items-center gap-2.5">
-            <div class="flex size-8 items-center justify-center rounded-md bg-navy text-xs font-semibold text-white">VP</div>
-            <div class="leading-tight">
-                <div class="text-sm font-semibold">Vasavi Pipes</div>
-                <div class="text-xs text-muted">Design system · Milestone 0</div>
-            </div>
-        </div>
-        <x-theme-switch />
-    </div>
-
+<div>
     <x-sms.page-header title="Style guide" description="Shared visual patterns every screen is built from. Dark palette is a proposal awaiting approval.">
         <x-slot:actions>
             <x-button text="Secondary action" color="secondary" outline />

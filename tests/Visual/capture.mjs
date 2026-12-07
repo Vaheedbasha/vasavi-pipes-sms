@@ -12,14 +12,15 @@ const base = process.env.SMS_BASE ?? 'http://127.0.0.1:8000';
 const out = process.env.SMS_OUT ?? 'tests/Visual/output';
 const email = process.env.SMS_EMAIL;
 const password = process.env.SMS_PASSWORD;
+const guest = process.env.SMS_GUEST === '1'; // capture public pages (e.g. /app/login) without signing in
 const paths = process.argv.slice(2);
 
 if (!/^https?:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/.test(base)) {
     console.error('Refusing to run against a non-local base URL: ' + base);
     process.exit(2);
 }
-if (!email || !password || paths.length === 0) {
-    console.error('Usage: SMS_EMAIL=.. SMS_PASSWORD=.. node tests/Visual/capture.mjs /app/path [...]');
+if ((!guest && (!email || !password)) || paths.length === 0) {
+    console.error('Usage: SMS_EMAIL=.. SMS_PASSWORD=.. node tests/Visual/capture.mjs /app/path [...]   (or SMS_GUEST=1 for public pages)');
     process.exit(2);
 }
 
@@ -44,11 +45,13 @@ for (const theme of ['light', 'dark']) {
     page.on('pageerror', (e) => problems.push('pageerror: ' + e.message.slice(0, 160)));
     page.on('response', (r) => r.status() >= 400 && problems.push(`http ${r.status()}: ${r.url()}`));
 
-    await page.goto(base + '/admin/login');
-    await page.locator('input[type="email"], input[id$="email"]').first().fill(email);
-    await page.locator('input[type="password"]').first().fill(password);
-    await page.getByRole('button', { name: /sign in/i }).click();
-    await page.waitForURL(/\/admin(?!\/login)/);
+    if (!guest) {
+        await page.goto(base + '/app/login');
+        await page.locator('input[type="email"]').first().fill(email);
+        await page.locator('input[type="password"]').first().fill(password);
+        await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+        await page.waitForURL((u) => !u.pathname.endsWith('/login'));
+    }
 
     for (const path of paths) {
         for (const [label, w, h] of viewports) {
@@ -59,7 +62,8 @@ for (const theme of ['light', 'dark']) {
             const isDark = await page.evaluate(() => document.documentElement.classList.contains('dark'));
             const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
             const name = `${path.replace(/\W+/g, '_').replace(/^_|_$/g, '')}__${label}__${theme}.png`;
-            await page.screenshot({ path: `${out}/${name}`, fullPage: true });
+            // The signed-in shell is exactly one viewport tall (content scrolls inside <main>), so only guest pages need fullPage.
+            await page.screenshot({ path: `${out}/${name}`, fullPage: guest });
             results.push({ file: name, themeApplied: isDark ? 'dark' : 'light', overflowPx: overflow, problems: [...problems] });
         }
     }
