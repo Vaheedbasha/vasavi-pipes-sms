@@ -14,7 +14,7 @@ class VerificationOutcomeChart extends VerificationChart
         return 'Count Outcome';
     }
 
-    public function getDescription(): ?string
+    protected function chartNote(): ?string
     {
         return 'Counted lines that matched, fell short or were in excess';
     }
@@ -32,6 +32,6 @@ class VerificationOutcomeChart extends VerificationChart
 
     protected function getOptions(): array
     {
-        return ['maintainAspectRatio' => false, 'plugins' => ['legend' => ['display' => true, 'position' => 'right']], 'scales' => ['x' => ['display' => false], 'y' => ['display' => false]]];
+        return $this->doughnutOptions();
     }
 }

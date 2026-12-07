@@ -50,9 +50,4 @@ class ConsumptionAnalysis extends BaseDashboard
             ConsumptionDetailTable::class,
         ];
     }
-
-    public function getColumns(): int|array
-    {
-        return ['default' => 1, 'xl' => 2];
-    }
 }

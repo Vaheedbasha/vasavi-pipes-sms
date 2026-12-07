@@ -23,7 +23,7 @@ class InwardItemChart extends InwardChart
         return 'Item-wise Inward '.($this->isAdmin() ? 'Value' : 'Quantity');
     }
 
-    public function getDescription(): ?string
+    protected function chartNote(): ?string
     {
         return 'Top 10 items'.$this->metric()['suffix'];
     }

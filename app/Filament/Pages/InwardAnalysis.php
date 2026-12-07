@@ -39,9 +39,4 @@ class InwardAnalysis extends BaseDashboard
     {
         return [InwardKpisWidget::class, InwardMonthlyChart::class, InwardSupplierChart::class, InwardItemChart::class, ItemPurchaseRateChart::class, InwardCategoryChart::class, InwardDetailTable::class];
     }
-
-    public function getColumns(): int|array
-    {
-        return ['default' => 1, 'xl' => 2];
-    }
 }

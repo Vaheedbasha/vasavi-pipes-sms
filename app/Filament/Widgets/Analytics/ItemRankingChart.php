@@ -24,7 +24,7 @@ class ItemRankingChart extends AnalyticsChart
         return 'Highest-consuming Items';
     }
 
-    public function getDescription(): ?string
+    protected function chartNote(): ?string
     {
         return 'Top 10 items by net '.($this->isAdmin() ? 'consumption value' : 'quantity').$this->metric()['suffix'];
     }

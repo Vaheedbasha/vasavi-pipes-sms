@@ -23,7 +23,7 @@ class InwardCategoryChart extends InwardChart
         return 'Category-wise Inward';
     }
 
-    public function getDescription(): ?string
+    protected function chartNote(): ?string
     {
         return 'Share of inward '.($this->isAdmin() ? 'value' : 'quantity').$this->metric()['suffix'];
     }
@@ -42,6 +42,6 @@ class InwardCategoryChart extends InwardChart
 
     protected function getOptions(): array
     {
-        return ['maintainAspectRatio' => false, 'plugins' => ['legend' => ['display' => true, 'position' => 'right']], 'scales' => ['x' => ['display' => false], 'y' => ['display' => false]]];
+        return $this->doughnutOptions();
     }
 }

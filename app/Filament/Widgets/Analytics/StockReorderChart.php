@@ -23,7 +23,7 @@ class StockReorderChart extends StockChart
         return 'Reorder Analysis: Low-stock Items';
     }
 
-    public function getDescription(): ?string
+    protected function chartNote(): ?string
     {
         return 'Stock as % of the item minimum (100% = at minimum); most urgent first';
     }

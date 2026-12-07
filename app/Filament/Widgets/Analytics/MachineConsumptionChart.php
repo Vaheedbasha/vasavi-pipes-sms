@@ -3,7 +3,6 @@
 namespace App\Filament\Widgets\Analytics;
 
 use App\Services\Analytics\AnalyticsFilters;
-use App\Support\ChartPalette;
 use Filament\Support\RawJs;
 
 /** Top Machines within each Department (a Machine shared by two Departments appears once per Department). */
@@ -25,7 +24,7 @@ class MachineConsumptionChart extends AnalyticsChart
         return 'Machine-wise Consumption '.($this->isAdmin() ? 'Value' : 'Quantity');
     }
 
-    public function getDescription(): ?string
+    protected function chartNote(): ?string
     {
         return 'Top 10 Department / Machine combinations'.$this->metric()['suffix'];
     }
@@ -43,7 +42,7 @@ class MachineConsumptionChart extends AnalyticsChart
             'datasets' => [[
                 'label' => $this->isAdmin() ? 'Net value' : 'Quantity',
                 'data' => $rows->map(fn ($r) => (float) $r[$m['key']])->all(),
-                'backgroundColor' => ChartPalette::many($rows->map(fn ($r) => explode(' – ', $r['label'])[0])),
+                'backgroundColor' => '#2457C5',
                 'borderRadius' => 4,
             ]],
             'labels' => $rows->pluck('label')->all(),

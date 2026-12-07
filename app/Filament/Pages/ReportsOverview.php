@@ -35,9 +35,4 @@ class ReportsOverview extends BaseDashboard
     {
         return [OverviewKpisWidget::class, StockBridgeChart::class];
     }
-
-    public function getColumns(): int|array
-    {
-        return 1;
-    }
 }

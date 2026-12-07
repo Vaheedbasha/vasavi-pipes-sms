@@ -23,7 +23,7 @@ class StockTopItemsChart extends StockChart
         return $this->isAdmin() ? 'Top Items by Stock Value' : 'Top Items by Stock Quantity';
     }
 
-    public function getDescription(): ?string
+    protected function chartNote(): ?string
     {
         return $this->isAdmin() ? 'Current stock value, top 10 items' : 'Quantity on hand, top 10 items in '.$this->quantityUom()[1];
     }

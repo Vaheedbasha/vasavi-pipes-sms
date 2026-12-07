@@ -29,7 +29,7 @@ class StockBridgeChart extends StockChart
         return 'Stock Value Bridge: Opening to Closing';
     }
 
-    public function getDescription(): ?string
+    protected function chartNote(): ?string
     {
         return 'How stock value moved in the period: what came in, what went out, and what is left (₹). Store-level view.';
     }

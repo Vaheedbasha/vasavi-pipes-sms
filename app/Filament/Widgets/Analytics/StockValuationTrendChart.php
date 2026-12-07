@@ -26,7 +26,7 @@ class StockValuationTrendChart extends StockChart
         return 'Stock Valuation Trend';
     }
 
-    public function getDescription(): ?string
+    protected function chartNote(): ?string
     {
         return 'Month-end stock value from the ledger (all movements, including adjustments)';
     }

@@ -24,7 +24,7 @@ class DepartmentReturnsStackedChart extends ReturnsChart
         return 'Department Returns: Accepted vs Rejected';
     }
 
-    public function getDescription(): ?string
+    protected function chartNote(): ?string
     {
         [, $uom] = $this->quantityUom();
 

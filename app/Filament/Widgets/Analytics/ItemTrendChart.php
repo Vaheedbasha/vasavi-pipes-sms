@@ -48,11 +48,11 @@ abstract class ItemTrendChart extends StockChart
         return $id ? Item::query()->with('uom')->find($id) : null;
     }
 
-    public function getDescription(): ?string
+    protected function chartNote(): ?string
     {
         $item = $this->item();
 
-        return $item ? "{$item->code} – {$item->name}".($this->money() ? ' · ₹ per '.$item->uom?->name : ' · quantity in '.$item->uom?->name) : null;
+        return $item ? ($this->money() ? '₹ per '.$item->uom?->name : 'Quantity in '.$item->uom?->name) : null;
     }
 
     protected function getType(): string

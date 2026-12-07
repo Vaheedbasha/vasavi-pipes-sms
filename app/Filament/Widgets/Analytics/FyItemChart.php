@@ -27,7 +27,7 @@ class FyItemChart extends FyChart
         return 'Item-wise Consumption by Financial Year';
     }
 
-    public function getDescription(): ?string
+    protected function chartNote(): ?string
     {
         return 'Top 10 items across the compared years'.$this->metric()['suffix'];
     }

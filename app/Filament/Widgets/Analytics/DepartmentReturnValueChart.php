@@ -3,7 +3,6 @@
 namespace App\Filament\Widgets\Analytics;
 
 use App\Services\Analytics\AnalyticsFilters;
-use App\Support\ChartPalette;
 use Filament\Support\RawJs;
 use Illuminate\Support\Facades\Auth;
 
@@ -31,7 +30,7 @@ class DepartmentReturnValueChart extends ReturnsChart
         return 'Department Return Value Comparison';
     }
 
-    public function getDescription(): ?string
+    protected function chartNote(): ?string
     {
         return 'Accepted returns valued at the original Outward cost';
     }
@@ -44,7 +43,7 @@ class DepartmentReturnValueChart extends ReturnsChart
             return $this->emptyChart();
         }
 
-        return ['datasets' => [['label' => 'Accepted return value', 'data' => $rows->map(fn ($r) => (float) $r['value'])->all(), 'backgroundColor' => ChartPalette::many($rows->pluck('label')), 'borderRadius' => 4]], 'labels' => $rows->pluck('label')->all()];
+        return ['datasets' => [['label' => 'Accepted return value', 'data' => $rows->map(fn ($r) => (float) $r['value'])->all(), 'backgroundColor' => '#2457C5', 'borderRadius' => 4]], 'labels' => $rows->pluck('label')->all()];
     }
 
     protected function getOptions(): RawJs

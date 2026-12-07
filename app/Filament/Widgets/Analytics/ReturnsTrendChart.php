@@ -20,7 +20,7 @@ class ReturnsTrendChart extends ReturnsChart
         return 'Monthly Return Trend';
     }
 
-    public function getDescription(): ?string
+    protected function chartNote(): ?string
     {
         [, $uom] = $this->quantityUom();
 

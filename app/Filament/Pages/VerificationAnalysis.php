@@ -39,9 +39,4 @@ class VerificationAnalysis extends BaseDashboard
     {
         return [VerificationKpisWidget::class, VerificationOutcomeChart::class, VerificationCategoryChart::class, VerificationItemChart::class, VerificationTrendChart::class, VerificationDetailTable::class];
     }
-
-    public function getColumns(): int|array
-    {
-        return ['default' => 1, 'xl' => 2];
-    }
 }

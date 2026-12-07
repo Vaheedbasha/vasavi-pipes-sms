@@ -20,7 +20,7 @@ class MonthlyTrendChart extends AnalyticsChart
         return 'Monthly Consumption Trend';
     }
 
-    public function getDescription(): ?string
+    protected function chartNote(): ?string
     {
         return 'Net '.($this->isAdmin() ? 'consumption value' : 'quantity').' per month'.$this->metric()['suffix'];
     }

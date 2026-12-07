@@ -8,6 +8,7 @@ use App\Models\Item;
 use App\Models\Machine;
 use App\Models\Supplier;
 use App\Models\Uom;
+use App\Services\Analytics\AnalyticsContext;
 use App\Services\Analytics\AnalyticsFilters;
 use App\Services\AnalyticsExporter;
 use App\Services\ConsumptionReport;
@@ -101,6 +102,18 @@ trait HasAnalyticsFilterForm
         $file = AnalyticsExporter::export(static::class, Auth::user(), $format, $filters, $scope, $images);
 
         return response()->streamDownload(fn () => print ($file['content']), $file['filename'], ['Content-Type' => $file['mime']]);
+    }
+
+    /** Every chart gets its own full-width row so labels never crowd each other. */
+    public function getColumns(): int|array
+    {
+        return 1;
+    }
+
+    /** States what the page is currently showing, in plain words. */
+    public function getSubheading(): ?string
+    {
+        return 'Showing: '.AnalyticsContext::line($this->filters ?? []);
     }
 
     /** Widgets worth showing for the current filters (a chart is dropped when a filter already pins its dimension). @return array<int, mixed> */

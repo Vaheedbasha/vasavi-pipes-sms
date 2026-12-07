@@ -23,7 +23,7 @@ class VerificationCategoryChart extends VerificationChart
         return 'Shortage vs Excess by Category';
     }
 
-    public function getDescription(): ?string
+    protected function chartNote(): ?string
     {
         $m = $this->vmetric();
 

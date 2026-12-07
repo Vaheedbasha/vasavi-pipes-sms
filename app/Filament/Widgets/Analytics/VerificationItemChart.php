@@ -23,7 +23,7 @@ class VerificationItemChart extends VerificationChart
         return 'Largest Item Adjustments';
     }
 
-    public function getDescription(): ?string
+    protected function chartNote(): ?string
     {
         return 'Top 10 items; red = shortage, green = excess';
     }

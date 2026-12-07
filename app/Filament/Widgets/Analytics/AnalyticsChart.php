@@ -2,12 +2,15 @@
 
 namespace App\Filament\Widgets\Analytics;
 
+use App\Services\Analytics\AnalyticsContext;
 use App\Services\Analytics\AnalyticsFilters;
 use App\Services\Analytics\ConsumptionAnalytics;
 use Filament\Support\RawJs;
 use Filament\Widgets\ChartWidget;
 use Filament\Widgets\Concerns\InteractsWithPageFilters;
+use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\HtmlString;
 
 /**
  * Base class for analytics charts. They read the page's filter form, so charts, KPI cards and tables always
@@ -23,21 +26,55 @@ abstract class AnalyticsChart extends ChartWidget
 
     protected ?string $maxHeight = '360px';
 
-    protected int|string|array $columnSpan = ['default' => 'full', 'xl' => 1];
+    protected int|string|array $columnSpan = 'full';
 
-    /** Horizontal bar charts grow with their row count so every label stays readable; others use the default height. */
+    /** One consistent, explicit height per chart (Filament only sets a max-height, which let Chart.js collapse it). */
     protected function getMaxHeight(): ?string
     {
         try {
             $options = $this->getOptions();
-            if (! $options instanceof RawJs || ! str_contains((string) $options, "indexAxis: 'y'")) {
-                return $this->maxHeight;
+            if ($options instanceof RawJs && preg_match("/fixedHeight: '(\d+)px'/", (string) $options, $m)) {
+                return $m[1].'px';
             }
-
-            return max(300, count($this->getData()['labels'] ?? []) * 54 + 130).'px';
+            if (is_array($options) && isset($options['plugins']['fixedHeight'])) {
+                return (string) $options['plugins']['fixedHeight'];
+            }
         } catch (\Throwable) {
-            return $this->maxHeight;
+            // fall through to the default
         }
+
+        return '400px';
+    }
+
+    /** Pixel height: horizontal bar charts get a row per label plus room for wrapped (up to 3-line) names. */
+    protected function heightFor(bool $horizontal): int
+    {
+        return $horizontal ? max(360, count($this->getData()['labels'] ?? []) * 62 + 150) : 400;
+    }
+
+    /** Subtitle = what the chart shows + which filters it reflects, so it always states what it is for. */
+    public function getDescription(): string|Htmlable|null
+    {
+        $note = $this->chartNote();
+        $context = AnalyticsContext::line($this->pageFilters ?? []);
+
+        return new HtmlString(($note ? e($note).'<br>' : '').'<span style="opacity:.9">Showing: '.e($context).'</span>');
+    }
+
+    /** What this chart measures; subclasses override. */
+    protected function chartNote(): ?string
+    {
+        return null;
+    }
+
+    /** @return array<string, mixed> */
+    protected function doughnutOptions(): array
+    {
+        return [
+            'maintainAspectRatio' => false,
+            'plugins' => ['fixedHeight' => '400px', 'legend' => ['display' => true, 'position' => 'right']],
+            'scales' => ['x' => ['display' => false], 'y' => ['display' => false]],
+        ];
     }
 
     /** False when the current filters make this chart pointless (e.g. a per-department chart with one department chosen). */
@@ -116,6 +153,7 @@ abstract class AnalyticsChart extends ChartWidget
         $fmtTip = $cur
             ? "'₹ ' + Number(v).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })"
             : "Number(v).toLocaleString('en-IN', { maximumFractionDigits: 2 })";
+        $height = $this->heightFor($horizontal);
         $unit = $j($o['unit'] ?? '');
         $stacked = ($o['stacked'] ?? false) ? 'true' : 'false';
 
@@ -125,6 +163,7 @@ abstract class AnalyticsChart extends ChartWidget
             maintainAspectRatio: false,
             layout: { padding: { top: 18, right: 28 } },
             plugins: {
+                fixedHeight: '{$height}px',
                 legend: { display: {$j($o['legend'] ?? false)}, position: 'bottom' },
                 valueLabels: { display: {$j($o['labels'] ?? true)}, currency: {$j($cur)} },
                 tooltip: {

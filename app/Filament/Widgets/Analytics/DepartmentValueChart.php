@@ -64,7 +64,7 @@ class DepartmentValueChart extends AnalyticsChart
                 'label' => $s['label'],
                 'data' => $labels->map(fn ($n) => (float) ($s['rows'][$n]['net_value'] ?? 0))->all(),
                 'extra' => $labels->map(fn ($n) => 'Quantity: '.($s['qty'][$n] ?? '—'))->all(),
-                'backgroundColor' => $multi ? ChartPalette::series($i) : ChartPalette::many($labels),
+                'backgroundColor' => $multi ? ChartPalette::series($i) : '#2457C5',
                 'borderRadius' => 4,
             ];
         }

@@ -3,7 +3,6 @@
 namespace App\Filament\Widgets\Analytics;
 
 use App\Services\Analytics\AnalyticsFilters;
-use App\Support\ChartPalette;
 use Filament\Support\RawJs;
 
 /** Supplier returns (posted = physically dispatched). Not part of Department consumption. */
@@ -25,7 +24,7 @@ class SupplierReturnsChart extends ReturnsChart
         return 'Supplier Returns '.($this->isAdmin() ? 'Value' : 'Quantity');
     }
 
-    public function getDescription(): ?string
+    protected function chartNote(): ?string
     {
         [, $uom] = $this->quantityUom();
 
@@ -43,7 +42,7 @@ class SupplierReturnsChart extends ReturnsChart
         }
 
         return ['datasets' => [['label' => $this->isAdmin() ? 'Return value' : 'Quantity', 'data' => $rows->map(fn ($r) => (float) $r[$key])->all(),
-            'extra' => $rows->map(fn ($r) => 'Quantity: '.$r['quantity'])->all(), 'backgroundColor' => ChartPalette::many($rows->pluck('label')), 'borderRadius' => 4]], 'labels' => $rows->pluck('label')->all()];
+            'extra' => $rows->map(fn ($r) => 'Quantity: '.$r['quantity'])->all(), 'backgroundColor' => '#2457C5', 'borderRadius' => 4]], 'labels' => $rows->pluck('label')->all()];
     }
 
     protected function getOptions(): RawJs

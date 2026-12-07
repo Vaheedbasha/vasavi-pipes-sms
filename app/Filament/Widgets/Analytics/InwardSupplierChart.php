@@ -3,7 +3,6 @@
 namespace App\Filament\Widgets\Analytics;
 
 use App\Services\Analytics\AnalyticsFilters;
-use App\Support\ChartPalette;
 use Filament\Support\RawJs;
 
 class InwardSupplierChart extends InwardChart
@@ -24,7 +23,7 @@ class InwardSupplierChart extends InwardChart
         return 'Supplier-wise Inward '.($this->isAdmin() ? 'Value' : 'Quantity');
     }
 
-    public function getDescription(): ?string
+    protected function chartNote(): ?string
     {
         return 'Top 10 suppliers'.$this->metric()['suffix'];
     }
@@ -40,7 +39,7 @@ class InwardSupplierChart extends InwardChart
 
         return [
             'datasets' => [['label' => $this->isAdmin() ? 'Inward value' : 'Quantity', 'data' => $rows->map(fn ($r) => (float) $r[$m['key']])->all(),
-                'extra' => $rows->map(fn ($r) => $r['vouchers'].' voucher(s)')->all(), 'backgroundColor' => ChartPalette::many($rows->pluck('label')), 'borderRadius' => 4]],
+                'extra' => $rows->map(fn ($r) => $r['vouchers'].' voucher(s)')->all(), 'backgroundColor' => '#15803D', 'borderRadius' => 4]],
             'labels' => $rows->pluck('label')->all(),
         ];
     }

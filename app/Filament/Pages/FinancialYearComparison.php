@@ -45,9 +45,4 @@ class FinancialYearComparison extends BaseDashboard
     {
         return [FyKpisWidget::class, FyAnnualChart::class, FyDepartmentChart::class, FyMonthlyChart::class, FyItemChart::class, FyDetailTable::class];
     }
-
-    public function getColumns(): int|array
-    {
-        return ['default' => 1, 'xl' => 1];
-    }
 }

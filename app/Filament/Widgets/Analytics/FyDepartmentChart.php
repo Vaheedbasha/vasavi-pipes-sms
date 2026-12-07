@@ -25,7 +25,7 @@ class FyDepartmentChart extends FyChart
         return 'Department-wise Consumption by Financial Year';
     }
 
-    public function getDescription(): ?string
+    protected function chartNote(): ?string
     {
         return 'Net '.($this->isAdmin() ? 'consumption value' : 'quantity').$this->metric()['suffix'];
     }

@@ -2,6 +2,11 @@
 
 namespace App\Services;
 
+use App\Models\Category;
+use App\Models\Department;
+use App\Models\Item;
+use App\Models\Machine;
+use App\Models\Supplier;
 use App\Models\User;
 use App\Reports\Report;
 use Dompdf\Dompdf;
@@ -36,10 +41,10 @@ class ReportExporter
         $columns = $report->columns($user);
         $rows = $report->cursor($user, $filters, $search);
 
-        $filename = $report->key().'-'.now()->format('Ymd-His').'.'.$format;
+        $filename = $report->key().self::contextSlug($filters, $search).'_'.now()->format('Ymd-His').'.'.$format;
         $result = $format === 'xlsx'
-            ? ['content' => self::xlsx($report, $columns, $rows, $filters, $search), 'mime' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet']
-            : ['content' => self::pdf($report, $columns, $rows, $filters, $search), 'mime' => 'application/pdf'];
+            ? ['content' => self::xlsx($report, $columns, $rows, $filters, $search, $user->name), 'mime' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet']
+            : ['content' => self::pdf($report, $columns, $rows, $filters, $search, $user->name), 'mime' => 'application/pdf'];
 
         AuditLogger::record('report.exported', null, after: [
             'report' => $report->key(),
@@ -53,7 +58,7 @@ class ReportExporter
     }
 
     /** @param  iterable<array<string, mixed>>  $rows */
-    private static function xlsx(Report $report, array $columns, iterable $rows, array $filters, ?string $search): string
+    private static function xlsx(Report $report, array $columns, iterable $rows, array $filters, ?string $search, string $by = '—'): string
     {
         $sheet = new Spreadsheet;
         $ws = $sheet->getActiveSheet();
@@ -62,8 +67,9 @@ class ReportExporter
 
         $ws->setCellValue('A1', $report->title());
         $ws->getStyle('A1')->getFont()->setBold(true)->setSize(14);
-        $ws->setCellValue('A2', 'Vasavi Pipes Private Limited — generated '.now()->format('d M Y H:i'));
-        $ws->setCellValue('A3', self::describeFilters($filters, $search));
+        $ws->setCellValue('A2', 'Vasavi Pipes Private Limited — prepared by '.$by.' on '.now()->format('d M Y H:i'));
+        $ws->setCellValueExplicit('A3', 'Prepared for: '.$report->title().' — '.self::describeFilters($filters, $search), DataType::TYPE_STRING);
+        $ws->getStyle('A3')->getFont()->setBold(true);
 
         $col = 1;
         foreach ($columns as $def) {
@@ -108,7 +114,7 @@ class ReportExporter
     }
 
     /** @param  iterable<array<string, mixed>>  $rows */
-    private static function pdf(Report $report, array $columns, iterable $rows, array $filters, ?string $search): string
+    private static function pdf(Report $report, array $columns, iterable $rows, array $filters, ?string $search, string $by = '—'): string
     {
         $body = [];
         $truncated = false;
@@ -126,6 +132,7 @@ class ReportExporter
             'rows' => $body,
             'filters' => self::describeFilters($filters, $search),
             'generated' => now()->format('d M Y H:i'),
+            'by' => $by,
             'truncated' => $truncated,
             'max' => self::PDF_MAX_ROWS,
         ])->render();
@@ -143,20 +150,68 @@ class ReportExporter
         return $dompdf->output();
     }
 
+    /**
+     * Filters in plain words (names, not ids): "Period: 2026-04-01 to 2026-12-06 · Item: ITM-0007 – Ball Bearing 6205".
+     *
+     * @param  array<string, mixed>  $filters
+     * @return array<int, array{label: string, value: string}>
+     */
+    public static function filterParts(array $filters, ?string $search): array
+    {
+        $parts = [];
+        $from = $filters['from'] ?? null;
+        $to = $filters['to'] ?? null;
+        if ($from || $to) {
+            $parts[] = ['label' => 'Period', 'value' => ($from ?: 'start').' to '.($to ?: 'today')];
+        }
+        $name = fn (string $model, $id) => $id ? optional($model::find($id))->name : null;
+        $lookups = [
+            'category_id' => ['Category', fn ($v) => $name(Category::class, $v)],
+            'department_id' => ['Department', fn ($v) => $name(Department::class, $v)],
+            'machine_id' => ['Machine', fn ($v) => $name(Machine::class, $v)],
+            'supplier_id' => ['Supplier', fn ($v) => $name(Supplier::class, $v)],
+            'item_id' => ['Item', function ($v) {
+                $i = $v ? Item::find($v) : null;
+
+                return $i ? "{$i->code} – {$i->name}" : null;
+            }],
+        ];
+        foreach ($filters as $key => $value) {
+            if ($value === null || $value === '' || $value === false || in_array($key, ['from', 'to'], true)) {
+                continue;
+            }
+            if (isset($lookups[$key])) {
+                [$label, $resolve] = $lookups[$key];
+                $parts[] = ['label' => $label, 'value' => (string) ($resolve($value) ?? $value)];
+            } else {
+                $parts[] = ['label' => ucfirst(str_replace('_', ' ', (string) $key)), 'value' => is_bool($value) ? 'yes' : ucfirst(str_replace('_', ' ', (string) $value))];
+            }
+        }
+        if ($search !== null && trim($search) !== '') {
+            $parts[] = ['label' => 'Search', 'value' => trim($search)];
+        }
+
+        return $parts;
+    }
+
     /** @param  array<string, mixed>  $filters */
     public static function describeFilters(array $filters, ?string $search): string
     {
-        $parts = [];
-        foreach ($filters as $key => $value) {
-            if ($value === null || $value === '' || $value === false) {
-                continue;
-            }
-            $parts[] = str_replace('_', ' ', (string) $key).': '.(is_bool($value) ? 'yes' : $value);
-        }
-        if ($search !== null && trim($search) !== '') {
-            $parts[] = 'search: '.trim($search);
-        }
+        $parts = self::filterParts($filters, $search);
 
-        return $parts === [] ? 'Filters: none (all records)' : 'Filters: '.implode(', ', $parts);
+        return $parts === [] ? 'No filters — all records' : implode(' · ', array_map(fn ($p) => "{$p['label']}: {$p['value']}", $parts));
+    }
+
+    /** Short filename fragment such as "_itm-0007_2026-04-01-to-2026-12-06" (empty when unfiltered). @param  array<string, mixed>  $filters */
+    private static function contextSlug(array $filters, ?string $search): string
+    {
+        $bits = [];
+        foreach (self::filterParts($filters, $search) as $p) {
+            $value = $p['label'] === 'Item' ? explode(' – ', $p['value'])[0] : $p['value'];
+            $bits[] = str($value)->slug()->toString();
+        }
+        $slug = substr(implode('_', array_filter($bits)), 0, 70);
+
+        return $slug === '' ? '' : '_'.$slug;
     }
 }

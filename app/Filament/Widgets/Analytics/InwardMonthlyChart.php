@@ -20,7 +20,7 @@ class InwardMonthlyChart extends InwardChart
         return 'Monthly Inward '.($this->isAdmin() ? 'Value' : 'Quantity');
     }
 
-    public function getDescription(): ?string
+    protected function chartNote(): ?string
     {
         return 'Posted inward per month'.$this->metric()['suffix'];
     }

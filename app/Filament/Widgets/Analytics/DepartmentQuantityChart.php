@@ -3,7 +3,6 @@
 namespace App\Filament\Widgets\Analytics;
 
 use App\Services\Analytics\AnalyticsFilters;
-use App\Support\ChartPalette;
 use Filament\Support\RawJs;
 
 /** Department comparison in quantity. Always a single UOM, so quantities are never added across UOMs. */
@@ -24,7 +23,7 @@ class DepartmentQuantityChart extends AnalyticsChart
         return 'bar';
     }
 
-    public function getDescription(): ?string
+    protected function chartNote(): ?string
     {
         [, $uom] = $this->quantityUom();
 
@@ -46,7 +45,7 @@ class DepartmentQuantityChart extends AnalyticsChart
                 'label' => 'Quantity',
                 'data' => $rows->map(fn ($r) => (float) $r['net_qty'])->all(),
                 'extra' => $rows->map(fn ($r) => 'Issued '.$r['outward_qty'].' · Returned '.$r['return_qty'])->all(),
-                'backgroundColor' => ChartPalette::many($rows->pluck('label')),
+                'backgroundColor' => '#2457C5',
                 'borderRadius' => 4,
             ]],
             'labels' => $rows->pluck('label')->all(),

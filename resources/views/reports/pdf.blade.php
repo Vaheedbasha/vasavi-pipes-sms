@@ -12,12 +12,14 @@
     td { padding: 3px 5px; border-bottom: 1px solid #e5e7eb; vertical-align: top; }
     tr:nth-child(even) td { background: #f3f6fc; }
     .r { text-align: right; }
+    .prepared { background: #eef2ff; border-left: 3px solid #2457C5; padding: 4px 8px; margin: 4px 0 8px; font-size: 9px; }
     .note { margin-top: 8px; color: #b45309; }
 </style>
 </head>
 <body>
 <h1>{{ $title }}</h1>
-<div class="meta">Vasavi Pipes Private Limited &middot; Generated {{ $generated }} &middot; {{ $filters }}</div>
+<div class="meta">Vasavi Pipes Private Limited &middot; Prepared by {{ $by ?? '—' }} on {{ $generated }}</div>
+<div class="prepared"><strong>Prepared for:</strong> {{ $title }} &mdash; {{ $filters }}</div>
 <table>
     <thead>
     <tr>

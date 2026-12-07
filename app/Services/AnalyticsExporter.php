@@ -2,15 +2,10 @@
 
 namespace App\Services;
 
-use App\Models\Category;
-use App\Models\Department;
-use App\Models\Item;
-use App\Models\Machine;
-use App\Models\Supplier;
 use App\Models\Uom;
 use App\Models\User;
+use App\Services\Analytics\AnalyticsContext;
 use App\Services\Analytics\AnalyticsFilters;
-use App\Support\FinancialYear;
 use Dompdf\Dompdf;
 use Dompdf\Options;
 use Filament\Widgets\ChartWidget;
@@ -48,8 +43,9 @@ class AnalyticsExporter
         abort_unless(in_array($format, ['xlsx', 'pdf'], true), 422);
 
         $data = self::collect($pageClass, $filters);
+        $data['by'] = $user->name;
         $slug = str($data['title'])->slug();
-        $filename = "{$slug}-".now()->format('Ymd-His').'.'.$format;
+        $filename = "{$slug}_".AnalyticsContext::slug($filters).'_'.now()->format('Ymd-His').'.'.$format;
 
         $content = $format === 'xlsx' ? self::xlsx($data) : self::pdf($data, $scope === 'filtered' ? self::cleanImages($images) : []);
 
@@ -108,7 +104,7 @@ class AnalyticsExporter
                 $desc = $widget->getDescription();
                 $charts[] = [
                     'title' => (string) $widget->getHeading(),
-                    'description' => $desc ? strip_tags((string) $desc) : '',
+                    'description' => $desc ? strip_tags(str_replace('<br>', ' — ', (string) $desc)) : '',
                     'type' => (string) self::call($widget, 'getType'),
                     'labels' => $labels,
                     'datasets' => $datasets,
@@ -135,26 +131,7 @@ class AnalyticsExporter
     /** Human-readable filter line shown on both exports. */
     public static function describe(array $filters): string
     {
-        $f = AnalyticsFilters::fromArray($filters);
-        $parts = [$f->describe()];
-        $name = fn (string $model, ?int $id) => $id ? optional($model::find($id))->name : null;
-        foreach ([
-            'Department' => $name(Department::class, $f->departmentId),
-            'Machine' => $f->machine === 'none' ? 'Not specified' : $name(Machine::class, $f->machine ? (int) $f->machine : null),
-            'Category' => $name(Category::class, $f->categoryId),
-            'Item' => $name(Item::class, $f->itemId),
-            'Supplier' => $name(Supplier::class, $f->supplierId),
-            'UOM' => $name(Uom::class, $f->uomId),
-        ] as $label => $value) {
-            if ($value) {
-                $parts[] = "{$label}: {$value}";
-            }
-        }
-        if ($f->compare !== []) {
-            $parts[] = 'Compared: '.implode(', ', array_map(fn ($y) => FinancialYear::label($y), $f->compare));
-        }
-
-        return implode(' · ', $parts);
+        return AnalyticsContext::line($filters);
     }
 
     /** @return array<string, string> only well-formed PNG data URLs of a sane size */
@@ -194,8 +171,9 @@ class AnalyticsExporter
         $sum->setTitle('Summary');
         $sum->setCellValue('A1', $data['title']);
         $sum->getStyle('A1')->getFont()->setBold(true)->setSize(14);
-        $sum->setCellValue('A2', 'Vasavi Pipes Private Limited — generated '.now()->format('d M Y H:i'));
-        $sum->setCellValue('A3', $data['filters']);
+        $sum->setCellValue('A2', 'Vasavi Pipes Private Limited — prepared by '.($data['by'] ?? '—').' on '.now()->format('d M Y H:i'));
+        $sum->setCellValueExplicit('A3', 'Prepared for: '.$data['title'].' — '.$data['filters'], DataType::TYPE_STRING);
+        $sum->getStyle('A3')->getFont()->setBold(true);
 
         $r = 5;
         if ($data['kpis'] !== []) {

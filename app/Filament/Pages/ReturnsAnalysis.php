@@ -39,9 +39,4 @@ class ReturnsAnalysis extends BaseDashboard
     {
         return [ReturnsKpisWidget::class, DepartmentReturnsStackedChart::class, DepartmentReturnValueChart::class, SupplierReturnsChart::class, ReturnsTrendChart::class, DepartmentReturnsDetailTable::class, SupplierReturnsDetailTable::class];
     }
-
-    public function getColumns(): int|array
-    {
-        return ['default' => 1, 'xl' => 2];
-    }
 }

@@ -19,7 +19,7 @@ class VerificationTrendChart extends VerificationChart
         return 'Monthly Shortage and Excess';
     }
 
-    public function getDescription(): ?string
+    protected function chartNote(): ?string
     {
         $m = $this->vmetric();
 

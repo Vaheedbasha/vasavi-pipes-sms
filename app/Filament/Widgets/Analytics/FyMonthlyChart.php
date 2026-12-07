@@ -19,7 +19,7 @@ class FyMonthlyChart extends FyChart
         return 'Monthly Consumption Comparison';
     }
 
-    public function getDescription(): ?string
+    protected function chartNote(): ?string
     {
         return 'Same financial-year month across years, net '.($this->isAdmin() ? 'value' : 'quantity').$this->metric()['suffix'];
     }

@@ -83,7 +83,7 @@ class AnalyticsExportTest extends TestCase
         $book = IOFactory::load($path);
         @unlink($path);
         $this->assertSame('Summary', $book->getSheet(0)->getTitle());
-        $this->assertStringContainsString('Period: all time', (string) $book->getSheet(0)->getCell('A3')->getValue());
+        $this->assertStringContainsString('Period: All time', (string) $book->getSheet(0)->getCell('A3')->getValue());
         $this->assertGreaterThan(1, $book->getSheetCount());
         $this->assertStringContainsString('1,000.00', json_encode($book->getSheet(1)->toArray()), 'consumption value missing');
     }
@@ -133,7 +133,7 @@ class AnalyticsExportTest extends TestCase
     {
         $none = AnalyticsExporter::collect(ConsumptionAnalysis::class, ['fy' => 'all', 'department' => 999999]);
         $this->assertSame([], $none['charts']); // nothing honest to draw, so nothing is exported
-        $this->assertStringContainsString('Period: all time', AnalyticsExporter::describe(['fy' => 'all']));
+        $this->assertStringContainsString('Period: All time', AnalyticsExporter::describe(['fy' => 'all']));
     }
 
     public function test_every_registered_report_exports_to_excel_and_pdf_for_both_roles(): void

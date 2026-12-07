@@ -20,7 +20,7 @@ class FyAnnualChart extends FyChart
         return 'Annual Inward and Outward Trend';
     }
 
-    public function getDescription(): ?string
+    protected function chartNote(): ?string
     {
         return $this->isAdmin() ? 'Opening stock, value received, issued to departments, net consumption and closing stock per financial year (₹). Outward can exceed inward when it draws on opening stock.' : 'Posted vouchers per financial year';
     }

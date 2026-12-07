@@ -40,9 +40,4 @@ class StockAnalysis extends BaseDashboard
     {
         return [StockKpisWidget::class, StockCategoryChart::class, StockTopItemsChart::class, StockReorderChart::class, ItemStockLevelChart::class, ItemUnitCostChart::class, StockValuationTrendChart::class, StockDetailTable::class];
     }
-
-    public function getColumns(): int|array
-    {
-        return ['default' => 1, 'xl' => 2];
-    }
 }

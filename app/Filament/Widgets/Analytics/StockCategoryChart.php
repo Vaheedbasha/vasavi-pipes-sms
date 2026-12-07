@@ -23,7 +23,7 @@ class StockCategoryChart extends StockChart
         return $this->isAdmin() ? 'Category-wise Stock Valuation' : 'Items by Category';
     }
 
-    public function getDescription(): ?string
+    protected function chartNote(): ?string
     {
         return $this->isAdmin() ? 'Share of current stock value' : 'Number of active items per category';
     }
@@ -44,6 +44,6 @@ class StockCategoryChart extends StockChart
 
     protected function getOptions(): array
     {
-        return ['maintainAspectRatio' => false, 'plugins' => ['legend' => ['display' => true, 'position' => 'right']], 'scales' => ['x' => ['display' => false], 'y' => ['display' => false]]];
+        return $this->doughnutOptions();
     }
 }

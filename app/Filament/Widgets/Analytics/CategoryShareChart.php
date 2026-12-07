@@ -24,7 +24,7 @@ class CategoryShareChart extends AnalyticsChart
         return 'Consumption by Category';
     }
 
-    public function getDescription(): ?string
+    protected function chartNote(): ?string
     {
         return 'Share of net '.($this->isAdmin() ? 'consumption value' : 'quantity').$this->metric()['suffix'];
     }
@@ -46,6 +46,6 @@ class CategoryShareChart extends AnalyticsChart
 
     protected function getOptions(): array
     {
-        return ['maintainAspectRatio' => false, 'plugins' => ['legend' => ['display' => true, 'position' => 'right']], 'scales' => ['x' => ['display' => false], 'y' => ['display' => false]]];
+        return $this->doughnutOptions();
     }
 }
