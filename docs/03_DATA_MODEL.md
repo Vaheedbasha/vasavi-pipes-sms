@@ -211,3 +211,11 @@ Do not use one generic status field to represent unrelated state machines if tha
 - PDF (filtered view): KPI cards, a picture of each live Chart.js chart captured in the browser (validated server-side as PNG data URLs, size-capped), and each chart's data table. "Export all" PDF contains the tables only because chart pictures always reflect the on-screen filters.
 - Each chart has a **PNG** button that downloads that chart as an image.
 - Every export is audit logged (`analytics.exported`: page, format, scope, filters, chart count).
+
+## Analytics chart rules (context-aware charts)
+
+- **No duplicates.** A chart appears once across the Reports pages. Reports Overview is a summary (headline numbers plus the Stock Value Bridge) and repeats no chart from another page. Stock Distribution (repeated the KPI cards) and Inward-by-Financial-Year (shown on the Financial Year page) were removed.
+- **Filters change the chart set.** `AnalyticsChart::relevantFor(AnalyticsFilters)` hides a chart whose dimension a filter already pins to one value (for example both department charts when one Department is chosen, or the item ranking when one Item is chosen). The page and the Excel/PDF export use the same rule, so exports match the screen.
+- **Item-specific charts** appear only when one Item is selected: Stock Level Over Time (all roles, in the item's UOM), Average Cost per Unit Over Time and Purchase Rate Over Time (Admin only).
+- **Stock Value Bridge** (Admin only, store-level): Opening + opening stock loaded + Inward + Dept returns − Outward − Supplier returns ± Adjustments = Closing, computed from the ledger at 6-decimal precision and rounded to paise only for display, so the closing value equals the ledger. Outward value in a period may exceed inward value because it draws on opening stock; the Financial Year chart now shows opening and closing stock to make that visible.
+- **Labels are never cut.** Long item/machine names wrap over up to three lines on charts (full name in the tooltip); out-of-stock items on the Reorder chart are labelled "Out of stock" instead of showing a blank bar.

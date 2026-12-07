@@ -3,6 +3,7 @@
 namespace App\Filament\Widgets\Analytics;
 
 use App\Services\Analytics\InwardAnalytics;
+use App\Services\Analytics\StockAnalytics;
 use App\Support\FinancialYear;
 use Filament\Support\RawJs;
 
@@ -21,7 +22,7 @@ class FyAnnualChart extends FyChart
 
     public function getDescription(): ?string
     {
-        return $this->isAdmin() ? 'Value received, issued to departments, and net consumption per financial year (₹)' : 'Posted vouchers per financial year';
+        return $this->isAdmin() ? 'Opening stock, value received, issued to departments, net consumption and closing stock per financial year (₹). Outward can exceed inward when it draws on opening stock.' : 'Posted vouchers per financial year';
     }
 
     protected function getData(): array
@@ -31,7 +32,8 @@ class FyAnnualChart extends FyChart
         $inward = new InwardAnalytics(auth()->user());
         $years = $this->fys();
 
-        $inK = $outK = $netK = [];
+        $inK = $outK = $netK = $openK = $closeK = [];
+        $stock = new StockAnalytics(auth()->user());
         foreach ($years as $fy) {
             $yf = $this->forYear($f, $fy);
             $c = $svc->kpis($yf);
@@ -40,6 +42,9 @@ class FyAnnualChart extends FyChart
                 $inK[] = (float) $i['value'];
                 $outK[] = (float) $c['outward_value'];
                 $netK[] = (float) $c['net_value'];
+                $b = $stock->bridge($yf);
+                $openK[] = (float) $b['opening'] + (float) $b['opening_loaded'];
+                $closeK[] = (float) $b['closing'];
             } else {
                 $inK[] = $i['vouchers'];
                 $outK[] = $c['vouchers'];
@@ -56,6 +61,11 @@ class FyAnnualChart extends FyChart
         ];
         if ($this->isAdmin()) {
             $datasets[] = ['label' => 'Net consumption', 'data' => $netK, 'backgroundColor' => '#2457C5', 'borderRadius' => 4];
+            $datasets = array_merge(
+                [['label' => 'Opening stock', 'data' => $openK, 'backgroundColor' => '#94A3B8', 'borderRadius' => 4]],
+                $datasets,
+                [['label' => 'Closing stock', 'data' => $closeK, 'backgroundColor' => '#7C3AED', 'borderRadius' => 4]],
+            );
         }
 
         return ['datasets' => $datasets, 'labels' => array_map(fn ($y) => FinancialYear::label($y), $years)];

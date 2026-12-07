@@ -2,11 +2,18 @@
 
 namespace App\Filament\Widgets\Analytics;
 
+use App\Services\Analytics\AnalyticsFilters;
 use Filament\Support\RawJs;
 
 /** Highest-consuming items (horizontal bars). Admin: ₹ value. Others: quantity within one UOM. */
 class ItemRankingChart extends AnalyticsChart
 {
+    /** Hidden when the filters already narrow this chart's dimension to a single value. */
+    public static function relevantFor(AnalyticsFilters $f): bool
+    {
+        return ! $f->itemId;
+    }
+
     protected function getType(): string
     {
         return 'bar';

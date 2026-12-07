@@ -2,10 +2,17 @@
 
 namespace App\Filament\Widgets\Analytics;
 
+use App\Services\Analytics\AnalyticsFilters;
 use Filament\Support\RawJs;
 
 class StockReorderChart extends StockChart
 {
+    /** Hidden when the filters already narrow this chart's dimension to a single value. */
+    public static function relevantFor(AnalyticsFilters $f): bool
+    {
+        return ! $f->itemId;
+    }
+
     protected function getType(): string
     {
         return 'bar';
@@ -33,6 +40,7 @@ class StockReorderChart extends StockChart
             'datasets' => [[
                 'label' => '% of minimum',
                 'data' => $rows->pluck('pct')->all(),
+                'valueText' => $rows->map(fn ($r) => $r['pct'] <= 0 ? 'Out of stock' : null)->all(),
                 'extra' => $rows->map(fn ($r) => 'Stock '.$r['quantity'].' '.$r['uom'].' · Minimum '.$r['minimum'].' '.$r['uom'])->all(),
                 'backgroundColor' => $rows->map(fn ($r) => $r['pct'] <= 0 ? '#B42318' : '#B45309')->all(),
                 'borderRadius' => 4,

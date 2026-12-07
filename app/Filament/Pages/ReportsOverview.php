@@ -3,16 +3,13 @@
 namespace App\Filament\Pages;
 
 use App\Filament\Pages\Concerns\HasAnalyticsFilterForm;
-use App\Filament\Widgets\Analytics\ConsumptionKpisWidget;
-use App\Filament\Widgets\Analytics\DepartmentQuantityChart;
-use App\Filament\Widgets\Analytics\DepartmentValueChart;
-use App\Filament\Widgets\Analytics\ItemRankingChart;
-use App\Filament\Widgets\Analytics\MonthlyTrendChart;
+use App\Filament\Widgets\Analytics\OverviewKpisWidget;
+use App\Filament\Widgets\Analytics\StockBridgeChart;
 use BackedEnum;
 use Filament\Pages\Dashboard as BaseDashboard;
 use Filament\Support\Icons\Heroicon;
 
-/** Reports landing page: headline KPIs and the key consumption charts under one filter bar. */
+/** Reports landing page: headline numbers across stock, inward, outward and approvals, plus the opening-to-closing stock bridge. */
 class ReportsOverview extends BaseDashboard
 {
     use HasAnalyticsFilterForm;
@@ -31,16 +28,16 @@ class ReportsOverview extends BaseDashboard
 
     protected function filterFieldKeys(): array
     {
-        return ['fy', 'from', 'to', 'department', 'machine', 'category', 'item', 'uom', 'compare'];
+        return ['fy', 'from', 'to', 'category', 'item'];
     }
 
     public function getWidgets(): array
     {
-        return [ConsumptionKpisWidget::class, DepartmentValueChart::class, DepartmentQuantityChart::class, MonthlyTrendChart::class, ItemRankingChart::class];
+        return [OverviewKpisWidget::class, StockBridgeChart::class];
     }
 
     public function getColumns(): int|array
     {
-        return ['default' => 1, 'xl' => 2];
+        return 1;
     }
 }

@@ -34,10 +34,16 @@ abstract class AnalyticsChart extends ChartWidget
                 return $this->maxHeight;
             }
 
-            return max(300, count($this->getData()['labels'] ?? []) * 34 + 130).'px';
+            return max(300, count($this->getData()['labels'] ?? []) * 54 + 130).'px';
         } catch (\Throwable) {
             return $this->maxHeight;
         }
+    }
+
+    /** False when the current filters make this chart pointless (e.g. a per-department chart with one department chosen). */
+    public static function relevantFor(AnalyticsFilters $f): bool
+    {
+        return true;
     }
 
     protected function filters(): AnalyticsFilters
@@ -124,7 +130,7 @@ abstract class AnalyticsChart extends ChartWidget
                 tooltip: {
                     callbacks: {
                         label: (ctx) => {
-                            const v = ctx.raw;
+                            const v = Array.isArray(ctx.raw) ? (ctx.raw[1] - ctx.raw[0]) : ctx.raw;
                             return (ctx.dataset.label ? ctx.dataset.label + ': ' : '') + ({$fmtTip}) + ({$unit} ? ' ' + {$unit} : '');
                         },
                         afterLabel: (ctx) => (ctx.dataset.extra && ctx.dataset.extra[ctx.dataIndex]) ? ctx.dataset.extra[ctx.dataIndex] : '',
@@ -132,7 +138,7 @@ abstract class AnalyticsChart extends ChartWidget
                 },
             },
             scales: {
-                {$catAxis}: { stacked: {$stacked}, title: { display: {$j(! $horizontal)}, text: {$j($o['xTitle'] ?? '')}, font: { weight: '600' } }, grid: { display: false }, ticks: { autoSkip: false, maxRotation: 0, callback: function (v) { const l = String(this.getLabelForValue(v)); if ({$j($horizontal)}) { return l.length > 32 ? l.slice(0, 31) + '…' : l; } const out = []; let line = ''; l.split(' ').forEach((w) => { if ((line + ' ' + w).trim().length > 14 && line) { out.push(line); line = w; } else { line = (line + ' ' + w).trim(); } }); out.push(line); return out; } } },
+                {$catAxis}: { stacked: {$stacked}, title: { display: {$j(! $horizontal)}, text: {$j($o['xTitle'] ?? '')}, font: { weight: '600' } }, grid: { display: false }, ticks: { autoSkip: false, maxRotation: 0, callback: function (v) { const l = String(this.getLabelForValue(v)); const limit = {$j($horizontal)} ? 24 : 14; const out = []; let line = ''; l.split(' ').forEach((w) => { if ((line + ' ' + w).trim().length > limit && line) { out.push(line); line = w; } else { line = (line + ' ' + w).trim(); } }); out.push(line); return out.length > 3 ? [out[0], out[1], out[2].slice(0, limit - 1) + '…'] : out; } } },
                 {$valueAxis}: { stacked: {$stacked}, beginAtZero: true, title: { display: true, text: {$j($o['yTitle'] ?? '')}, font: { weight: '600' } }, ticks: { callback: {$fmtTick} } },
             },
         }

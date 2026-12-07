@@ -2,12 +2,19 @@
 
 namespace App\Filament\Widgets\Analytics;
 
+use App\Services\Analytics\AnalyticsFilters;
 use App\Support\ChartPalette;
 use Filament\Support\RawJs;
 
 /** Supplier returns (posted = physically dispatched). Not part of Department consumption. */
 class SupplierReturnsChart extends ReturnsChart
 {
+    /** Hidden when the filters already narrow this chart's dimension to a single value. */
+    public static function relevantFor(AnalyticsFilters $f): bool
+    {
+        return ! $f->supplierId;
+    }
+
     protected function getType(): string
     {
         return 'bar';

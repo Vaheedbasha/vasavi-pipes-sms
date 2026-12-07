@@ -2,11 +2,18 @@
 
 namespace App\Filament\Widgets\Analytics;
 
+use App\Services\Analytics\AnalyticsFilters;
 use Filament\Support\RawJs;
 
 /** Accepted vs rejected return quantity per Department (single UOM). Rejected quantity never restocks. */
 class DepartmentReturnsStackedChart extends ReturnsChart
 {
+    /** Hidden when the filters already narrow this chart's dimension to a single value. */
+    public static function relevantFor(AnalyticsFilters $f): bool
+    {
+        return ! $f->departmentId;
+    }
+
     protected function getType(): string
     {
         return 'bar';

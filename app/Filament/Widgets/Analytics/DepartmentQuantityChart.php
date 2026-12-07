@@ -2,6 +2,7 @@
 
 namespace App\Filament\Widgets\Analytics;
 
+use App\Services\Analytics\AnalyticsFilters;
 use App\Support\ChartPalette;
 use Filament\Support\RawJs;
 
@@ -11,6 +12,12 @@ class DepartmentQuantityChart extends AnalyticsChart
     protected ?string $heading = 'Department-wise Consumption Quantity';
 
     protected int|string|array $columnSpan = 'full';
+
+    /** Hidden when the filters already narrow this chart's dimension to a single value. */
+    public static function relevantFor(AnalyticsFilters $f): bool
+    {
+        return ! $f->departmentId;
+    }
 
     protected function getType(): string
     {

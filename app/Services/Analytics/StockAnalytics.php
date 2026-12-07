@@ -135,4 +135,100 @@ class StockAnalytics
 
         return $out;
     }
+
+    /**
+     * Store-level value bridge for the period (Admin only): opening value, then each kind of movement, then closing.
+     * Category / item filters apply; department / machine do not (stock is not held per department).
+     *
+     * @return array<string, string>
+     */
+    public function bridge(AnalyticsFilters $f): array
+    {
+        if (! $this->isAdmin()) {
+            return [];
+        }
+
+        [$from, $to] = $f->dateRange();
+        $scope = fn () => DB::table('stock_movements as sm')->join('items as i', 'i.id', '=', 'sm.item_id')
+            ->when($f->categoryId, fn ($q, $v) => $q->where('i.category_id', $v))
+            ->when($f->itemId, fn ($q, $v) => $q->where('sm.item_id', $v));
+
+        $opening = $from ? (string) ($scope()->where('sm.transaction_date', '<', $from)->sum('sm.value_change') ?? 0) : '0';
+        $in = $scope()
+            ->when($from, fn ($q, $v) => $q->where('sm.transaction_date', '>=', $v))
+            ->when($to, fn ($q, $v) => $q->where('sm.transaction_date', '<=', $v))
+            ->selectRaw('sm.movement_type AS t, SUM(sm.value_change) AS v')->groupBy('t')->pluck('v', 't');
+
+        // Exact (6-decimal) arithmetic, rounded to paise only for display, so the closing value always equals the ledger.
+        $get = fn (string ...$types) => array_reduce($types, fn ($c, $k) => bcadd($c, (string) ($in[$k] ?? 0), 6), '0');
+        $exact = [
+            'opening_loaded' => $get('opening_stock'),
+            'inward' => $get('inward'),
+            'department_return' => $get('department_return'),
+            'outward' => $get('outward'),
+            'supplier_return' => $get('supplier_return'),
+            'adjustments' => $get('adjustment', 'reversal'),
+        ];
+        $closing = bcadd($opening, array_reduce($exact, fn ($c, $v) => bcadd($c, $v, 6), '0'), 6);
+        $paise = fn (string $v) => number_format((float) $v, 2, '.', '');
+
+        return ['opening' => $paise($opening)] + array_map($paise, $exact) + ['closing' => $paise($closing)];
+    }
+
+    /**
+     * Month-end history of ONE item (needs the item filter): quantity on hand, weighted-average cost per unit and the
+     * rate actually paid on inward receipts. Cost and rate are null for non-Admins.
+     *
+     * @return array<int, array{month: string, qty: ?string, cost: ?string, rate: ?string}>
+     */
+    public function itemTrend(AnalyticsFilters $f, int $maxMonths = 36): array
+    {
+        if (! $f->itemId) {
+            return [];
+        }
+
+        [$from, $to] = $f->dateRange();
+        $to ??= now()->toDateString();
+
+        $moves = DB::table('stock_movements')->where('item_id', $f->itemId)->where('transaction_date', '<=', $to)
+            ->orderBy('transaction_date')->orderBy('id')
+            ->get(['transaction_date', 'movement_type', 'quantity_in', 'value_change', 'balance_after', 'value_after']);
+        if ($moves->isEmpty()) {
+            return [];
+        }
+
+        $start = CarbonImmutable::parse($from ?? $moves->first()->transaction_date)->startOfMonth();
+        $end = CarbonImmutable::parse($to)->startOfMonth();
+        if ($start->diffInMonths($end) >= $maxMonths) {
+            $start = $end->subMonths($maxMonths - 1);
+        }
+
+        $out = [];
+        $i = 0;
+        $last = null;
+        $n = $moves->count();
+        for ($m = $start; $m <= $end; $m = $m->addMonth()) {
+            $monthEnd = min($m->endOfMonth()->toDateString(), $to);
+            $inQty = '0';
+            $inVal = '0';
+            while ($i < $n && $moves[$i]->transaction_date <= $monthEnd) {
+                $row = $moves[$i];
+                $last = $row;
+                if ($row->movement_type === 'inward' && $row->transaction_date >= $m->toDateString()) {
+                    $inQty = bcadd($inQty, (string) $row->quantity_in, 2);
+                    $inVal = bcadd($inVal, (string) $row->value_change, 2);
+                }
+                $i++;
+            }
+            $qty = $last ? (string) $last->balance_after : null;
+            $out[] = [
+                'month' => $m->format('Y-m'),
+                'qty' => $qty,
+                'cost' => ($this->isAdmin() && $last && bccomp((string) $last->balance_after, '0', 2) > 0) ? bcdiv((string) $last->value_after, (string) $last->balance_after, 4) : null,
+                'rate' => ($this->isAdmin() && bccomp($inQty, '0', 2) > 0) ? bcdiv($inVal, $inQty, 4) : null,
+            ];
+        }
+
+        return $out;
+    }
 }

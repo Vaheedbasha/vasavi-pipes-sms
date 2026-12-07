@@ -182,12 +182,12 @@ class AnalyticsTest extends TestCase
     {
         $this->outward($this->ext, $this->bearing, '10');
 
-        $this->get('/admin/analytics/overview')->assertOk()->assertSee('Department-wise Material Consumption Value Analysis');
-        $this->get('/admin/analytics/consumption')->assertOk();
+        $this->get('/admin/analytics/overview')->assertOk()->assertSee('Stock Value Bridge');
+        $this->get('/admin/analytics/consumption')->assertOk()->assertSee('Department-wise Material Consumption Value Analysis');
 
         $this->actingAs($this->operator);
         $this->assertFalse(DepartmentValueChart::canView());
-        $this->get('/admin/analytics/overview')->assertOk()->assertDontSee('Material Consumption Value Analysis');
+        $this->get('/admin/analytics/overview')->assertOk()->assertDontSee('Stock Value Bridge');
         $this->get('/admin/analytics/consumption')->assertOk()->assertSee('Department-wise Consumption Quantity');
     }
 

@@ -2,11 +2,18 @@
 
 namespace App\Filament\Widgets\Analytics;
 
+use App\Services\Analytics\AnalyticsFilters;
 use App\Support\ChartPalette;
 
 /** Share of consumption by item Category (donut: a true part-of-whole). */
 class CategoryShareChart extends AnalyticsChart
 {
+    /** Hidden when the filters already narrow this chart's dimension to a single value. */
+    public static function relevantFor(AnalyticsFilters $f): bool
+    {
+        return ! $f->categoryId && ! $f->itemId;
+    }
+
     protected function getType(): string
     {
         return 'doughnut';

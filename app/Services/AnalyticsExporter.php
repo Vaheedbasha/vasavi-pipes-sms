@@ -74,8 +74,12 @@ class AnalyticsExporter
         $kpis = [];
         $charts = [];
 
+        $parsed = AnalyticsFilters::fromArray($filters);
         foreach ($page->getWidgets() as $class) {
             if (! is_string($class) || ! $class::canView()) {
+                continue;
+            }
+            if (method_exists($class, 'relevantFor') && ! $class::relevantFor($parsed)) {
                 continue;
             }
             $widget = app($class);

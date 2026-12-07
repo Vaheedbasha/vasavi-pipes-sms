@@ -2,12 +2,19 @@
 
 namespace App\Filament\Widgets\Analytics;
 
+use App\Services\Analytics\AnalyticsFilters;
 use App\Support\ChartPalette;
 use Filament\Support\RawJs;
 
 /** Top Machines within each Department (a Machine shared by two Departments appears once per Department). */
 class MachineConsumptionChart extends AnalyticsChart
 {
+    /** Hidden when the filters already narrow this chart's dimension to a single value. */
+    public static function relevantFor(AnalyticsFilters $f): bool
+    {
+        return $f->machine === null;
+    }
+
     protected function getType(): string
     {
         return 'bar';

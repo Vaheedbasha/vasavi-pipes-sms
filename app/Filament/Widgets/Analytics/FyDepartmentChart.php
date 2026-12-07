@@ -2,12 +2,19 @@
 
 namespace App\Filament\Widgets\Analytics;
 
+use App\Services\Analytics\AnalyticsFilters;
 use App\Support\FinancialYear;
 use Filament\Support\RawJs;
 
 /** Departments on the X axis, one bar series per financial year. */
 class FyDepartmentChart extends FyChart
 {
+    /** Hidden when the filters already narrow this chart's dimension to a single value. */
+    public static function relevantFor(AnalyticsFilters $f): bool
+    {
+        return ! $f->departmentId;
+    }
+
     protected function getType(): string
     {
         return 'bar';

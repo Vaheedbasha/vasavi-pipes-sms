@@ -19,13 +19,15 @@
                 if (meta.hidden) return;
                 meta.data.forEach((el, idx) => {
                     const v = ds.data[idx];
-                    if (v === null || v === undefined || Number(v) === 0) return;
+                    const custom = ds.valueText && ds.valueText[idx];
+                    if (!custom && (v === null || v === undefined || Number(v) === 0)) return;
+                    const text = custom || fmt(v);
                     if (chart.options.indexAxis === 'y') {
                         ctx.textAlign = 'left';
-                        ctx.fillText(fmt(v), el.x + 6, el.y);
+                        ctx.fillText(text, el.x + 6, el.y);
                     } else {
                         ctx.textAlign = 'center';
-                        ctx.fillText(fmt(v), el.x, el.y - 9);
+                        ctx.fillText(text, el.x, el.y - 9);
                     }
                 });
             });

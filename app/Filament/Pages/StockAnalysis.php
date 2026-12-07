@@ -3,9 +3,10 @@
 namespace App\Filament\Pages;
 
 use App\Filament\Pages\Concerns\HasAnalyticsFilterForm;
+use App\Filament\Widgets\Analytics\ItemStockLevelChart;
+use App\Filament\Widgets\Analytics\ItemUnitCostChart;
 use App\Filament\Widgets\Analytics\StockCategoryChart;
 use App\Filament\Widgets\Analytics\StockDetailTable;
-use App\Filament\Widgets\Analytics\StockDistributionChart;
 use App\Filament\Widgets\Analytics\StockKpisWidget;
 use App\Filament\Widgets\Analytics\StockReorderChart;
 use App\Filament\Widgets\Analytics\StockTopItemsChart;
@@ -37,7 +38,7 @@ class StockAnalysis extends BaseDashboard
 
     public function getWidgets(): array
     {
-        return [StockKpisWidget::class, StockCategoryChart::class, StockDistributionChart::class, StockTopItemsChart::class, StockReorderChart::class, StockValuationTrendChart::class, StockDetailTable::class];
+        return [StockKpisWidget::class, StockCategoryChart::class, StockTopItemsChart::class, StockReorderChart::class, ItemStockLevelChart::class, ItemUnitCostChart::class, StockValuationTrendChart::class, StockDetailTable::class];
     }
 
     public function getColumns(): int|array

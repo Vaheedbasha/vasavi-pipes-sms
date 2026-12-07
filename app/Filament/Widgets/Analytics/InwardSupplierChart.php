@@ -2,11 +2,18 @@
 
 namespace App\Filament\Widgets\Analytics;
 
+use App\Services\Analytics\AnalyticsFilters;
 use App\Support\ChartPalette;
 use Filament\Support\RawJs;
 
 class InwardSupplierChart extends InwardChart
 {
+    /** Hidden when the filters already narrow this chart's dimension to a single value. */
+    public static function relevantFor(AnalyticsFilters $f): bool
+    {
+        return ! $f->supplierId;
+    }
+
     protected function getType(): string
     {
         return 'bar';

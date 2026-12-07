@@ -17,6 +17,8 @@ use Filament\Actions\ActionGroup;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Select;
 use Filament\Pages\Dashboard\Concerns\HasFiltersForm;
+use Filament\Schemas\Components\Component;
+use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use Illuminate\Support\Facades\Auth;
@@ -99,6 +101,19 @@ trait HasAnalyticsFilterForm
         $file = AnalyticsExporter::export(static::class, Auth::user(), $format, $filters, $scope, $images);
 
         return response()->streamDownload(fn () => print ($file['content']), $file['filename'], ['Content-Type' => $file['mime']]);
+    }
+
+    /** Widgets worth showing for the current filters (a chart is dropped when a filter already pins its dimension). @return array<int, mixed> */
+    protected function relevantWidgets(): array
+    {
+        $f = AnalyticsFilters::fromArray($this->filters ?? []);
+
+        return array_values(array_filter($this->getWidgets(), fn ($w) => ! is_string($w) || ! method_exists($w, 'relevantFor') || $w::relevantFor($f)));
+    }
+
+    public function getWidgetsContentComponent(): Component
+    {
+        return Grid::make($this->getColumns())->schema(fn (): array => $this->getWidgetsSchemaComponents($this->relevantWidgets()));
     }
 
     public function analyticsFilters(): AnalyticsFilters

@@ -2,6 +2,7 @@
 
 namespace App\Filament\Widgets\Analytics;
 
+use App\Services\Analytics\AnalyticsFilters;
 use App\Support\ChartPalette;
 use Filament\Support\RawJs;
 use Illuminate\Support\Facades\Auth;
@@ -12,6 +13,12 @@ class DepartmentReturnValueChart extends ReturnsChart
     public static function canView(): bool
     {
         return Auth::user()?->isAdmin() ?? false;
+    }
+
+    /** Hidden when the filters already narrow this chart's dimension to a single value. */
+    public static function relevantFor(AnalyticsFilters $f): bool
+    {
+        return ! $f->departmentId;
     }
 
     protected function getType(): string
