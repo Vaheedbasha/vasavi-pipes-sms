@@ -218,7 +218,7 @@ class AuthAndShellTest extends TestCase
         foreach (['Administration &amp; Control', 'Audit Trail', 'Recycle Bin', 'Cost Centre Management', 'Cost Centre Consumption', 'Units of Measure'] as $hidden) {
             $response->assertDontSee($hidden, false);
         }
-        foreach (['Inward', 'Outward', 'Stock Ledger', 'Items', 'Detailed Reports'] as $shown) {
+        foreach (['Inward', 'Outward', 'Stock Ledger', 'Items', 'Stock Analysis'] as $shown) {
             $response->assertSee($shown);
         }
     }

@@ -12,9 +12,7 @@ use InvalidArgumentException;
 /**
  * Department / Machine / Item consumption (docs 02 §4). Admin-only: it exposes monetary values.
  *
- * Net consumption = posted Outward issue value − posted Department Return accepted value (valued at the
- * ORIGINAL Outward cost). Reversed vouchers and returns are excluded. Opening Stock, Inward,
- * Supplier Returns and stock adjustments are not read at all.
+ * Reversed vouchers are excluded. Opening Stock and Inward are not read at all.
  */
 class ConsumptionReport
 {
@@ -51,13 +49,7 @@ class ConsumptionReport
             ->where('v.status', 'posted')
             ->selectRaw('v.transaction_date AS d, v.department_id, l.machine_id, l.item_id, l.quantity AS oq, l.issue_value AS ov, 0 AS rv');
 
-        $ret = DB::table('department_return_lines as rl')
-            ->join('department_returns as r', 'r.id', '=', 'rl.department_return_id')
-            ->join('outward_lines as l', 'l.id', '=', 'rl.outward_line_id')
-            ->where('r.status', 'posted')
-            ->selectRaw('r.transaction_date AS d, l.department_id, l.machine_id, rl.item_id, 0 AS oq, 0 AS ov, rl.return_value AS rv');
-
-        $base = DB::query()->fromSub($out->unionAll($ret), 'x')
+        $base = DB::query()->fromSub($out, 'x')
             ->join('departments as dep', 'dep.id', '=', 'x.department_id')
             ->leftJoin('machines as m', 'm.id', '=', 'x.machine_id')
             ->join('items as i', 'i.id', '=', 'x.item_id')

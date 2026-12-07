@@ -5,7 +5,6 @@ namespace App\Support;
 use App\Models\AuditLog;
 use App\Models\Category;
 use App\Models\Department;
-use App\Models\DepartmentReturn;
 use App\Models\InwardTransaction;
 use App\Models\Item;
 use App\Models\Machine;
@@ -13,9 +12,7 @@ use App\Models\OpeningStock;
 use App\Models\OutwardVoucher;
 use App\Models\RecycleBinItem;
 use App\Models\StockMovement;
-use App\Models\StockVerification;
 use App\Models\Supplier;
-use App\Models\SupplierReturn;
 use App\Models\Uom;
 use App\Models\User;
 use Illuminate\Support\Facades\Gate;
@@ -95,9 +92,6 @@ class Navigation
                 ['label' => 'Opening Stock', 'icon' => 'flag', 'path' => '/admin/opening-stocks', 'can' => ['viewAny', OpeningStock::class]],
                 ['label' => 'Inward', 'icon' => 'arrow-down-tray', 'path' => '/admin/inward-transactions', 'can' => ['viewAny', InwardTransaction::class]],
                 ['label' => 'Outward', 'icon' => 'arrow-up-tray', 'path' => '/admin/outward-vouchers', 'can' => ['viewAny', OutwardVoucher::class]],
-                ['label' => 'Department Returns', 'icon' => 'arrow-uturn-left', 'path' => '/admin/department-returns', 'can' => ['viewAny', DepartmentReturn::class]],
-                ['label' => 'Supplier Returns', 'icon' => 'truck', 'path' => '/admin/supplier-returns', 'can' => ['viewAny', SupplierReturn::class]],
-                ['label' => 'Stock Verification', 'icon' => 'clipboard-document-check', 'path' => '/admin/stock-verifications', 'can' => ['viewAny', StockVerification::class]],
                 ['label' => 'Stock Ledger', 'icon' => 'book-open', 'path' => '/admin/stock-movements', 'can' => ['viewAny', StockMovement::class]],
             ]],
             ['label' => 'Master Management', 'icon' => 'rectangle-stack', 'items' => [
@@ -112,14 +106,10 @@ class Navigation
                 ['label' => 'Cost Centre Consumption', 'icon' => 'banknotes', 'path' => '/admin/cost-centre/consumption', 'can' => 'admin'],
             ]],
             ['label' => 'Reports', 'icon' => 'chart-bar', 'items' => [
-                ['label' => 'Overview', 'icon' => 'presentation-chart-line', 'path' => '/admin/analytics/overview'],
                 ['label' => 'Stock Analysis', 'icon' => 'chart-bar', 'path' => '/admin/analytics/stock'],
                 ['label' => 'Inward Analysis', 'icon' => 'chart-bar', 'path' => '/admin/analytics/inward'],
                 ['label' => 'Consumption Analysis', 'icon' => 'chart-bar', 'path' => '/admin/analytics/consumption'],
-                ['label' => 'Returns Analysis', 'icon' => 'chart-bar', 'path' => '/admin/analytics/returns'],
-                ['label' => 'Verification Analysis', 'icon' => 'chart-bar', 'path' => '/admin/analytics/verification'],
                 ['label' => 'Financial Year Comparison', 'icon' => 'chart-bar', 'path' => '/admin/analytics/financial-year'],
-                ['label' => 'Detailed Reports', 'icon' => 'document-text', 'path' => '/admin/reports'],
             ]],
             ['label' => 'Administration & Control', 'icon' => 'shield-check', 'items' => [
                 ['label' => 'Users', 'icon' => 'users', 'path' => '/admin/users', 'can' => ['viewAny', User::class]],

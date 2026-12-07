@@ -3,21 +3,17 @@
 namespace Tests\Feature;
 
 use App\Filament\Pages\FinancialYearComparison;
-use App\Filament\Pages\VerificationAnalysis;
 use App\Models\Category;
 use App\Models\Department;
 use App\Models\Item;
 use App\Models\OpeningStock;
 use App\Models\OutwardVoucher;
-use App\Models\StockVerification;
 use App\Models\Uom;
 use App\Models\User;
 use App\Services\Analytics\AnalyticsFilters;
 use App\Services\Analytics\ConsumptionAnalytics;
-use App\Services\Analytics\VerificationAnalytics;
 use App\Services\OpeningStockService;
 use App\Services\OutwardService;
-use App\Services\StockVerificationService;
 use App\Support\FinancialYear;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Storage;
@@ -73,50 +69,6 @@ class AnalyticsStageThreeTest extends TestCase
         OutwardService::post($v, $this->admin);
     }
 
-    private function verification(array $counts, bool $post): StockVerification
-    {
-        $sv = StockVerification::create(['count_date' => now()->toDateString()]);
-        foreach ($counts as [$item, $counted]) {
-            $sv->lines()->create(['item_id' => $item->id, 'counted_quantity' => $counted, 'reason' => 'Recount']);
-        }
-        StockVerificationService::submit($sv, $this->admin);
-        if ($post) {
-            StockVerificationService::approve($sv->fresh(), $this->admin);
-        }
-
-        return $sv->fresh();
-    }
-
-    public function test_verification_analytics_counts_only_posted_and_splits_shortage_and_excess(): void
-    {
-        $this->verification([[$this->bearing, 95], [$this->oil, 104]], true);   // -5 bearing (₹500), +4 oil (₹200)
-        $this->verification([[$this->bearing, 10]], false);                      // pending: must be ignored
-
-        $k = (new VerificationAnalytics($this->admin))->kpis($this->all());
-
-        $this->assertSame(1, $k['verifications']);
-        $this->assertSame(2, $k['counted']);
-        $this->assertSame(1, $k['shortage_lines']);
-        $this->assertSame(1, $k['excess_lines']);
-        $this->assertSame('500.00', bcadd($k['shortage_value'], '0', 2));
-        $this->assertSame('200.00', bcadd($k['excess_value'], '0', 2));
-    }
-
-    public function test_verification_operator_gets_no_money(): void
-    {
-        $this->verification([[$this->bearing, 95]], true);
-
-        $svc = new VerificationAnalytics($this->operator);
-        $k = $svc->kpis($this->all());
-
-        $this->assertSame(1, $k['shortage_lines']);
-        $this->assertArrayNotHasKey('shortage_value', $k);
-        $this->assertArrayNotHasKey('net_value', $k);
-        foreach ($svc->byCategory($this->all()) as $row) {
-            $this->assertArrayNotHasKey('shortage_value', $row);
-        }
-    }
-
     public function test_financial_year_comparison_matches_per_year_consumption(): void
     {
         $this->outward($this->bearing, '10');
@@ -134,7 +86,6 @@ class AnalyticsStageThreeTest extends TestCase
     {
         foreach ([$this->admin, $this->operator] as $user) {
             $this->actingAs($user);
-            Livewire::test(VerificationAnalysis::class)->assertSuccessful();
             Livewire::test(FinancialYearComparison::class)->assertSuccessful();
         }
     }

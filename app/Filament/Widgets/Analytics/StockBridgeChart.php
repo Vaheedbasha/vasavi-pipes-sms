@@ -6,8 +6,8 @@ use Filament\Support\RawJs;
 use Illuminate\Support\Facades\Auth;
 
 /**
- * Stock value bridge for the period (waterfall): Opening → loaded opening stock → Inward → Dept returns → Outward →
- * Supplier returns → Adjustments → Closing. Explains why outward can exceed inward (it draws on opening stock).
+ * Stock value bridge for the period (waterfall): Opening → loaded opening stock → Inward → Outward →
+ * Reversals/adjustments → Closing. Explains why outward can exceed inward (it draws on opening stock).
  * Admin only (₹ — quantities cannot be added across UOMs). Store-level: department/machine filters do not apply.
  */
 class StockBridgeChart extends StockChart
@@ -44,10 +44,8 @@ class StockBridgeChart extends StockChart
         $steps = [
             'opening_loaded' => 'Opening loaded',
             'inward' => 'Inward',
-            'department_return' => 'Dept returns',
             'outward' => 'Outward',
-            'supplier_return' => 'Supplier returns',
-            'adjustments' => 'Adjustments',
+            'adjustments' => 'Reversals & adjustments',
         ];
 
         $labels = ['Opening stock'];

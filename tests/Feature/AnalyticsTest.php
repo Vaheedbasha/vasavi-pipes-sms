@@ -8,7 +8,6 @@ use App\Filament\Widgets\Analytics\ConsumptionDetailTable;
 use App\Filament\Widgets\Analytics\DepartmentValueChart;
 use App\Models\Category;
 use App\Models\Department;
-use App\Models\DepartmentReturn;
 use App\Models\Item;
 use App\Models\Machine;
 use App\Models\OpeningStock;
@@ -19,7 +18,6 @@ use App\Models\User;
 use App\Services\Analytics\AnalyticsFilters;
 use App\Services\Analytics\ConsumptionAnalytics;
 use App\Services\ConsumptionReport;
-use App\Services\DepartmentReturnService;
 use App\Services\OpeningStockService;
 use App\Services\OutwardService;
 use App\Support\FinancialYear;
@@ -100,21 +98,6 @@ class AnalyticsTest extends TestCase
         foreach ($rows as $r) {
             $this->assertSame($legacy[$r['label']]['net_value'], $r['net_value']);
         }
-    }
-
-    public function test_accepted_returns_reduce_value_and_quantity_but_rejected_do_not(): void
-    {
-        $out = $this->outward($this->ext, $this->bearing, '10'); // 1000
-        $ret = DepartmentReturn::create(['outward_voucher_id' => $out->id, 'transaction_date' => now()->toDateString(), 'reason' => 'r', 'inspection_remarks' => 'i']);
-        $ret->lines()->create(['outward_line_id' => $out->lines()->first()->id, 'received_quantity' => 4, 'accepted_quantity' => 3, 'rejected_quantity' => 1]);
-        DepartmentReturnService::post($ret, $this->admin);
-
-        $row = (new ConsumptionAnalytics($this->admin))->grouped('department', $this->filters())->first();
-
-        $this->assertSame('1000.00', $row['outward_value']);
-        $this->assertSame('300.00', $row['return_value']);
-        $this->assertSame('700.00', $row['net_value']);
-        $this->assertSame('7.00', $row['net_qty']);
     }
 
     public function test_quantities_are_never_summed_across_uoms(): void

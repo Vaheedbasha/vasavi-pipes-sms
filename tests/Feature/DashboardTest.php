@@ -11,15 +11,11 @@ use App\Filament\Widgets\RecentMovementsWidget;
 use App\Models\Category;
 use App\Models\InwardTransaction;
 use App\Models\Item;
-use App\Models\StockVerification;
 use App\Models\Supplier;
-use App\Models\SupplierReturn;
 use App\Models\Uom;
 use App\Models\User;
 use App\Services\DashboardData;
 use App\Services\InwardService;
-use App\Services\StockVerificationService;
-use App\Services\SupplierReturnService;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
@@ -61,6 +57,13 @@ class DashboardTest extends TestCase
         InwardService::post($inward, $this->admin);
     }
 
+    private function draftInward(): InwardTransaction
+    {
+        $supplier = Supplier::firstOrCreate(['name' => 'S'], ['contact_person' => 'R', 'phone' => '9876543210', 'address' => 'Hyd']);
+
+        return InwardTransaction::create(['supplier_id' => $supplier->id, 'invoice_number' => 'D'.random_int(1000, 999999), 'invoice_date' => now()->toDateString(), 'transaction_date' => now()->toDateString()]);
+    }
+
     public function test_low_stock_covers_zero_and_at_minimum_but_not_healthy_or_unthresholded_items(): void
     {
         $never = $this->item('No stock ever', 5);          // no balance row -> low
@@ -94,7 +97,7 @@ class DashboardTest extends TestCase
         }
     }
 
-    public function test_pending_counts_cover_masters_supplier_returns_and_verifications(): void
+    public function test_pending_counts_cover_the_master_approval_queues(): void
     {
         $this->actingAs($this->operator);
         $cat = Category::create(['name' => 'Op cat']);
@@ -103,23 +106,12 @@ class DashboardTest extends TestCase
         $item->submit($this->operator);
 
         $this->actingAs($this->admin);
-        $stocked = $this->item('Stocked');
-        $this->receive($stocked, '10', '100');
-        $inward = InwardTransaction::firstOrFail();
-        $return = SupplierReturn::create(['inward_transaction_id' => $inward->id, 'reason' => 'x']);
-        $return->lines()->create(['inward_line_id' => $inward->lines()->first()->id, 'quantity' => 1]);
-        SupplierReturnService::submit($return, $this->admin);
-
-        $sv = StockVerification::create(['count_date' => now()->toDateString()]);
-        $sv->lines()->create(['item_id' => $stocked->id, 'counted_quantity' => 9, 'reason' => 'x']);
-        StockVerificationService::submit($sv, $this->admin);
-
         $p = DashboardData::pendingForAdmin($this->admin);
         $this->assertSame(1, $p['categories']);
         $this->assertSame(1, $p['items']);
         $this->assertSame(0, $p['suppliers']);
-        $this->assertSame(1, $p['supplier_returns']);
-        $this->assertSame(1, $p['stock_verifications']);
+        $this->assertArrayNotHasKey('supplier_returns', $p);
+        $this->assertArrayNotHasKey('stock_verifications', $p);
     }
 
     public function test_approval_queue_links_open_the_specific_pending_record(): void
@@ -131,19 +123,11 @@ class DashboardTest extends TestCase
         $other->submit($this->operator);
 
         $this->actingAs($this->admin);
-        $stocked = $this->item('Stocked');
-        $this->receive($stocked, '10', '100');
-        $inward = InwardTransaction::firstOrFail();
-        $return = SupplierReturn::create(['inward_transaction_id' => $inward->id, 'reason' => 'x']);
-        $return->lines()->create(['inward_line_id' => $inward->lines()->first()->id, 'quantity' => 1]);
-        SupplierReturnService::submit($return, $this->admin);
-
         $html = Livewire::test(ActionItemsWidget::class)->assertSuccessful()->html();
 
         $this->assertStringContainsString('Fasteners', $html);
         $this->assertStringContainsString('search='.urlencode($cat->code), str_replace('&amp;', '&', $html));
         $this->assertStringContainsString('pending_approval', $html);
-        $this->assertStringContainsString('/supplier-returns/'.$return->id, $html);
 
         $records = DashboardData::pendingRecordsForAdmin($this->admin);
         $this->assertEqualsCanonicalizing([$cat->code, $other->code], $records['categories']->pluck('code')->all());
@@ -175,15 +159,15 @@ class DashboardTest extends TestCase
         $this->receive($item, '10', '100');
 
         $this->actingAs($this->operator);
-        $mine = StockVerification::create(['count_date' => now()->toDateString()]);
+        $mine = $this->draftInward();
         $this->actingAs($this->admin);
-        $theirs = StockVerification::create(['count_date' => now()->toDateString()]);
+        $theirs = $this->draftInward();
 
         $operatorDrafts = DashboardData::drafts($this->operator);
-        $this->assertSame([$mine->code], $operatorDrafts->pluck('code')->all());
+        $this->assertSame([$mine->id], $operatorDrafts->pluck('id')->all());
 
         $adminDrafts = DashboardData::drafts($this->admin);
-        $this->assertEqualsCanonicalizing([$mine->code, $theirs->code], $adminDrafts->pluck('code')->all());
+        $this->assertEqualsCanonicalizing([$mine->id, $theirs->id], $adminDrafts->pluck('id')->all());
     }
 
     public function test_my_submissions_show_pending_and_rejected_with_reason(): void

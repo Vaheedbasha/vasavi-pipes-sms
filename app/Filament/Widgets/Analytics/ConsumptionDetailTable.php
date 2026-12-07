@@ -35,13 +35,11 @@ class ConsumptionDetailTable extends TableWidget
             TextColumn::make('category')->label('Category')->sortable()->toggleable(),
             TextColumn::make('uom')->label('UOM')->sortable(),
             TextColumn::make('outward_qty')->label('Issued')->numeric(2)->alignment(Alignment::End)->sortable(),
-            TextColumn::make('return_qty')->label('Returned (accepted)')->numeric(2)->alignment(Alignment::End)->sortable(),
             TextColumn::make('net_qty')->label('Net qty')->numeric(2)->alignment(Alignment::End)->sortable()->weight('semibold'),
         ];
         if ($admin) {
             array_push($columns,
                 TextColumn::make('outward_value')->label('Issued value')->money('INR')->alignment(Alignment::End)->sortable(),
-                TextColumn::make('return_value')->label('Returned value')->money('INR')->alignment(Alignment::End)->sortable(),
                 TextColumn::make('net_value')->label('Net value')->money('INR')->alignment(Alignment::End)->sortable()->weight('semibold'),
             );
         }

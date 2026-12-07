@@ -164,10 +164,9 @@ class StockAnalytics
         $exact = [
             'opening_loaded' => $get('opening_stock'),
             'inward' => $get('inward'),
-            'department_return' => $get('department_return'),
             'outward' => $get('outward'),
-            'supplier_return' => $get('supplier_return'),
-            'adjustments' => $get('adjustment', 'reversal'),
+            // 'reversal' and the legacy return/adjustment types (no screen creates them any more) stay in the ledger history.
+            'adjustments' => $get('adjustment', 'reversal', 'department_return', 'supplier_return'),
         ];
         $closing = bcadd($opening, array_reduce($exact, fn ($c, $v) => bcadd($c, $v, 6), '0'), 6);
         $paise = fn (string $v) => number_format((float) $v, 2, '.', '');

@@ -10,14 +10,10 @@
         {{ $this->filtersForm }}
     </x-filament::section>
 
-    <div class="grid gap-4 sm:grid-cols-3">
+    <div class="grid gap-4 sm:grid-cols-2">
         <x-filament::section>
             <div class="text-sm text-gray-500 dark:text-gray-400">Issued to departments (Outward)</div>
             <div class="mt-1 text-2xl font-semibold">{{ $money($totals['outward_value']) }}</div>
-        </x-filament::section>
-        <x-filament::section>
-            <div class="text-sm text-gray-500 dark:text-gray-400">Less: accepted Department Returns</div>
-            <div class="mt-1 text-2xl font-semibold">{{ $money($totals['return_value']) }}</div>
         </x-filament::section>
         <x-filament::section>
             <div class="text-sm text-gray-500 dark:text-gray-400">Net consumption</div>
@@ -41,7 +37,6 @@
                         @if ($group === 'month') <th class="px-3 py-2 text-start">Month</th> @endif
                         <th class="px-3 py-2 text-end">Qty issued</th>
                         <th class="px-3 py-2 text-end">Outward value</th>
-                        <th class="px-3 py-2 text-end">Returns</th>
                         <th class="px-3 py-2 text-end">Net consumption</th>
                     </tr>
                 </thead>
@@ -59,7 +54,6 @@
                             @if ($group === 'month') <td class="px-3 py-2">{{ \Carbon\Carbon::createFromFormat('Y-m', $row['month'])->format('M Y') }}</td> @endif
                             <td class="px-3 py-2 text-end tabular-nums">{{ number_format((float) $row['outward_qty'], 2) }}</td>
                             <td class="px-3 py-2 text-end tabular-nums">{{ $money($row['outward_value']) }}</td>
-                            <td class="px-3 py-2 text-end tabular-nums">{{ $money($row['return_value']) }}</td>
                             <td class="px-3 py-2 text-end font-medium tabular-nums">{{ $money($row['net_value']) }}</td>
                         </tr>
                     @empty
@@ -73,8 +67,7 @@
             </table>
         </div>
         <p class="mt-3 text-xs text-gray-500 dark:text-gray-400">
-            Net consumption = Outward value − accepted Department Return value (at the original Outward cost). Opening Stock,
-            Inward, Supplier Returns and stock adjustments are not consumption. Outward lines without a machine appear as “Machine Not Specified”.
+            Consumption = Outward value. Opening Stock and Inward are not consumption. Outward lines without a machine appear as “Machine Not Specified”.
         </p>
     </x-filament::section>
 </x-filament-panels::page>

@@ -5,25 +5,18 @@ namespace App\Console\Commands;
 use App\Enums\Role;
 use App\Models\Category;
 use App\Models\Department;
-use App\Models\DepartmentReturn;
 use App\Models\InwardTransaction;
 use App\Models\Item;
-use App\Models\ItemBalance;
 use App\Models\Machine;
 use App\Models\OpeningStock;
 use App\Models\OutwardVoucher;
-use App\Models\StockVerification;
 use App\Models\Supplier;
-use App\Models\SupplierReturn;
 use App\Models\Uom;
 use App\Models\User;
 use App\Services\DemoDataManager;
-use App\Services\DepartmentReturnService;
 use App\Services\InwardService;
 use App\Services\OpeningStockService;
 use App\Services\OutwardService;
-use App\Services\StockVerificationService;
-use App\Services\SupplierReturnService;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
@@ -35,7 +28,7 @@ use Illuminate\Support\Str;
  */
 class SeedDemoData extends Command
 {
-    protected $signature = 'sms:demo-data {--supplement : Only add Supplier Returns to an already-loaded demo set}';
+    protected $signature = 'sms:demo-data ';
 
     protected $description = 'Load fictional demo data for every module (local environment only; refuses if items already exist).';
 
@@ -52,10 +45,6 @@ class SeedDemoData extends Command
             $this->error('Demo data may only be loaded in the local environment.');
 
             return self::FAILURE;
-        }
-
-        if ($this->option('supplement')) {
-            return $this->supplement();
         }
 
         if (Item::query()->exists()) {
@@ -83,9 +72,7 @@ class SeedDemoData extends Command
         $this->openingStock();
         $this->inwards();
         $this->outwards();
-        $this->returns();
-        $this->verifications();
-        $this->supplierReturns();
+        $this->as($this->admin); // leave the run as Admin (the Admin screens that follow expect it)
 
         $this->newLine();
         $this->info('Demo data loaded.');
@@ -93,74 +80,6 @@ class SeedDemoData extends Command
         $this->line('Operator password (shown once): '.$password);
 
         return self::SUCCESS;
-    }
-
-    /** Adds the Supplier Return samples to a demo set that was loaded before Supplier Returns existed. */
-    private function supplement(): int
-    {
-        $admin = User::query()->where('role', Role::Admin->value)->where('is_active', true)->orderBy('id')->first();
-        $operator = User::query()->where('email', 'operator@vasavi-demo.test')->first();
-
-        if (! $admin || ! $operator || ! Item::query()->where('name', 'Ball Bearing 6205')->exists()) {
-            $this->error('The demo set is not loaded; run sms:demo-data first.');
-
-            return self::FAILURE;
-        }
-
-        if (SupplierReturn::query()->exists()) {
-            $this->error('Supplier Returns already exist.');
-
-            return self::FAILURE;
-        }
-
-        $this->admin = $admin;
-        $this->operator = $operator;
-        $this->items = Item::query()->get()->keyBy('name')->all();
-        $this->supplierReturns();
-        $this->info('Supplier Return demo data added.');
-
-        return self::SUCCESS;
-    }
-
-    private function supplierReturns(): void
-    {
-        $inward = InwardTransaction::where('invoice_number', 'MB/0912')->firstOrFail();
-        $line = fn (string $name) => $inward->lines()->where('item_id', $this->items[$name]->id)->firstOrFail();
-
-        $make = function (string $reason, array $lines, ?string $creditNote = null) use ($inward) {
-            $this->as($this->operator);
-            $return = SupplierReturn::create(['inward_transaction_id' => $inward->id, 'reason' => $reason, 'credit_note_reference' => $creditNote]);
-            foreach ($lines as [$inwardLine, $qty]) {
-                $return->lines()->create(['inward_line_id' => $inwardLine->id, 'quantity' => $qty]);
-            }
-
-            return $return;
-        };
-
-        // Posted: approved by Admin, then dispatched.
-        $posted = $make('3 bearings failed incoming inspection', [[$line('Ball Bearing 6205'), 3]], 'DN-2041');
-        SupplierReturnService::submit($posted, $this->operator);
-        SupplierReturnService::approve($posted->fresh(), $this->admin);
-        SupplierReturnService::post($posted->fresh(), $this->operator);
-
-        // Approved, waiting for physical dispatch.
-        $approved = $make('Wrong V-belt section supplied', [[$line('V-Belt B-52'), 2]]);
-        SupplierReturnService::submit($approved, $this->operator);
-        SupplierReturnService::approve($approved->fresh(), $this->admin);
-
-        // Pending Admin approval.
-        $pending = $make('Bolts rusted in transit', [[$line('Hex Bolt M12'), 50]]);
-        SupplierReturnService::submit($pending, $this->operator);
-
-        // Rejected.
-        $rejected = $make('Return of usable stock', [[$line('Hex Bolt M12'), 20]]);
-        SupplierReturnService::submit($rejected, $this->operator);
-        SupplierReturnService::reject($rejected->fresh(), $this->admin, 'Stock is usable; keep it.');
-
-        // Draft.
-        $make('To be raised', [[$line('Ball Bearing 6205'), 1]]);
-
-        $this->as($this->admin);
     }
 
     private function as(User $user): void
@@ -310,56 +229,6 @@ class SeedDemoData extends Command
         }
 
         return $voucher;
-    }
-
-    private function returns(): void
-    {
-        $first = OutwardVoucher::where('requested_by', 'Ramesh (Shift A)')->firstOrFail();
-        $this->as($this->operator);
-        $return = DepartmentReturn::create([
-            'outward_voucher_id' => $first->id, 'transaction_date' => now()->subDays(20)->toDateString(),
-            'reason' => 'Surplus after job completion', 'inspection_remarks' => '2 bearings fine; 1 bearing damaged on inspection',
-        ]);
-        foreach ([['Ball Bearing 6205', 3, 2, 1], ['Grease Lithium EP2', 1, 1, 0]] as [$name, $received, $accepted, $rejected]) {
-            $return->lines()->create([
-                'outward_line_id' => $first->lines()->where('item_id', $this->items[$name]->id)->value('id'),
-                'received_quantity' => $received, 'accepted_quantity' => $accepted, 'rejected_quantity' => $rejected,
-            ]);
-        }
-        DepartmentReturnService::post($return, $this->operator);
-
-        $third = OutwardVoucher::where('requested_by', 'Venkat')->where('status', 'posted')->firstOrFail();
-        $draft = DepartmentReturn::create(['outward_voucher_id' => $third->id, 'transaction_date' => now()->toDateString(), 'reason' => 'Wrong size issued', 'inspection_remarks' => 'Unused, in original pack']);
-        $draft->lines()->create(['outward_line_id' => $third->lines()->where('item_id', $this->items['V-Belt B-52']->id)->value('id'), 'received_quantity' => 2, 'accepted_quantity' => 2, 'rejected_quantity' => 0]);
-
-        $this->as($this->admin);
-    }
-
-    private function verifications(): void
-    {
-        $system = fn (string $name): float => (float) (ItemBalance::find($this->items[$name]->id)?->quantity ?? 0);
-        $make = function (User $by, string $name, float $delta, string $reason, int $daysAgo) use ($system) {
-            $this->as($by);
-            $v = StockVerification::create(['count_date' => now()->subDays($daysAgo)->toDateString(), 'notes' => 'Cycle count (demo)']);
-            $v->lines()->create(['item_id' => $this->items[$name]->id, 'counted_quantity' => $system($name) + $delta, 'reason' => $reason]);
-
-            return $v;
-        };
-
-        $approved = $make($this->operator, 'Ball Bearing 6205', -1, 'One bearing found damaged in the rack', 5);
-        StockVerificationService::submit($approved, $this->operator);
-        StockVerificationService::approve($approved->fresh(), $this->admin);
-
-        $pending = $make($this->operator, 'Grease Lithium EP2', -2, 'Spillage during drum change', 2);
-        StockVerificationService::submit($pending, $this->operator);
-
-        $rejected = $make($this->operator, 'Hex Bolt M12', 10, 'Loose bolts counted', 4);
-        StockVerificationService::submit($rejected, $this->operator);
-        StockVerificationService::reject($rejected->fresh(), $this->admin, 'Recount inside the sealed bins first.');
-
-        $make($this->operator, 'Contactor 25A', 0, 'Routine check', 0); // draft
-
-        $this->as($this->admin);
     }
 
     /** A tiny but valid single-page PDF so attachments open in a browser. */

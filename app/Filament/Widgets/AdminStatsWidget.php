@@ -39,10 +39,6 @@ class AdminStatsWidget extends StatsOverviewWidget
             Stat::make('Master approvals pending', number_format($masters))
                 ->description("{$pending['categories']} categories · {$pending['items']} items · {$pending['suppliers']} suppliers")
                 ->color($masters ? 'warning' : 'success')->icon(Heroicon::OutlinedClipboardDocumentCheck),
-            Stat::make('Supplier Returns pending', number_format($pending['supplier_returns']))
-                ->color($pending['supplier_returns'] ? 'warning' : 'success')->icon(Heroicon::OutlinedTruck),
-            Stat::make('Stock Verifications pending', number_format($pending['stock_verifications']))
-                ->color($pending['stock_verifications'] ? 'warning' : 'success')->icon(Heroicon::OutlinedClipboardDocumentCheck),
         ];
     }
 }

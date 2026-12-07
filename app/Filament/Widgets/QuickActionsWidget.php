@@ -2,11 +2,8 @@
 
 namespace App\Filament\Widgets;
 
-use App\Filament\Resources\DepartmentReturns\DepartmentReturnResource;
 use App\Filament\Resources\InwardTransactions\InwardTransactionResource;
 use App\Filament\Resources\OutwardVouchers\OutwardVoucherResource;
-use App\Filament\Resources\StockVerifications\StockVerificationResource;
-use App\Filament\Resources\SupplierReturns\SupplierReturnResource;
 use Filament\Widgets\Widget;
 
 class QuickActionsWidget extends Widget
@@ -25,9 +22,6 @@ class QuickActionsWidget extends Widget
         return [
             ['label' => 'New Inward', 'url' => InwardTransactionResource::getUrl('create')],
             ['label' => 'New Outward', 'url' => OutwardVoucherResource::getUrl('create')],
-            ['label' => 'Department Return', 'url' => DepartmentReturnResource::getUrl('create')],
-            ['label' => 'Supplier Return', 'url' => SupplierReturnResource::getUrl('create')],
-            ['label' => 'Stock Verification', 'url' => StockVerificationResource::getUrl('create')],
         ];
     }
 }

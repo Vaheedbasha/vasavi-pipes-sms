@@ -12,10 +12,8 @@ use InvalidArgumentException;
 /**
  * Single source of truth for every consumption chart, KPI and detail table.
  *
- * Net consumption = posted Outward issue value/quantity - posted Department Return ACCEPTED value/quantity
- * (valued at the original Outward cost). Rejected quantities, Supplier Returns, Opening Stock, Inward and
- * stock-verification adjustments are never read. A return is attributed to the period of the RETURN date
- * (the same rule as the Cost Centre screen).
+ * Consumption = posted Outward issue value/quantity. Opening Stock and Inward are never read. The
+ * return_* / net_* keys are kept (return = 0, net = outward) so existing consumers keep their shape.
  *
  * Monetary columns are only selected for Admin; for anyone else they are replaced by a constant 0 in SQL,
  * so cost data never leaves the database.
@@ -47,13 +45,7 @@ class ConsumptionAnalytics
             ->where('v.status', 'posted')
             ->selectRaw('v.transaction_date AS d, v.department_id, l.machine_id, l.item_id, l.quantity AS oq, 0 AS rq, '.($money ? 'l.issue_value' : '0').' AS ov, 0 AS rv');
 
-        $ret = DB::table('department_return_lines as rl')
-            ->join('department_returns as r', 'r.id', '=', 'rl.department_return_id')
-            ->join('outward_lines as l', 'l.id', '=', 'rl.outward_line_id')
-            ->where('r.status', 'posted')
-            ->selectRaw('r.transaction_date AS d, l.department_id, l.machine_id, rl.item_id, 0 AS oq, rl.accepted_quantity AS rq, 0 AS ov, '.($money ? 'rl.return_value' : '0').' AS rv');
-
-        $q = DB::query()->fromSub($out->unionAll($ret), 'x')
+        $q = DB::query()->fromSub($out, 'x')
             ->join('departments as dep', 'dep.id', '=', 'x.department_id')
             ->leftJoin('machines as m', 'm.id', '=', 'x.machine_id')
             ->join('items as i', 'i.id', '=', 'x.item_id')

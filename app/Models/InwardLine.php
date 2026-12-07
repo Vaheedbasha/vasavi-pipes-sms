@@ -2,7 +2,6 @@
 
 namespace App\Models;
 
-use App\Enums\SupplierReturnStatus;
 use App\Enums\VoucherStatus;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
@@ -34,19 +33,6 @@ class InwardLine extends Model
                 }
             });
         }
-    }
-
-    /** Quantity still returnable to the supplier: received minus what pending/approved/posted returns already hold. */
-    public function returnableQuantity(?int $excludeReturnId = null): string
-    {
-        $held = SupplierReturnLine::query()
-            ->where('inward_line_id', $this->getKey())
-            ->whereHas('supplierReturn', fn ($q) => $q
-                ->whereIn('status', SupplierReturnStatus::holdingQuantity())
-                ->when($excludeReturnId, fn ($q) => $q->where('id', '!=', $excludeReturnId)))
-            ->sum('quantity');
-
-        return bcsub((string) $this->quantity, bcadd((string) $held, '0', 2), 2);
     }
 
     public function inwardTransaction(): BelongsTo

@@ -1,5 +1,7 @@
 # 02 — Modules and Workflows
 
+> **Scope change 2026-12-07 (owner decision, see `docs/08` decision log):** Department Returns, Supplier Returns and Stock Verification are **removed from the product** (code, screens and tables deleted). Any section below that describes them, their approvals, stock adjustments from counts, or "net of returns" consumption is **superseded**: consumption is now posted Outward value only, and stock changes only through Opening Stock, Inward and Outward. The Stock Management menu is: Opening Stock, Inward, Outward, Stock Ledger.
+
 This document describes the expected behavior of the application. Critical stock and valuation rules must be enforced on the server and, where suitable, by database constraints—not only by hiding or disabling UI controls.
 
 ## 1. Master Management

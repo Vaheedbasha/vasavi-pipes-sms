@@ -32,16 +32,13 @@ class DemoDataManager
     /** Tables that hold business records (a row in any means the system is not empty / has real data). */
     private const BUSINESS_TABLES = [
         'categories', 'items', 'suppliers', 'departments', 'machines',
-        'opening_stocks', 'inward_transactions', 'outward_vouchers', 'department_returns',
-        'supplier_returns', 'stock_verifications', 'stock_movements',
+        'opening_stocks', 'inward_transactions', 'outward_vouchers', 'stock_movements',
     ];
 
     /** Wiped in this order with FK checks off. Users, UOMs, settings, audit logs and sessions are NOT in this list. */
     private const WIPE_TABLES = [
         'stock_movements', 'item_balances', 'opening_stock_lines', 'opening_stocks',
         'inward_lines', 'inward_transactions', 'outward_attachments', 'outward_lines', 'outward_vouchers',
-        'return_attachments', 'department_return_lines', 'department_returns',
-        'stock_verification_lines', 'stock_verifications', 'supplier_return_lines', 'supplier_returns',
         'recycle_bin_items', 'items', 'suppliers', 'categories', 'department_machine', 'machines', 'departments',
     ];
 
@@ -189,7 +186,7 @@ class DemoDataManager
 
     private static function wipeEverything(): void
     {
-        foreach (['outward_attachments', 'return_attachments'] as $table) {
+        foreach (['outward_attachments'] as $table) {
             foreach (DB::table($table)->pluck('path') as $path) {
                 Storage::disk(OutwardAttachment::DISK)->delete($path);
             }

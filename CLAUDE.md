@@ -53,15 +53,13 @@ Do not introduce Docker, Redis, microservices, a Node.js backend, or other infra
 - Item UOM is selected from the centrally maintained UOM Master; do not allow free-text UOM entry on transactions.
 - An Item has one fixed UOM. Do not implement automatic UOM conversion in V1.
 - Item current stock and WAC are calculated from the ledger; they are not ordinary manually editable item fields.
-- Department returns increase usable stock only for accepted quantities. Rejected quantities do not increase stock.
-- Supplier returns reduce stock only when the return is physically dispatched and the Store Operator posts the approved return.
-- Department consumption value = Outward value minus accepted Department Return value, using the original Outward valuation for returned quantity.
-- Supplier Returns, Opening Stock and stock adjustments are not Department Consumption.
+- **Removed from the product (owner decision 2026-12-07, `docs/08`):** Department Returns, Supplier Returns and Stock Verification. Do not rebuild them. Stock changes only through Opening Stock, Inward and Outward (and Admin reversals of posted vouchers). The ledger keeps legacy rows posted by those modules for history; no screen creates new ones.
+- Wrong posted Inward/Outward entries are corrected by an Admin reversal with a reason, then re-entry. Nothing posted is silently edited or deleted.
+- Department consumption value = posted Outward value (valued at the Outward WAC). Opening Stock and Inward are not consumption.
+- Cost Centre, analytics and the dashboard therefore read Outward only.
 - Admin can view monetary valuation and consumption information. Stores Operator operational screens are quantity-focused and must not expose monetary cost reports or item cost values.
 - Admin approval is required for Store Operator-created Category, Item and Supplier records; any one Admin approval is sufficient.
 - Normal daily Inward and Outward transactions do not require Admin approval.
-- Supplier Return requires Admin approval and a separate posting action after physical dispatch.
-- Stock Verification differences require Admin approval before they affect stock.
 - Do not add invoice image/PDF capture for Supplier Inward. Supplier name/details and invoice number/date are recorded, but invoice document capture is not required.
 - Outward voucher attachment is mandatory.
 

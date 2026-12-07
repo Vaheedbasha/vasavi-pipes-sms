@@ -44,7 +44,7 @@ class DepartmentQuantityChart extends AnalyticsChart
             'datasets' => [[
                 'label' => 'Quantity',
                 'data' => $rows->map(fn ($r) => (float) $r['net_qty'])->all(),
-                'extra' => $rows->map(fn ($r) => 'Issued '.$r['outward_qty'].' · Returned '.$r['return_qty'])->all(),
+                'extra' => $rows->map(fn ($r) => 'Issued '.$r['outward_qty'])->all(),
                 'backgroundColor' => '#2457C5',
                 'borderRadius' => 4,
             ]],

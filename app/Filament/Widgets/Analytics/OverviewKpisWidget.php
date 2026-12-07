@@ -41,8 +41,8 @@ class OverviewKpisWidget extends StatsOverviewWidget
             $pending = array_sum(DashboardData::pendingForAdmin($user));
             $stats[] = Stat::make('Closing stock value', $inr($bridge['closing'] ?? 0))->description('At the end of the selected period')->color('primary')->icon('heroicon-o-banknotes');
             $stats[] = Stat::make('Inward value', $inr($inward['value']))->description($inward['vouchers'].' vouchers')->color('success')->icon('heroicon-o-arrow-down-tray');
-            $stats[] = Stat::make('Net consumption', $inr($out['net_value']))->description('Outward less accepted returns')->icon('heroicon-o-arrow-up-tray');
-            $stats[] = Stat::make('Awaiting your approval', (string) $pending)->description('Masters, supplier returns, stock verifications')->color($pending > 0 ? 'warning' : 'success')->icon('heroicon-o-clipboard-document-check');
+            $stats[] = Stat::make('Net consumption', $inr($out['net_value']))->description('Outward value')->icon('heroicon-o-arrow-up-tray');
+            $stats[] = Stat::make('Awaiting your approval', (string) $pending)->description('Categories, items, suppliers')->color($pending > 0 ? 'warning' : 'success')->icon('heroicon-o-clipboard-document-check');
         } else {
             $stats[] = Stat::make('Active items', (string) $stock['items'])->icon('heroicon-o-cube');
             $stats[] = Stat::make('Inward vouchers', (string) $inward['vouchers'])->color('success')->icon('heroicon-o-arrow-down-tray');

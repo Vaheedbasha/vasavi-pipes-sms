@@ -2,14 +2,11 @@
 
 namespace App\Services;
 
-use App\Models\DepartmentReturn;
 use App\Models\InwardTransaction;
 use App\Models\OpeningStock;
 use App\Models\OutwardVoucher;
 use App\Models\RecycleBinItem;
 use App\Models\Setting;
-use App\Models\StockVerification;
-use App\Models\SupplierReturn;
 use App\Models\User;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\Model;
@@ -28,9 +25,6 @@ class RecycleBin
         OpeningStock::class,
         InwardTransaction::class,
         OutwardVoucher::class,
-        DepartmentReturn::class,
-        StockVerification::class,
-        SupplierReturn::class,
     ];
 
     public static function modelFor(string $entityType): string

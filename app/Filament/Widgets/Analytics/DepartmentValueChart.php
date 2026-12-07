@@ -13,7 +13,7 @@ class DepartmentValueChart extends AnalyticsChart
 {
     protected ?string $heading = 'Department-wise Material Consumption Value Analysis';
 
-    protected ?string $description = 'Net consumption value (Outward less accepted returns) by Department, highest first';
+    protected ?string $description = 'Consumption value (Outward) by Department, highest first';
 
     protected int|string|array $columnSpan = 'full';
 

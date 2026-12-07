@@ -10,8 +10,6 @@ use App\Models\Supplier;
 use App\Reports\Report;
 use App\Reports\ReportRegistry;
 use App\Reports\StockLedgerReport;
-use App\Reports\StockVerificationReport;
-use App\Reports\SupplierReturnsReport;
 use App\Services\ConsumptionReport;
 use App\Services\ReportExporter;
 use Carbon\Carbon;
@@ -206,8 +204,6 @@ class ReportViewer extends Page implements HasTable
     private function statusOptions(Report $report): array
     {
         return match (true) {
-            $report instanceof SupplierReturnsReport => SupplierReturnsReport::statusOptions(),
-            $report instanceof StockVerificationReport => StockVerificationReport::statusOptions(),
             default => [],
         };
     }

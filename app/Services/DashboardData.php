@@ -3,19 +3,14 @@
 namespace App\Services;
 
 use App\Enums\ApprovalStatus;
-use App\Enums\SupplierReturnStatus;
-use App\Enums\VerificationStatus;
 use App\Enums\VoucherStatus;
 use App\Models\Category;
-use App\Models\DepartmentReturn;
 use App\Models\InwardTransaction;
 use App\Models\Item;
 use App\Models\ItemBalance;
 use App\Models\OpeningStock;
 use App\Models\OutwardVoucher;
-use App\Models\StockVerification;
 use App\Models\Supplier;
-use App\Models\SupplierReturn;
 use App\Models\User;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\Builder;
@@ -57,7 +52,7 @@ class DashboardData
     /**
      * Items waiting on the Admin.
      *
-     * @return array{categories: int, items: int, suppliers: int, supplier_returns: int, stock_verifications: int}
+     * @return array{categories: int, items: int, suppliers: int}
      */
     public static function pendingForAdmin(User $actor): array
     {
@@ -71,8 +66,6 @@ class DashboardData
             'categories' => Category::query()->where('status', $pending)->count(),
             'items' => Item::query()->where('status', $pending)->count(),
             'suppliers' => Supplier::query()->where('status', $pending)->count(),
-            'supplier_returns' => SupplierReturn::query()->where('status', SupplierReturnStatus::PendingApproval->value)->count(),
-            'stock_verifications' => StockVerification::query()->where('status', VerificationStatus::PendingApproval->value)->count(),
         ];
     }
 
@@ -97,8 +90,6 @@ class DashboardData
             'categories' => $pick(Category::class, $pending, true),
             'items' => $pick(Item::class, $pending, true),
             'suppliers' => $pick(Supplier::class, $pending, true),
-            'supplier_returns' => $pick(SupplierReturn::class, SupplierReturnStatus::PendingApproval->value, false),
-            'stock_verifications' => $pick(StockVerification::class, VerificationStatus::PendingApproval->value, false),
         ];
     }
 
@@ -132,9 +123,6 @@ class DashboardData
             ['Opening Stock', OpeningStock::class, VoucherStatus::Draft->value, 'transaction_date'],
             ['Inward', InwardTransaction::class, VoucherStatus::Draft->value, 'transaction_date'],
             ['Outward', OutwardVoucher::class, VoucherStatus::Draft->value, 'transaction_date'],
-            ['Department Return', DepartmentReturn::class, VoucherStatus::Draft->value, 'transaction_date'],
-            ['Supplier Return', SupplierReturn::class, SupplierReturnStatus::Draft->value, 'created_at'],
-            ['Stock Verification', StockVerification::class, VerificationStatus::Draft->value, 'count_date'],
         ];
 
         return collect($defs)

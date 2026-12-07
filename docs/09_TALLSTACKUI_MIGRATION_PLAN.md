@@ -117,10 +117,10 @@ Per module: relevant tests green → functional browser pass → visual pass at 
 | 2 | Roles and permissions | Role/policy middleware, nav filtering, Livewire authorisation helpers, tests | Role-matrix tests |
 | 3 | Administration | Users (create/reset/role/disable), Audit Trail, Recycle Bin, Settings (backups, demo data) | Per page |
 | 4 | Master Management | UOM, Categories, Departments, Machines, Suppliers, Items + approvals; establishes `DataTable` pattern | Per page |
-| 5 | Stock Management | Stock Ledger first (read-only table), then Opening Stock (+import), Inward, Outward, Department Returns, Supplier Returns, Stock Verification; establishes `LineItems` pattern | Per document type |
+| 5 | Stock Management | Stock Ledger first (read-only table), then Opening Stock (+import), Inward, Outward; establishes `LineItems` pattern. (Returns and Stock Verification removed 2026-12-07.) | Per document type |
 | 6 | Cost Centre | Consumption screen | — |
-| 7 | Analytical Reports | `<x-sms.chart>` system, 7 analytics pages, Detailed Reports hub/viewer, Excel/PDF exports on `ChartDefinition`s | Per page + export checks |
-| 8 | Dashboard | Operational summary, approval queues with direct links | — |
+| 7 | Analytical Reports | `<x-sms.chart>` system (bar, line, pie), 4 analytics pages: Stock, Inward, Consumption, Financial Year Comparison, Excel/PDF exports on `ChartDefinition`s. (Overview, Returns, Verification and Detailed Reports dropped 2026-12-07.) | Per page + export checks |
+| 8 | Dashboard | Operational summary: stock value, low stock, pending approvals (Items, Categories, Suppliers) with links, month Inward vs Outward, top consumption by Department, recent movements; Operator view has no money | — |
 | 9 | Integration, security, cutover | Full regression, security tests, remove Filament (code, assets, deploy steps), amend CLAUDE.md/docs, deploy | Owner sign-off |
 
 Deployment: new UI is not deployed to the live site until you approve a milestone; the live Filament system keeps working meanwhile.

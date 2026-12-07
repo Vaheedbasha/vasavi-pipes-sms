@@ -49,7 +49,7 @@ class DemoDataManagerTest extends TestCase
 
         DemoDataManager::wipe($admin);
 
-        foreach (['items', 'suppliers', 'categories', 'departments', 'machines', 'stock_movements', 'item_balances', 'outward_vouchers', 'outward_attachments', 'inward_transactions', 'supplier_returns', 'stock_verifications', 'recycle_bin_items'] as $table) {
+        foreach (['items', 'suppliers', 'categories', 'departments', 'machines', 'stock_movements', 'item_balances', 'outward_vouchers', 'outward_attachments', 'inward_transactions', 'recycle_bin_items'] as $table) {
             $this->assertSame(0, DB::table($table)->count(), "$table should be empty");
         }
         foreach ($attachmentPaths as $path) {

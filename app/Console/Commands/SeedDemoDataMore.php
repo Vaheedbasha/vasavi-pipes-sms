@@ -5,25 +5,19 @@ namespace App\Console\Commands;
 use App\Enums\Role;
 use App\Models\Category;
 use App\Models\Department;
-use App\Models\DepartmentReturn;
 use App\Models\InwardTransaction;
 use App\Models\Item;
 use App\Models\ItemBalance;
 use App\Models\Machine;
 use App\Models\OpeningStock;
 use App\Models\OutwardVoucher;
-use App\Models\StockVerification;
 use App\Models\Supplier;
-use App\Models\SupplierReturn;
 use App\Models\Uom;
 use App\Models\User;
 use App\Services\DemoDataManager;
-use App\Services\DepartmentReturnService;
 use App\Services\InwardService;
 use App\Services\OpeningStockService;
 use App\Services\OutwardService;
-use App\Services\StockVerificationService;
-use App\Services\SupplierReturnService;
 use Carbon\Carbon;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Auth;
@@ -165,7 +159,7 @@ class SeedDemoDataMore extends Command
         return (float) (ItemBalance::find($item->id)?->quantity ?? 0);
     }
 
-    /** Month by month, in date order: inwards, outwards, returns, quarterly counts and a few supplier returns. */
+    /** Month by month, in date order: inwards and outwards. */
     private function history(): void
     {
         $suppliers = Supplier::query()->whereIn('name', ['Deccan Industrial Traders', 'Precision Tools & Gauges', 'Annapurna Chemicals', 'Metro Bearings & Tools', 'Sri Hydraulics'])->get()->all();
@@ -197,28 +191,10 @@ class SeedDemoDataMore extends Command
                 }
             }
 
-            // 3) A department return against roughly every fifth voucher.
-            foreach ($vouchers as $k => [$v, $date]) {
-                if ($k % 5 === 2 && $date->copy()->addDays(3)->lte($today)) {
-                    $this->departmentReturn($v, $date->copy()->addDays(mt_rand(1, 3)));
-                }
-            }
-
-            // 4) Quarter-end physical stock verification, approved by Admin.
-            if (in_array($cursor->month, [6, 9, 12, 3], true) && $monthEnd->lte($today)) {
-                $this->verification($monthEnd);
-            }
-
             $cursor->addMonthNoOverflow();
             $month++;
         }
 
-        // 5) A few supplier returns from older inwards (full approval and dispatch workflow).
-        foreach ([2, 9, 17] as $idx) {
-            if (isset($inwards[$idx]) && $inwards[$idx]) {
-                $this->supplierReturn($inwards[$idx]);
-            }
-        }
     }
 
     private function inward(array $itemNames, Supplier $supplier, Carbon $date, int $month): ?InwardTransaction
@@ -273,58 +249,6 @@ class SeedDemoDataMore extends Command
         OutwardService::attachStored($voucher, $path, 'issue-slip.pdf', $by);
 
         return OutwardService::post($voucher, $by);
-    }
-
-    private function departmentReturn(OutwardVoucher $voucher, Carbon $date): void
-    {
-        $line = $voucher->lines()->first();
-        if (! $line) {
-            return;
-        }
-        $received = min((int) $line->quantity, mt_rand(1, 2));
-        $rejected = ($received > 1 && mt_rand(0, 2) === 0) ? 1 : 0;
-
-        $this->as($this->operator);
-        $return = DepartmentReturn::create([
-            'outward_voucher_id' => $voucher->id, 'transaction_date' => $date->toDateString(),
-            'reason' => 'Surplus after job completion', 'inspection_remarks' => $rejected ? 'One piece damaged on inspection' : 'Unused, original condition',
-        ]);
-        $return->lines()->create(['outward_line_id' => $line->id, 'received_quantity' => $received, 'accepted_quantity' => $received - $rejected, 'rejected_quantity' => $rejected]);
-        DepartmentReturnService::post($return, $this->operator);
-    }
-
-    private function verification(Carbon $date): void
-    {
-        $this->as($this->operator);
-        $sv = StockVerification::create(['count_date' => $date->toDateString(), 'notes' => 'Quarter-end physical count (demo)']);
-        $any = false;
-        foreach (array_slice($this->shuffled(array_keys($this->stock)), 0, 5) as $name) {
-            $item = $this->stock[$name]['item'];
-            $delta = $this->pick([-2, -1, 0, 0, 1, 2]);
-            $counted = max(0, $this->balance($item) + $delta);
-            $sv->lines()->create(['item_id' => $item->id, 'counted_quantity' => $counted, 'reason' => $delta === 0 ? 'Count matches' : ($delta < 0 ? 'Loss found during count' : 'Extra found during count')]);
-            $any = true;
-        }
-        if ($any) {
-            StockVerificationService::submit($sv, $this->operator);
-            StockVerificationService::approve($sv->fresh(), $this->admin);
-        }
-        $this->as($this->admin);
-    }
-
-    private function supplierReturn(InwardTransaction $inward): void
-    {
-        $line = $inward->lines()->first();
-        if (! $line || $this->balance($line->item) < 2) {
-            return;
-        }
-        $this->as($this->operator);
-        $return = SupplierReturn::create(['inward_transaction_id' => $inward->id, 'reason' => 'Failed incoming inspection', 'credit_note_reference' => 'CN-'.mt_rand(100, 999)]);
-        $return->lines()->create(['inward_line_id' => $line->id, 'quantity' => 1]);
-        SupplierReturnService::submit($return, $this->operator);
-        SupplierReturnService::approve($return->fresh(), $this->admin);
-        SupplierReturnService::post($return->fresh(), $this->operator);
-        $this->as($this->admin);
     }
 
     /** The original demo items opened 40 days ago, so extra activity on them is limited to the last month. */

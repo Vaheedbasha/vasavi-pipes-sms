@@ -3,12 +3,9 @@
 namespace App\Reports;
 
 use App\Enums\MovementType;
-use App\Models\DepartmentReturn;
 use App\Models\InwardTransaction;
 use App\Models\OpeningStock;
 use App\Models\OutwardVoucher;
-use App\Models\StockVerification;
-use App\Models\SupplierReturn;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 
@@ -51,7 +48,7 @@ class StockLedgerReport extends Report
             'item' => ['label' => 'Item', 'expr' => "CONCAT(i.code, ' – ', i.name)", 'searchable' => true],
             'category' => ['label' => 'Category', 'expr' => 'c.name'],
             'type' => ['label' => 'Type', 'expr' => "CASE sm.movement_type {$type} END"],
-            'reference' => ['label' => 'Reference', 'expr' => 'COALESCE(inw.code, outw.code, os.code, dr.code, sr.code, sv.code)', 'searchable' => true],
+            'reference' => ['label' => 'Reference', 'expr' => 'COALESCE(inw.code, outw.code, os.code)', 'searchable' => true],
             'quantity_in' => ['label' => 'In', 'expr' => 'sm.quantity_in', 'type' => 'qty'],
             'quantity_out' => ['label' => 'Out', 'expr' => 'sm.quantity_out', 'type' => 'qty'],
             'balance_after' => ['label' => 'Balance', 'expr' => 'sm.balance_after', 'type' => 'qty'],
@@ -73,9 +70,6 @@ class StockLedgerReport extends Report
             ['inward_transactions', 'inw', InwardTransaction::class],
             ['outward_vouchers', 'outw', OutwardVoucher::class],
             ['opening_stocks', 'os', OpeningStock::class],
-            ['department_returns', 'dr', DepartmentReturn::class],
-            ['supplier_returns', 'sr', SupplierReturn::class],
-            ['stock_verifications', 'sv', StockVerification::class],
         ] as [$table, $alias, $model]) {
             $query->leftJoin("{$table} as {$alias}", function ($join) use ($alias, $model) {
                 $join->on("{$alias}.id", '=', 'sm.source_id')->where('sm.source_type', '=', $model);

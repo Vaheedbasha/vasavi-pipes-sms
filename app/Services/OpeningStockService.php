@@ -82,7 +82,7 @@ class OpeningStockService
 
     /**
      * Admin-only correction: books opposite ledger rows and keeps the original visible.
-     * Allowed only while no later movement exists for any of the items (otherwise use an adjustment).
+     * Allowed only while no later movement exists for any of the items (otherwise correct it with a new Inward or Outward entry).
      */
     public static function reverse(OpeningStock $voucher, User $actor, string $reason): OpeningStock
     {
@@ -113,7 +113,7 @@ class OpeningStockService
                 $later = StockMovement::query()->where('item_id', $item->getKey())->where('id', '>', $movement->id)->exists();
 
                 if ($later) {
-                    throw new StockException("{$item->code} {$item->name} has later stock movements; correct it with a stock adjustment instead.");
+                    throw new StockException("{$item->code} {$item->name} has later stock movements; correct it with a new Inward or Outward entry instead.");
                 }
 
                 StockLedger::issue(

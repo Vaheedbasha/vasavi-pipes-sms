@@ -51,21 +51,6 @@ class OutwardLine extends Model
         return $this->belongsTo(Uom::class);
     }
 
-    /** Quantity already received back on posted Department Returns (accepted + rejected). */
-    public function returnedQuantity(): string
-    {
-        return bcadd((string) DepartmentReturnLine::query()
-            ->where('outward_line_id', $this->getKey())
-            ->whereHas('departmentReturn', fn ($q) => $q->where('status', VoucherStatus::Posted->value))
-            ->sum('received_quantity'), '0', 2);
-    }
-
-    /** What may still be returned against this issue line. */
-    public function returnableQuantity(): string
-    {
-        return bcsub((string) $this->quantity, $this->returnedQuantity(), 2);
-    }
-
     public function machine(): BelongsTo
     {
         return $this->belongsTo(Machine::class);

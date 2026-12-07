@@ -34,7 +34,6 @@ class ConsumptionKpisWidget extends StatsOverviewWidget
             return [
                 Stat::make('Net consumption', $inr($k['net_value']))->description($f->describe())->color('primary')->icon('heroicon-o-banknotes'),
                 Stat::make('Issued to departments', $inr($k['outward_value']))->description('Outward value')->icon('heroicon-o-arrow-up-tray'),
-                Stat::make('Accepted returns', $inr($k['return_value']))->description('Reduces consumption')->color('success')->icon('heroicon-o-arrow-uturn-left'),
                 Stat::make('Activity', $k['vouchers'].' vouchers')->description($k['departments'].' departments · '.$k['items'].' items')->icon('heroicon-o-clipboard-document-list'),
             ];
         }

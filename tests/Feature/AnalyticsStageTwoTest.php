@@ -2,29 +2,23 @@
 
 namespace Tests\Feature;
 
-use App\Filament\Widgets\Analytics\DepartmentReturnValueChart;
 use App\Filament\Widgets\Analytics\StockValuationTrendChart;
 use App\Models\Category;
 use App\Models\Department;
-use App\Models\DepartmentReturn;
 use App\Models\InwardTransaction;
 use App\Models\Item;
 use App\Models\ItemBalance;
 use App\Models\OpeningStock;
 use App\Models\OutwardVoucher;
 use App\Models\Supplier;
-use App\Models\SupplierReturn;
 use App\Models\Uom;
 use App\Models\User;
 use App\Services\Analytics\AnalyticsFilters;
 use App\Services\Analytics\InwardAnalytics;
-use App\Services\Analytics\ReturnsAnalytics;
 use App\Services\Analytics\StockAnalytics;
-use App\Services\DepartmentReturnService;
 use App\Services\InwardService;
 use App\Services\OpeningStockService;
 use App\Services\OutwardService;
-use App\Services\SupplierReturnService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
@@ -132,30 +126,6 @@ class AnalyticsStageTwoTest extends TestCase
         $this->assertSame('2000.00', $svc->grouped('category', $this->all(), null)->first()['value']);
     }
 
-    public function test_returns_split_accepted_rejected_and_exclude_unposted_supplier_returns(): void
-    {
-        $out = $this->outward($this->bearing, '10'); // issued at 100 each
-        $ret = DepartmentReturn::create(['outward_voucher_id' => $out->id, 'transaction_date' => now()->toDateString(), 'reason' => 'r', 'inspection_remarks' => 'i']);
-        $ret->lines()->create(['outward_line_id' => $out->lines()->first()->id, 'received_quantity' => 4, 'accepted_quantity' => 3, 'rejected_quantity' => 1]);
-        DepartmentReturnService::post($ret, $this->admin);
-
-        $in = $this->inward($this->bearing, '10', '1000');
-        $sr = SupplierReturn::create(['inward_transaction_id' => $in->id, 'reason' => 'damaged']);
-        $sr->lines()->create(['inward_line_id' => $in->lines()->first()->id, 'quantity' => 2]);
-        SupplierReturnService::submit($sr, $this->admin);
-        SupplierReturnService::approve($sr->fresh(), $this->admin);
-
-        $svc = new ReturnsAnalytics($this->admin);
-        $row = $svc->departmentReturns($this->all())->first();
-        $this->assertSame(['4.00', '3.00', '1.00'], [$row['received'], $row['accepted'], $row['rejected']]);
-        $this->assertSame('300.00', $row['value']);               // rejected carries no value
-        $this->assertSame(0, $svc->supplierReturns($this->all())->count()); // approved but not dispatched
-
-        SupplierReturnService::post($sr->fresh(), $this->admin, now()->toDateString());
-        $this->assertSame('2.00', $svc->supplierReturns($this->all())->first()['quantity']);
-        $this->assertSame(1, $svc->kpis($this->all())['supplier_returns']);
-    }
-
     public function test_operator_gets_no_money_from_any_stage_two_service(): void
     {
         $this->inward($this->bearing, '10', '2000');
@@ -179,8 +149,6 @@ class AnalyticsStageTwoTest extends TestCase
             }
         }
 
-        $ret = new ReturnsAnalytics($this->operator);
-        $this->assertArrayNotHasKey('accepted_value', $ret->kpis($f));
         $this->assertFalse(StockValuationTrendChart::canView() && false);
     }
 
@@ -188,15 +156,14 @@ class AnalyticsStageTwoTest extends TestCase
     {
         $this->inward($this->bearing, '10', '2000');
 
-        foreach (['stock', 'inward', 'returns'] as $page) {
+        foreach (['stock', 'inward'] as $page) {
             $this->get("/admin/analytics/{$page}")->assertOk();
         }
         $this->get('/admin/analytics/stock')->assertSee('Stock Valuation Trend');
 
         $this->actingAs($this->operator);
         $this->assertFalse(StockValuationTrendChart::canView());
-        $this->assertFalse(DepartmentReturnValueChart::canView());
-        foreach (['stock', 'inward', 'returns'] as $page) {
+        foreach (['stock', 'inward'] as $page) {
             $this->get("/admin/analytics/{$page}")->assertOk();
         }
         $this->get('/admin/analytics/stock')->assertDontSee('Stock Valuation Trend');
