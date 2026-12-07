@@ -55,14 +55,14 @@ class ActionItemsWidget extends Widget
 
             // Master screens are single-page modal tables: open them filtered to Pending Approval and
             // searched for the record's code, so exactly that row (with its Approve action) is shown.
-            $pendingFilter = ['tableFilters' => ['status' => ['value' => ApprovalStatus::PendingApproval->value]]];
+            $pendingFilter = ['filters' => ['status' => ['value' => ApprovalStatus::PendingApproval->value]]];
             $master = fn (string $resource, Collection $rows) => $rows->map(fn (array $x) => $x + [
-                'url' => $resource::getUrl('index', $pendingFilter + ['tableSearch' => $x['code']]),
+                'url' => $resource::getUrl('index', $pendingFilter + ['search' => $x['code']]),
             ]);
             $detail = fn (string $resource, Collection $rows) => $rows->map(fn (array $x) => $x + [
                 'url' => $resource::getUrl('view', ['record' => $x['id']]),
             ]);
-            $statusFilter = fn (string $value) => ['tableFilters' => ['status' => ['value' => $value]]];
+            $statusFilter = fn (string $value) => ['filters' => ['status' => ['value' => $value]]];
 
             return [
                 'admin' => true,

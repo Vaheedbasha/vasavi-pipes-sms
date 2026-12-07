@@ -141,7 +141,7 @@ class DashboardTest extends TestCase
         $html = Livewire::test(ActionItemsWidget::class)->assertSuccessful()->html();
 
         $this->assertStringContainsString('Fasteners', $html);
-        $this->assertStringContainsString('tableSearch='.urlencode($cat->code), str_replace('&amp;', '&', $html));
+        $this->assertStringContainsString('search='.urlencode($cat->code), str_replace('&amp;', '&', $html));
         $this->assertStringContainsString('pending_approval', $html);
         $this->assertStringContainsString('/supplier-returns/'.$return->id, $html);
 
