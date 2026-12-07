@@ -1,6 +1,10 @@
 <?php
 
 use App\Http\Controllers\Auth\LogoutController;
+use App\Livewire\Admin\AuditTrail;
+use App\Livewire\Admin\RecycleBinPage;
+use App\Livewire\Admin\Settings;
+use App\Livewire\Admin\Users;
 use App\Livewire\Auth\ChangePassword;
 use App\Livewire\Auth\Login;
 use App\Livewire\Home;
@@ -20,6 +24,14 @@ Route::prefix('app')->name('sms.')->group(function () {
         Route::get('/password', ChangePassword::class)->name('password');
 
         Route::get('/', Home::class)->name('home');
+
+        // Administration & Control (Admin only; each screen also authorises through its policy).
+        Route::prefix('admin')->name('admin.')->middleware('can:admin-only')->group(function () {
+            Route::get('/users', Users::class)->name('users');
+            Route::get('/audit-trail', AuditTrail::class)->name('audit');
+            Route::get('/recycle-bin', RecycleBinPage::class)->name('recycle');
+            Route::get('/settings', Settings::class)->name('settings');
+        });
 
         // Admin-only design reference (Milestone 0).
         Route::get('/style-guide', StyleGuide::class)->middleware('can:admin-only')->name('style-guide');

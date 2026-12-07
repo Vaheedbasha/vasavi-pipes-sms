@@ -87,6 +87,25 @@ Branch `feature/tallstackui-ui`. Designs (sign-in card, sign-in error, forced pa
 - Six small touch targets (< 24 px) from M0 are still to review: the top bar controls are 36 px; the remaining ones are inside style-guide samples.
 - Mail is not configured, so there is no emailed password reset; Admin reset remains the process.
 
+## Milestone 3: Administration (2026-12-07)
+
+### What was built
+Users, Audit Trail, Recycle Bin and Settings under `/app/admin/*` (Admin only, `can:admin-only`), on a shared list foundation: the `HasDataTable` trait and `<x-sms.data-table>` (search, sort, pagination, empty state, scroll-edge shadows).
+`User::adminChangeBlockedFor()` stops an Admin changing their own role/status and stops demoting or disabling the last active Admin. Restore from the Recycle Bin has its own policy ability.
+
+### Gate results
+| Check | Result |
+|---|---|
+| Automated tests (UsersPageTest, AdminScreensTest) and full suite 273/273 | Passed |
+| Functional: create/edit user, reset password, enable/disable, last-Admin and self-change guards | Passed (tests + browser) |
+| Functional: audit filters and detail, recycle restore/permanent delete, settings validate/save/audit | Passed (tests) |
+| Visual: 1440x900, 1366x768, 768x1024, 390x844, 360x800 x light and dark, 30 captures | Passed: no overflow, no console or network errors; representative screenshots inspected |
+| Role check: Stores Operator receives 403 on every `/app/admin/*` route | Passed (tests) |
+
+### Defects found and fixed during M3
+1. Restore did nothing: the page asked for the policy's `update` ability, which is deliberately false. Added a `restore` ability.
+2. Role select displayed "Admin" while the model was empty; added an explicit "Choose a role" option.
+
 ## Visual regression harness
 
 Dev-only Playwright (`@playwright/test`, Chromium headless shell downloaded to the user profile, approved by the owner 2026-12-07).

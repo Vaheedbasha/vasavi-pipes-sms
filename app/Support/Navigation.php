@@ -112,10 +112,10 @@ class Navigation
                 ['label' => 'Financial Year Comparison', 'icon' => 'chart-bar', 'path' => '/admin/analytics/financial-year'],
             ]],
             ['label' => 'Administration & Control', 'icon' => 'shield-check', 'items' => [
-                ['label' => 'Users', 'icon' => 'users', 'path' => '/admin/users', 'can' => ['viewAny', User::class]],
-                ['label' => 'Audit Trail', 'icon' => 'clock', 'path' => '/admin/audit-logs', 'can' => ['viewAny', AuditLog::class]],
-                ['label' => 'Recycle Bin', 'icon' => 'trash', 'path' => '/admin/recycle-bin-items', 'can' => ['viewAny', RecycleBinItem::class]],
-                ['label' => 'Settings', 'icon' => 'cog-6-tooth', 'path' => '/admin/settings', 'can' => 'admin'],
+                ['label' => 'Users', 'icon' => 'users', 'route' => 'sms.admin.users', 'can' => ['viewAny', User::class]],
+                ['label' => 'Audit Trail', 'icon' => 'clock', 'route' => 'sms.admin.audit', 'can' => ['viewAny', AuditLog::class]],
+                ['label' => 'Recycle Bin', 'icon' => 'trash', 'route' => 'sms.admin.recycle', 'can' => ['viewAny', RecycleBinItem::class]],
+                ['label' => 'Settings', 'icon' => 'cog-6-tooth', 'route' => 'sms.admin.settings', 'can' => 'admin'],
             ]],
         ];
     }

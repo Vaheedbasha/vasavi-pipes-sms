@@ -28,6 +28,11 @@ class RecycleBinItemPolicy
         return false;
     }
 
+    public function restore(User $user, RecycleBinItem $item): bool
+    {
+        return $user->isAdmin();
+    }
+
     public function delete(User $user, RecycleBinItem $item): bool
     {
         return $user->isAdmin();

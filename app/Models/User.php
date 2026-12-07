@@ -80,6 +80,20 @@ class User extends Authenticatable implements FilamentUser
             && ! static::query()->where('role', Role::Admin->value)->where('is_active', true)->whereKeyNot($this->getKey())->exists();
     }
 
+    /** Server-side guard for role/status changes: nobody locks themselves out or removes the last active Admin. */
+    public function adminChangeBlockedFor(User $actor): ?string
+    {
+        if ($this->is($actor)) {
+            return 'You cannot change your own role or status.';
+        }
+
+        if ($this->isLastActiveAdmin()) {
+            return 'The last active Admin cannot be demoted or disabled.';
+        }
+
+        return null;
+    }
+
     /** Disable the account and revoke every active session immediately. */
     public function disable(): void
     {
