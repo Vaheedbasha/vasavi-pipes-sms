@@ -191,6 +191,21 @@ Each page is defined once in `app/Reports/Analytics/*` (headline figures, charts
 - The old Filament analytics pages and their widgets still exist until Milestone 9; the exporter keeps its old entry point for them until then.
 - The first PDF page holds only the headline figures when the first chart does not fit beneath them (template behaviour carried over from the old export).
 
+## Milestone 8: Dashboard (`/app`)
+
+Only what matters for the day. **Admin:** stock value, items below minimum (links to the filtered list), this month's Inward against Outward (value, by week), pending approvals for Items, Categories and Suppliers (each links to its list filtered to Pending Approval, with the newest names), top consumption by Department (this month or this financial year) and the latest stock movements. **Stores Operator:** the same without any money: voucher counts instead of values, quantity in one UOM for the department chart, a "Running low" list instead of the approval queue, and their own pending submissions. Quick actions: New outward, New inward.
+
+Operator figures are counts or quantities in SQL (no value column is selected for them), and the movements list uses an explicit column list.
+
+### Gate results
+| Check | Result |
+|---|---|
+| Automated tests (DashboardScreenTest 7, RouteAccessMatrixTest 5) | Passed: Admin and Operator content, no money for Operator on screen or in the data, approvals links, period switch, empty system, quick actions; every `/app` screen x both roles (Admin opens all; Operator refused the Admin-only screens; guests never served) |
+| Visual: 5 viewports x light and dark, Admin and Operator (20 captures) | Passed: no overflow or console errors; screenshots inspected (desktop, tablet, phone, both roles, both themes) |
+
+### Defects found and fixed during M8
+1. "1 vouchers" on the Operator tiles now reads "1 voucher".
+
 ## Visual regression harness
 
 Dev-only Playwright (`@playwright/test`, Chromium headless shell downloaded to the user profile, approved by the owner 2026-12-07).

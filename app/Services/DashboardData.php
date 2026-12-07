@@ -12,9 +12,11 @@ use App\Models\OpeningStock;
 use App\Models\OutwardVoucher;
 use App\Models\Supplier;
 use App\Models\User;
+use Carbon\CarbonImmutable;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Operational dashboard figures. Quantity-only for everyone; monetary valuation is Admin-only and
@@ -133,5 +135,50 @@ class DashboardData
                 ->map(fn ($m) => ['type' => $d[0], 'code' => $m->code, 'id' => $m->getKey(), 'model' => $d[1], 'date' => $m->{$d[3]}?->format('d M Y'), 'sort' => $m->created_at]))
             ->sortByDesc('sort')->take($limit)->values()
             ->map(fn (array $r) => array_diff_key($r, ['sort' => 1]));
+    }
+
+    /**
+     * This month, week by week: what came in (posted Inward) against what went out (posted Outward).
+     * Admin gets value; everyone else gets voucher counts (quantities cannot be added across UOMs, and money is Admin-only).
+     * The figure for a non-admin is a COUNT in SQL; no value column is ever selected for them.
+     *
+     * @return array{weeks: list<string>, inward: list<float>, outward: list<float>, inward_total: float, outward_total: float, by: string}
+     */
+    public static function monthFlow(User $user, ?CarbonImmutable $on = null): array
+    {
+        $on ??= CarbonImmutable::today();
+        $from = $on->startOfMonth();
+        $to = $on->endOfMonth();
+        $admin = $user->isAdmin();
+        $weeks = (int) ceil($from->daysInMonth / 7);
+
+        $bucket = fn (string $dateCol) => "FLOOR((DAY({$dateCol}) - 1) / 7)";
+        $series = function (string $lines, string $head, string $fk, string $dateCol, string $valueCol) use ($admin, $from, $to, $bucket, $weeks) {
+            $measure = $admin ? "SUM(l.{$valueCol})" : 'COUNT(DISTINCT h.id)';
+            $rows = DB::table("{$lines} as l")->join("{$head} as h", 'h.id', '=', "l.{$fk}")
+                ->where('h.status', 'posted')->whereBetween("h.{$dateCol}", [$from->toDateString(), $to->toDateString()])
+                ->selectRaw($bucket("h.{$dateCol}").' AS w, '.$measure.' AS v')->groupBy('w')->pluck('v', 'w');
+
+            return array_map(fn ($w) => (float) ($rows[$w] ?? 0), range(0, $weeks - 1));
+        };
+
+        $inward = $series('inward_lines', 'inward_transactions', 'inward_transaction_id', 'transaction_date', 'line_total');
+        $outward = $series('outward_lines', 'outward_vouchers', 'outward_voucher_id', 'transaction_date', 'issue_value');
+
+        $labels = [];
+        for ($w = 0; $w < $weeks; $w++) {
+            $start = $w * 7 + 1;
+            $end = min($start + 6, $from->daysInMonth);
+            $labels[] = $start === $end ? $from->format('j M') : $start.'–'.$end.' '.$from->format('M');
+        }
+
+        return [
+            'weeks' => $labels,
+            'inward' => $inward,
+            'outward' => $outward,
+            'inward_total' => array_sum($inward),
+            'outward_total' => array_sum($outward),
+            'by' => $admin ? 'value' : 'vouchers',
+        ];
     }
 }
