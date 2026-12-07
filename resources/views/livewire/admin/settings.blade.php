@@ -14,11 +14,15 @@
                 <p class="mt-1 text-xs text-muted">Default April (1 April to 31 March).</p>
             </x-sms.panel>
 
-            <x-sms.panel title="Notifications" description="In-app (bell) notifications are always on. Email stays off until a mail provider is configured on the server.">
+            <x-sms.panel title="Notifications" description="In-app (bell) notifications are always on. Email needs a mail provider configured on the server (see Send test email).">
                 <div class="grid gap-4 sm:grid-cols-2">
                     <x-toggle wire:model="notify_low_stock" label="Alert Admins when stock falls to its minimum" class="sm:col-span-2" />
                     <x-input wire:model="notification_email" type="email" label="Notification email address" />
                     <div class="flex items-end"><x-toggle wire:model="email_notifications_enabled" label="Also send notifications by email" /></div>
+                    <div class="sm:col-span-2">
+                        <x-button text="Send test email" icon="envelope" color="secondary" outline wire:click="sendTestEmail" loading="sendTestEmail" />
+                        <p class="mt-1 text-xs text-muted">Sends one message to the saved address, so you can check the server's mail setup.</p>
+                    </div>
                 </div>
             </x-sms.panel>
 

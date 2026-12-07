@@ -134,6 +134,30 @@ class AdminScreensTest extends TestCase
         $this->assertDatabaseHas('audit_logs', ['action' => 'settings.updated']);
     }
 
+    public function test_test_email_needs_an_address_then_reports_what_the_mailer_did(): void
+    {
+        config(['mail.default' => 'array']);
+        $transport = fn () => app('mail.manager')->mailer('array')->getSymfonyTransport();
+
+        Livewire::test(Settings::class)->call('sendTestEmail');
+        $this->assertCount(0, $transport()->messages(), 'no address saved, nothing sent');
+
+        Setting::put('notification_email', 'ops@example.test');
+        Livewire::test(Settings::class)->call('sendTestEmail');
+
+        $this->assertCount(1, $transport()->messages());
+        $this->assertStringContainsString('[Vasavi SMS] Test email', $transport()->messages()[0]->getOriginalMessage()->getSubject());
+        $this->assertDatabaseHas('audit_logs', ['action' => 'settings.test_email_sent']);
+    }
+
+    public function test_test_email_is_admin_only(): void
+    {
+        config(['mail.default' => 'array']);
+
+        Livewire::actingAs(User::factory()->create())->test(Settings::class)->assertForbidden();
+        $this->assertCount(0, app('mail.manager')->mailer('array')->getSymfonyTransport()->messages());
+    }
+
     public function test_demo_data_can_be_loaded_then_deleted_with_the_typed_confirmation(): void
     {
         Storage::fake('local');

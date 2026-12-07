@@ -9,6 +9,7 @@ use App\Services\DemoDataManager;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Mail;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Title;
 use Livewire\Component;
@@ -85,6 +86,35 @@ class Settings extends Component
         AuditLogger::record('settings.updated', null, $before, Setting::query()->pluck('value', 'key')->all());
 
         $this->toast()->success('Settings saved')->send();
+    }
+
+    /** Sends one email to the SAVED notification address so the mail setup on the server can be checked. */
+    public function sendTestEmail(): void
+    {
+        abort_unless(Gate::allows('admin-only'), 403);
+
+        $to = trim((string) Setting::get('notification_email'));
+        if ($to === '') {
+            $this->toast()->warning('Save a notification email address first', 'The test goes to the address saved above.')->send();
+
+            return;
+        }
+
+        try {
+            Mail::raw('This is a test message from Vasavi Pipes SMS. If you can read it, email notifications will reach this address.', fn ($m) => $m->to($to)->subject('[Vasavi SMS] Test email'));
+        } catch (Throwable $e) {
+            AuditLogger::record('settings.test_email_failed', null, after: ['to' => $to]);
+            $this->toast()->error('The test email could not be sent', $e->getMessage())->send();
+
+            return;
+        }
+
+        AuditLogger::record('settings.test_email_sent', null, after: ['to' => $to, 'mailer' => config('mail.default')]);
+
+        $note = config('mail.default') === 'log'
+            ? 'The server mailer is "log", so nothing was delivered. Set MAIL_MAILER=smtp in the server .env.'
+            : "Sent to {$to} using \"".config('mail.default').'". Check the inbox (and spam).';
+        $this->toast()->{config('mail.default') === 'log' ? 'warning' : 'success'}('Test email', $note)->send();
     }
 
     public function askBackup(): void

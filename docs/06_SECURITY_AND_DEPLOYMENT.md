@@ -98,3 +98,7 @@ Owner decision: Settings has **Load demo data** and **Delete demo data** buttons
 - Deleting is allowed only while the data is still the demo set. The moment any business record is created after the demo load finished, deletion is refused permanently, so real posted transactions can never be bulk-deleted.
 - Deleting wipes masters, stock, vouchers and attachments plus the demo operator and the audit/notification rows the load generated. Users, UOMs and settings are kept. A typed confirmation (`DELETE DEMO DATA`) is required, and `demo_data.loaded` / `demo_data.deleted` are audited.
 - Implemented in `App\Services\DemoDataManager`; the `sms:demo-data*` commands remain local-only on the command line.
+
+## Email
+
+Email is optional. In-app (bell) notifications always work. To also send email, set on the server `.env`: `MAIL_MAILER=smtp`, `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM_ADDRESS`, `MAIL_FROM_NAME`. `MAIL_DRIVER` and `MAIL_ENCRYPTION` are ignored by Laravel 13 (port 587 uses STARTTLS automatically; port 465 needs `MAIL_SCHEME=smtps`). Gmail needs an App Password. After editing `.env` run `php artisan config:cache`. Then in Administration > Settings save the notification address, tick "Also send notifications by email" and press **Send test email**; the result is shown and audited.
