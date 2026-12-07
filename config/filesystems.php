@@ -16,6 +16,14 @@ return [
     'default' => env('FILESYSTEM_DISK', 'local'),
 
     /*
+    | Where backups go ('backups' = this server, 'r2' = Cloudflare R2) and an optional pre-created EMPTY scratch database
+    | for restore tests. Read through config() so they still work after `php artisan config:cache`, which stops env()
+    | from reading .env anywhere outside config files.
+    */
+    'backup_disk' => env('BACKUP_DISK', 'backups'),
+    'backup_verify_database' => env('BACKUP_VERIFY_DATABASE'),
+
+    /*
     |--------------------------------------------------------------------------
     | Filesystem Disks
     |--------------------------------------------------------------------------

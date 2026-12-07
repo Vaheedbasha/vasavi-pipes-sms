@@ -19,7 +19,7 @@ class BackupService
 
     public static function disk(): string
     {
-        return (string) env('BACKUP_DISK', 'backups');
+        return (string) config('filesystems.backup_disk', 'backups');
     }
 
     /** @return array{name: string, size: int, tables: int, rows: int} */
@@ -135,7 +135,7 @@ class BackupService
         $work = storage_path('app/backup-tmp/'.uniqid('v', true));
         mkdir($work, 0775, true);
         // Shared hosting users cannot CREATE DATABASE: set BACKUP_VERIFY_DATABASE to a pre-created, EMPTY scratch database.
-        $preset = env('BACKUP_VERIFY_DATABASE');
+        $preset = config('filesystems.backup_verify_database');
         $scratch = $preset ?: DB::getDatabaseName().'_restore_test';
         if ($scratch === DB::getDatabaseName()) {
             throw new RuntimeException('The restore-test database must not be the live database.');

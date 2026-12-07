@@ -102,3 +102,7 @@ Owner decision: Settings has **Load demo data** and **Delete demo data** buttons
 ## Email
 
 Email is optional. In-app (bell) notifications always work. To also send email, set on the server `.env`: `MAIL_MAILER=smtp`, `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM_ADDRESS`, `MAIL_FROM_NAME`. `MAIL_DRIVER` and `MAIL_ENCRYPTION` are ignored by Laravel 13 (port 587 uses STARTTLS automatically; port 465 needs `MAIL_SCHEME=smtps`). Gmail needs an App Password. After editing `.env` run `php artisan config:cache`. Then in Administration > Settings save the notification address, tick "Also send notifications by email" and press **Send test email**; the result is shown and audited.
+
+## Cloudflare R2 backups
+
+In the server `.env`: `BACKUP_DISK=r2`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET`, `R2_ENDPOINT` (`https://<account-id>.r2.cloudflarestorage.com`), then `php artisan config:cache`. Create the bucket private, with an API token limited to Object Read & Write on that bucket. `php artisan sms:backup` prints the disk it wrote to; it must say `r2`. Environment values are read through `config/` only (`env()` outside config files returns nothing once the configuration is cached). On shared hosting set `BACKUP_VERIFY_DATABASE` to a pre-created empty scratch database for `sms:backup-verify`.

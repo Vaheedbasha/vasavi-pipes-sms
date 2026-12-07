@@ -142,4 +142,13 @@ class AdministrationTest extends TestCase
 
         File::deleteDirectory(storage_path('framework/testing/backups'));
     }
+
+    public function test_the_backup_disk_comes_from_config_so_it_survives_config_cache(): void
+    {
+        $this->assertSame('backups', BackupService::disk());
+
+        config(['filesystems.backup_disk' => 'r2']);
+
+        $this->assertSame('r2', BackupService::disk());
+    }
 }
