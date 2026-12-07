@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Filament\Resources\Categories\Pages\ManageCategories;
 use App\Filament\Widgets\ActionItemsWidget;
 use App\Filament\Widgets\AdminStatsWidget;
 use App\Filament\Widgets\LowStockWidget;
@@ -119,6 +120,53 @@ class DashboardTest extends TestCase
         $this->assertSame(0, $p['suppliers']);
         $this->assertSame(1, $p['supplier_returns']);
         $this->assertSame(1, $p['stock_verifications']);
+    }
+
+    public function test_approval_queue_links_open_the_specific_pending_record(): void
+    {
+        $this->actingAs($this->operator);
+        $cat = Category::create(['name' => 'Fasteners']);
+        $cat->submit($this->operator);
+        $other = Category::create(['name' => 'Valves']);
+        $other->submit($this->operator);
+
+        $this->actingAs($this->admin);
+        $stocked = $this->item('Stocked');
+        $this->receive($stocked, '10', '100');
+        $inward = InwardTransaction::firstOrFail();
+        $return = SupplierReturn::create(['inward_transaction_id' => $inward->id, 'reason' => 'x']);
+        $return->lines()->create(['inward_line_id' => $inward->lines()->first()->id, 'quantity' => 1]);
+        SupplierReturnService::submit($return, $this->admin);
+
+        $html = Livewire::test(ActionItemsWidget::class)->assertSuccessful()->html();
+
+        $this->assertStringContainsString('Fasteners', $html);
+        $this->assertStringContainsString('tableSearch='.urlencode($cat->code), str_replace('&amp;', '&', $html));
+        $this->assertStringContainsString('pending_approval', $html);
+        $this->assertStringContainsString('/supplier-returns/'.$return->id, $html);
+
+        $records = DashboardData::pendingRecordsForAdmin($this->admin);
+        $this->assertEqualsCanonicalizing([$cat->code, $other->code], $records['categories']->pluck('code')->all());
+        $this->assertSame($this->operator->name, $records['categories']->first()['by']);
+
+        $this->expectException(AuthorizationException::class);
+        DashboardData::pendingRecordsForAdmin($this->operator);
+    }
+
+    public function test_category_list_opens_filtered_to_the_one_pending_record(): void
+    {
+        $this->actingAs($this->operator);
+        $cat = Category::create(['name' => 'Fasteners']);
+        $cat->submit($this->operator);
+        $other = Category::create(['name' => 'Valves']);
+        $other->submit($this->operator);
+
+        $this->actingAs($this->admin);
+        Livewire::test(ManageCategories::class)
+            ->filterTable('status', 'pending_approval')
+            ->searchTable($cat->code)
+            ->assertCanSeeTableRecords([$cat])
+            ->assertCanNotSeeTableRecords([$other]);
     }
 
     public function test_drafts_are_scoped_to_the_operator_but_admin_sees_all(): void

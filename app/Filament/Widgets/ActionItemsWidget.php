@@ -2,6 +2,9 @@
 
 namespace App\Filament\Widgets;
 
+use App\Enums\ApprovalStatus;
+use App\Enums\SupplierReturnStatus;
+use App\Enums\VerificationStatus;
 use App\Filament\Resources\Categories\CategoryResource;
 use App\Filament\Resources\DepartmentReturns\DepartmentReturnResource;
 use App\Filament\Resources\InwardTransactions\InwardTransactionResource;
@@ -20,6 +23,7 @@ use App\Models\SupplierReturn;
 use App\Services\DashboardData;
 use Filament\Resources\Resource;
 use Filament\Widgets\Widget;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 
 /** Admin: approval queues. Operator: own drafts and pending/rejected submissions. */
@@ -47,16 +51,28 @@ class ActionItemsWidget extends Widget
 
         if ($user->isAdmin()) {
             $p = DashboardData::pendingForAdmin($user);
+            $r = DashboardData::pendingRecordsForAdmin($user);
+
+            // Master screens are single-page modal tables: open them filtered to Pending Approval and
+            // searched for the record's code, so exactly that row (with its Approve action) is shown.
+            $pendingFilter = ['tableFilters' => ['status' => ['value' => ApprovalStatus::PendingApproval->value]]];
+            $master = fn (string $resource, Collection $rows) => $rows->map(fn (array $x) => $x + [
+                'url' => $resource::getUrl('index', $pendingFilter + ['tableSearch' => $x['code']]),
+            ]);
+            $detail = fn (string $resource, Collection $rows) => $rows->map(fn (array $x) => $x + [
+                'url' => $resource::getUrl('view', ['record' => $x['id']]),
+            ]);
+            $statusFilter = fn (string $value) => ['tableFilters' => ['status' => ['value' => $value]]];
 
             return [
                 'admin' => true,
                 'drafts' => $drafts,
                 'queues' => [
-                    ['label' => 'Categories awaiting approval', 'count' => $p['categories'], 'url' => CategoryResource::getUrl('index')],
-                    ['label' => 'Items awaiting approval', 'count' => $p['items'], 'url' => ItemResource::getUrl('index')],
-                    ['label' => 'Suppliers awaiting approval', 'count' => $p['suppliers'], 'url' => SupplierResource::getUrl('index')],
-                    ['label' => 'Supplier Returns awaiting approval', 'count' => $p['supplier_returns'], 'url' => SupplierReturnResource::getUrl('index')],
-                    ['label' => 'Stock Verifications awaiting approval', 'count' => $p['stock_verifications'], 'url' => StockVerificationResource::getUrl('index')],
+                    ['label' => 'Categories awaiting approval', 'count' => $p['categories'], 'url' => CategoryResource::getUrl('index', $pendingFilter), 'records' => $master(CategoryResource::class, $r['categories'])],
+                    ['label' => 'Items awaiting approval', 'count' => $p['items'], 'url' => ItemResource::getUrl('index', $pendingFilter), 'records' => $master(ItemResource::class, $r['items'])],
+                    ['label' => 'Suppliers awaiting approval', 'count' => $p['suppliers'], 'url' => SupplierResource::getUrl('index', $pendingFilter), 'records' => $master(SupplierResource::class, $r['suppliers'])],
+                    ['label' => 'Supplier Returns awaiting approval', 'count' => $p['supplier_returns'], 'url' => SupplierReturnResource::getUrl('index', $statusFilter(SupplierReturnStatus::PendingApproval->value)), 'records' => $detail(SupplierReturnResource::class, $r['supplier_returns'])],
+                    ['label' => 'Stock Verifications awaiting approval', 'count' => $p['stock_verifications'], 'url' => StockVerificationResource::getUrl('index', $statusFilter(VerificationStatus::PendingApproval->value)), 'records' => $detail(StockVerificationResource::class, $r['stock_verifications'])],
                 ],
                 'submissions' => collect(),
             ];

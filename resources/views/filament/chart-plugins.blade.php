@@ -5,7 +5,8 @@
         beforeInit(chart) {
             const h = chart.options.plugins && chart.options.plugins.fixedHeight;
             const box = chart.canvas && chart.canvas.parentNode;
-            if (h && box) { box.style.height = h; box.style.position = 'relative'; }
+            // Chart.js resolves unset plugin options to an empty object, so only accept a real string.
+            if (typeof h === 'string' && box) { box.style.height = h; box.style.position = 'relative'; }
         },
     }, {
         id: 'valueLabels',

@@ -77,6 +77,32 @@ class DashboardData
     }
 
     /**
+     * The newest records waiting on the Admin, per queue, so the dashboard can link to each one.
+     *
+     * @return array<string, Collection<int, array{id: int, code: string, name: ?string, by: ?string}>>
+     */
+    public static function pendingRecordsForAdmin(User $actor, int $limit = 5): array
+    {
+        if (! $actor->isAdmin()) {
+            throw new AuthorizationException('Approval queues are Admin-only.');
+        }
+
+        $pick = fn (string $model, string $status, bool $named) => $model::query()
+            ->where('status', $status)->with('creator:id,name')->latest('id')->limit($limit)->get()
+            ->map(fn ($m) => ['id' => $m->getKey(), 'code' => (string) $m->code, 'name' => $named ? $m->name : null, 'by' => $m->creator?->name]);
+
+        $pending = ApprovalStatus::PendingApproval->value;
+
+        return [
+            'categories' => $pick(Category::class, $pending, true),
+            'items' => $pick(Item::class, $pending, true),
+            'suppliers' => $pick(Supplier::class, $pending, true),
+            'supplier_returns' => $pick(SupplierReturn::class, SupplierReturnStatus::PendingApproval->value, false),
+            'stock_verifications' => $pick(StockVerification::class, VerificationStatus::PendingApproval->value, false),
+        ];
+    }
+
+    /**
      * Master records the user submitted that are still pending or were rejected.
      *
      * @return Collection<int, array{type: string, name: string, status: string, reason: ?string}>

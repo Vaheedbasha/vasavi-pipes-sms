@@ -4,9 +4,26 @@
             <x-filament::section heading="Waiting for your approval" compact>
                 <ul class="divide-y divide-gray-100 text-sm dark:divide-white/5">
                     @foreach ($queues as $queue)
-                        <li class="flex items-center justify-between py-2">
-                            <a href="{{ $queue['url'] }}" class="hover:underline">{{ $queue['label'] }}</a>
-                            <x-filament::badge :color="$queue['count'] ? 'warning' : 'gray'">{{ $queue['count'] }}</x-filament::badge>
+                        <li class="py-2">
+                            <div class="flex items-center justify-between">
+                                <a href="{{ $queue['url'] }}" class="font-medium hover:underline">{{ $queue['label'] }}</a>
+                                <x-filament::badge :color="$queue['count'] ? 'warning' : 'gray'">{{ $queue['count'] }}</x-filament::badge>
+                            </div>
+                            @if ($queue['records']->isNotEmpty())
+                                <ul class="mt-1 space-y-0.5 pl-3">
+                                    @foreach ($queue['records'] as $rec)
+                                        <li>
+                                            <a href="{{ $rec['url'] }}" class="text-primary-600 hover:underline dark:text-primary-400">
+                                                {{ $rec['code'] }}@if ($rec['name']) – {{ $rec['name'] }}@endif
+                                            </a>
+                                            @if ($rec['by'])<span class="text-xs text-gray-500 dark:text-gray-400">· by {{ $rec['by'] }}</span>@endif
+                                        </li>
+                                    @endforeach
+                                    @if ($queue['count'] > $queue['records']->count())
+                                        <li><a href="{{ $queue['url'] }}" class="text-xs text-gray-500 hover:underline dark:text-gray-400">View all {{ $queue['count'] }}</a></li>
+                                    @endif
+                                </ul>
+                            @endif
                         </li>
                     @endforeach
                 </ul>
