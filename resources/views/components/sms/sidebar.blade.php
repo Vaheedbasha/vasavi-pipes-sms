@@ -19,7 +19,7 @@
         @foreach ($groups as $group)
             @if (count($group['items']) === 1)
                 @php $item = $group['items'][0]; @endphp
-                <a href="{{ $item['url'] }}" @unless ($item['legacy']) wire:navigate @endunless
+                <a href="{{ $item['url'] }}" wire:navigate
                    x-on:click="drawer = false"
                    @if ($item['active']) aria-current="page" @endif
                    title="{{ $group['label'] === $item['label'] ? $item['label'] : $group['label'] }}"
@@ -41,7 +41,7 @@
                     <ul class="sb-items mt-0.5 space-y-0.5" x-show="isOpen(@js($group['label']))" x-cloak>
                         @foreach ($group['items'] as $item)
                             <li>
-                                <a href="{{ $item['url'] }}" @unless ($item['legacy']) wire:navigate @endunless
+                                <a href="{{ $item['url'] }}" wire:navigate
                                    x-on:click="drawer = false"
                                    @if ($item['active']) aria-current="page" @endif
                                    @class(['flex h-8 items-center gap-3 rounded-md border-l-2 pl-9 pr-2.5 text-[13px]', 'border-accent bg-white/10 font-medium text-white' => $item['active'], 'border-transparent hover:bg-white/5 hover:text-white' => ! $item['active']])>

@@ -2,12 +2,6 @@
 
 namespace Tests\Feature;
 
-use App\Filament\Resources\Categories\Pages\ManageCategories;
-use App\Filament\Widgets\ActionItemsWidget;
-use App\Filament\Widgets\AdminStatsWidget;
-use App\Filament\Widgets\LowStockWidget;
-use App\Filament\Widgets\OperatorStatsWidget;
-use App\Filament\Widgets\RecentMovementsWidget;
 use App\Models\Category;
 use App\Models\InwardTransaction;
 use App\Models\Item;
@@ -18,7 +12,6 @@ use App\Services\DashboardData;
 use App\Services\InwardService;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Livewire\Livewire;
 use Tests\TestCase;
 
 class DashboardTest extends TestCase
@@ -114,45 +107,6 @@ class DashboardTest extends TestCase
         $this->assertArrayNotHasKey('stock_verifications', $p);
     }
 
-    public function test_approval_queue_links_open_the_specific_pending_record(): void
-    {
-        $this->actingAs($this->operator);
-        $cat = Category::create(['name' => 'Fasteners']);
-        $cat->submit($this->operator);
-        $other = Category::create(['name' => 'Valves']);
-        $other->submit($this->operator);
-
-        $this->actingAs($this->admin);
-        $html = Livewire::test(ActionItemsWidget::class)->assertSuccessful()->html();
-
-        $this->assertStringContainsString('Fasteners', $html);
-        $this->assertStringContainsString('search='.urlencode($cat->code), str_replace('&amp;', '&', $html));
-        $this->assertStringContainsString('pending_approval', $html);
-
-        $records = DashboardData::pendingRecordsForAdmin($this->admin);
-        $this->assertEqualsCanonicalizing([$cat->code, $other->code], $records['categories']->pluck('code')->all());
-        $this->assertSame($this->operator->name, $records['categories']->first()['by']);
-
-        $this->expectException(AuthorizationException::class);
-        DashboardData::pendingRecordsForAdmin($this->operator);
-    }
-
-    public function test_category_list_opens_filtered_to_the_one_pending_record(): void
-    {
-        $this->actingAs($this->operator);
-        $cat = Category::create(['name' => 'Fasteners']);
-        $cat->submit($this->operator);
-        $other = Category::create(['name' => 'Valves']);
-        $other->submit($this->operator);
-
-        $this->actingAs($this->admin);
-        Livewire::test(ManageCategories::class)
-            ->filterTable('status', 'pending_approval')
-            ->searchTable($cat->code)
-            ->assertCanSeeTableRecords([$cat])
-            ->assertCanNotSeeTableRecords([$other]);
-    }
-
     public function test_drafts_are_scoped_to_the_operator_but_admin_sees_all(): void
     {
         $item = $this->item('A');
@@ -184,44 +138,5 @@ class DashboardTest extends TestCase
         $this->assertCount(2, $rows);
         $this->assertSame('Duplicate of an existing item', $rows->firstWhere('name', 'Rejected one')['reason']);
         $this->assertCount(0, DashboardData::mySubmissions($this->admin));
-    }
-
-    public function test_widgets_are_shown_to_the_right_role(): void
-    {
-        $this->actingAs($this->admin);
-        $this->assertTrue(AdminStatsWidget::canView());
-        $this->assertFalse(OperatorStatsWidget::canView());
-
-        $this->actingAs($this->operator);
-        $this->assertFalse(AdminStatsWidget::canView());
-        $this->assertTrue(OperatorStatsWidget::canView());
-    }
-
-    public function test_dashboard_renders_for_both_roles_and_operator_never_sees_valuation(): void
-    {
-        $item = $this->item('Valuable', 3);
-        $this->receive($item, '2', '987654.32');
-
-        $this->actingAs($this->admin)->get('/admin')->assertOk()->assertSee('Stock valuation')->assertSee('987,654.32');
-
-        $this->actingAs($this->operator)->get('/admin')
-            ->assertOk()
-            ->assertDontSee('Stock valuation')
-            ->assertDontSee('987,654')
-            ->assertSee('Low stock items')
-            ->assertSee('Quick actions');
-    }
-
-    public function test_widget_components_render(): void
-    {
-        $item = $this->item('Low one', 5);
-        $this->receive($item, '1', '10');
-
-        foreach ([$this->admin, $this->operator] as $user) {
-            $this->actingAs($user);
-            Livewire::test(LowStockWidget::class)->assertSuccessful()->assertSee('Low one');
-            Livewire::test(RecentMovementsWidget::class)->assertSuccessful()->assertSee('Low one');
-            Livewire::test(ActionItemsWidget::class)->assertSuccessful();
-        }
     }
 }

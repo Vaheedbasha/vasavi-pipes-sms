@@ -2,7 +2,6 @@
 
 namespace Tests\Feature;
 
-use App\Filament\Pages\ReportViewer;
 use App\Models\Category;
 use App\Models\Department;
 use App\Models\Item;
@@ -17,7 +16,6 @@ use App\Services\ReportExporter;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Storage;
-use Livewire\Livewire;
 use PhpOffice\PhpSpreadsheet\IOFactory;
 use Tests\TestCase;
 
@@ -144,20 +142,6 @@ class ReportsTest extends TestCase
         }
     }
 
-    public function test_pages_render_and_respect_roles(): void
-    {
-        $this->get('/admin/reports')->assertOk()->assertSee('Current Stock')->assertSee('Department Consumption');
-        $this->get('/admin/reports/current-stock')->assertOk();
-        $this->get('/admin/reports/nope')->assertNotFound();
-
-        Livewire::test(ReportViewer::class, ['report' => 'outward'])->assertSuccessful();
-
-        $this->actingAs($this->operator);
-        $this->get('/admin/reports')->assertOk()->assertDontSee('Department Consumption');
-        $this->get('/admin/reports/current-stock')->assertOk();
-        $this->get('/admin/reports/department-consumption')->assertForbidden();
-    }
-
     public function test_xlsx_export_for_admin_has_money_and_is_audited(): void
     {
         $file = ReportExporter::export(ReportRegistry::find('current-stock'), $this->admin, 'xlsx');
@@ -193,12 +177,5 @@ class ReportsTest extends TestCase
 
         $this->expectException(AuthorizationException::class);
         ReportExporter::export(ReportRegistry::find('item-consumption'), $this->operator, 'pdf');
-    }
-
-    public function test_viewer_export_action_downloads(): void
-    {
-        Livewire::test(ReportViewer::class, ['report' => 'outward'])
-            ->callAction('xlsxAll')
-            ->assertFileDownloaded();
     }
 }

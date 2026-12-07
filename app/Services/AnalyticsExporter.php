@@ -2,15 +2,11 @@
 
 namespace App\Services;
 
-use App\Models\Uom;
 use App\Models\User;
 use App\Reports\Analytics\AnalyticsReport;
 use App\Services\Analytics\AnalyticsContext;
-use App\Services\Analytics\AnalyticsFilters;
 use Dompdf\Dompdf;
 use Dompdf\Options;
-use Filament\Widgets\ChartWidget;
-use Filament\Widgets\StatsOverviewWidget;
 use PhpOffice\PhpSpreadsheet\Cell\Coordinate;
 use PhpOffice\PhpSpreadsheet\Cell\DataType;
 use PhpOffice\PhpSpreadsheet\Chart\Chart;
@@ -22,30 +18,17 @@ use PhpOffice\PhpSpreadsheet\Chart\Title;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Style\Fill;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
-use ReflectionMethod;
 
 /**
  * Exports an analytics page (KPI cards + charts) as PDF or Excel.
  *
- * The data comes from the SAME chart/stat widget classes the page renders, driven by the same filters and the
- * signed-in user, so an export always agrees with the screen and an Operator export never contains money
- * (value-only widgets refuse to show for them, and quantity widgets are single-UOM).
+ * The data comes from the SAME report definition (App\Reports\Analytics) the page renders, driven by the same filters
+ * and the signed-in user, so an export always agrees with the screen and an Operator export never contains money.
  */
 class AnalyticsExporter
 {
     /**
-     * @param  class-string  $pageClass
-     * @param  array<string, mixed>  $filters  the page filter state
-     * @param  array<string, string>  $images  chart heading => PNG data URL captured from the live charts (PDF only)
-     * @return array{filename: string, content: string, mime: string}
-     */
-    public static function export(string $pageClass, User $user, string $format, array $filters, string $scope = 'filtered', array $images = []): array
-    {
-        return self::render(self::collect($pageClass, $filters), $user, $format, $filters, $scope, $images);
-    }
-
-    /**
-     * Exports one of the new analytics pages (App\Reports\Analytics). Same files as {@see export()}, built from the report
+     * Exports one of the new analytics pages (App\Reports\Analytics). Built from the report
      * definition the screen itself uses, so the file always matches what the user sees.
      *
      * @param  array<string, mixed>  $filters
@@ -84,80 +67,6 @@ class AnalyticsExporter
         ], actor: $user);
 
         return ['filename' => $filename, 'content' => $content, 'mime' => $format === 'xlsx' ? 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' : 'application/pdf'];
-    }
-
-    /**
-     * @param  class-string  $pageClass
-     * @return array{title: string, filters: string, kpis: array<int, array{label: string, value: string, note: string}>, charts: array<int, array{title: string, description: string, type: string, labels: array<int, string>, datasets: array<int, array{label: string, data: array<int, float|int|null>}>}>}
-     */
-    public static function collect(string $pageClass, array $filters): array
-    {
-        $page = app($pageClass);
-        $kpis = [];
-        $charts = [];
-
-        $parsed = AnalyticsFilters::fromArray($filters);
-        foreach ($page->getWidgets() as $class) {
-            if (! is_string($class) || ! $class::canView()) {
-                continue;
-            }
-            if (method_exists($class, 'relevantFor') && ! $class::relevantFor($parsed)) {
-                continue;
-            }
-            $widget = app($class);
-            $widget->pageFilters = $filters;
-
-            if ($widget instanceof StatsOverviewWidget) {
-                foreach (self::call($widget, 'getStats') as $stat) {
-                    $kpis[] = [
-                        'label' => (string) $stat->getLabel(),
-                        'value' => strip_tags((string) $stat->getValue()),
-                        'note' => strip_tags((string) $stat->getDescription()),
-                    ];
-                }
-            } elseif ($widget instanceof ChartWidget) {
-                $data = self::call($widget, 'getData');
-                $labels = array_map('strval', $data['labels'] ?? []);
-                $datasets = [];
-                foreach ($data['datasets'] ?? [] as $ds) {
-                    if (($ds['data'] ?? []) !== []) {
-                        $datasets[] = ['label' => (string) ($ds['label'] ?? 'Value'), 'data' => array_values($ds['data'])];
-                    }
-                }
-                if ($labels === [] || $datasets === []) {
-                    continue; // empty chart: nothing honest to export
-                }
-                $desc = $widget->getDescription();
-                $charts[] = [
-                    'title' => (string) $widget->getHeading(),
-                    'description' => $desc ? strip_tags(str_replace('<br>', ' — ', (string) $desc)) : '',
-                    'type' => (string) self::call($widget, 'getType'),
-                    'labels' => $labels,
-                    'datasets' => $datasets,
-                ];
-            }
-        }
-
-        return [
-            'title' => (string) $page->getTitle(),
-            'filters' => self::describe($filters),
-            'kpis' => $kpis,
-            'charts' => $charts,
-        ];
-    }
-
-    private static function call(object $widget, string $method): mixed
-    {
-        $m = new ReflectionMethod($widget, $method);
-        $m->setAccessible(true);
-
-        return $m->invoke($widget);
-    }
-
-    /** Human-readable filter line shown on both exports. */
-    public static function describe(array $filters): string
-    {
-        return AnalyticsContext::line($filters);
     }
 
     /** @return array<string, string> only well-formed PNG data URLs of a sane size */

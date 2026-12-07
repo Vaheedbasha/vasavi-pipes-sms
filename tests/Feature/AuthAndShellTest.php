@@ -103,12 +103,6 @@ class AuthAndShellTest extends TestCase
         $this->assertTrue(AuditLog::where('action', 'auth.logout')->where('actor_id', $user->id)->exists());
     }
 
-    public function test_guests_are_sent_to_the_right_sign_in_page_for_each_ui(): void
-    {
-        $this->get('/app')->assertRedirect(route('sms.login'));
-        $this->get('/admin')->assertRedirect('/admin/login');
-    }
-
     // ---------- Forced password change ----------
 
     private function withTemporaryPassword(): User
@@ -236,21 +230,15 @@ class AuthAndShellTest extends TestCase
         $this->assertTrue($operatorLabels->contains('Outward'));
     }
 
-    public function test_unmigrated_screens_link_to_their_current_pages_and_dashboard_to_the_new_one(): void
+    public function test_sidebar_entries_point_into_the_application(): void
     {
         $items = collect(Navigation::flat(User::factory()->admin()->create()))->keyBy('label');
 
         $this->assertStringEndsWith('/app', $items['Dashboard']['url']);
-        $this->assertFalse($items['Dashboard']['legacy']);
-        // Migrated screens point at the new application; migrated screens never link to Filament.
+        // Every sidebar entry points into the application.
         $this->assertStringEndsWith('/app/stock/inward', $items['Inward']['url']);
-        $this->assertFalse($items['Inward']['legacy']);
         $this->assertStringEndsWith('/app/cost-centre/consumption', $items['Cost Centre Consumption']['url']);
-        $this->assertFalse($items['Cost Centre Consumption']['legacy']);
         $this->assertStringEndsWith('/app/reports/stock', $items['Stock Analysis']['url']);
-        $this->assertFalse($items['Stock Analysis']['legacy']);
-        // Every sidebar entry now points at the new application.
-        $this->assertSame([], collect($items)->filter(fn ($i) => $i['legacy'])->keys()->all());
     }
 
     public function test_the_current_page_is_marked_in_the_sidebar(): void
@@ -271,7 +259,7 @@ class AuthAndShellTest extends TestCase
     {
         return $user->notifications()->create([
             'id' => (string) Str::uuid(),
-            'type' => 'Filament\Notifications\DatabaseNotification',
+            'type' => 'App\Notifications\InAppNotification',
             'data' => $data,
         ]);
     }
@@ -292,9 +280,17 @@ class AuthAndShellTest extends TestCase
         $me = User::factory()->create();
         $n = $this->notify($me, ['title' => 'Approve item', 'actions' => [['url' => '/admin/items']]]);
 
-        Livewire::actingAs($me)->test(NotificationBell::class)->call('open', $n->id)->assertRedirect('/admin/items');
+        Livewire::actingAs($me)->test(NotificationBell::class)->call('open', $n->id)->assertRedirect('/app/masters/items');
 
         $this->assertNotNull($n->fresh()->read_at);
+    }
+
+    public function test_notifications_stored_for_the_application_link_straight_to_it(): void
+    {
+        $me = User::factory()->create();
+        $n = $this->notify($me, ['title' => 'Low stock', 'actions' => [['url' => '/app/masters/items?filters[stock]=low']]]);
+
+        Livewire::actingAs($me)->test(NotificationBell::class)->call('open', $n->id)->assertRedirect('/app/masters/items?filters[stock]=low');
     }
 
     public function test_bell_never_follows_an_off_site_link_and_cannot_open_someone_elses_notification(): void

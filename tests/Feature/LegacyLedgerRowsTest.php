@@ -39,6 +39,6 @@ class LegacyLedgerRowsTest extends TestCase
         $this->assertCount(3, $movements);
         $movements->each(fn (StockMovement $m) => $this->assertNull($m->source));
 
-        $this->actingAs($admin)->get('/admin/stock-movements')->assertOk()->assertSee('Department Return');
+        $this->actingAs($admin)->get(route('sms.stock.ledger'))->assertOk()->assertSee('Department Return');
     }
 }

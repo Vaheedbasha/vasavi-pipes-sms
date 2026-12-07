@@ -79,7 +79,10 @@ abstract class AnalyticsReport
     /** One chart, or null when there is nothing honest to draw. @param list<string|int> $labels @param list<array<string, mixed>> $datasets @param array<string, mixed> $options */
     protected function chart(string $key, string $title, string $description, string $type, array $labels, array $datasets, array $options = []): ?array
     {
-        $datasets = array_values(array_filter($datasets, fn ($d) => collect($d['data'] ?? [])->contains(fn ($v) => $v !== null && (float) $v != 0.0)));
+        // A chart of nothing but zeros is dropped, unless the zeros are the message (e.g. items that are all out of stock).
+        if (! ($options['keepZero'] ?? false)) {
+            $datasets = array_values(array_filter($datasets, fn ($d) => collect($d['data'] ?? [])->contains(fn ($v) => $v !== null && (float) $v != 0.0)));
+        }
         if ($labels === [] || $datasets === []) {
             return null;
         }

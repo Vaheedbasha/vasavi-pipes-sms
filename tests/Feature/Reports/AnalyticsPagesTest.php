@@ -212,6 +212,30 @@ class AnalyticsPagesTest extends TestCase
         $this->assertStringContainsString('Consumption Analysis', $text);
     }
 
+    public function test_item_trend_charts_appear_only_with_an_item_filter(): void
+    {
+        $titles = fn (string $key, array $filters) => array_column(AnalyticsReport::find($key)->build($this->admin, $filters)['charts'], 'title');
+
+        $without = array_merge($titles('stock', []), $titles('inward', []));
+        foreach (['Stock Level Over Time', 'Average Cost per Unit Over Time', 'Purchase Rate Over Time'] as $t) {
+            $this->assertNotContains($t, $without);
+        }
+
+        $filters = ['fy' => 'all', 'item' => $this->bearing->id];
+        $this->assertContains('Stock Level Over Time', $titles('stock', $filters));
+        $this->assertContains('Purchase Rate Over Time', $titles('inward', $filters));
+    }
+
+    public function test_the_reorder_chart_labels_out_of_stock_items_instead_of_a_blank_bar(): void
+    {
+        // Bearing has a minimum of 500 and holds 110; issue the rest so it is at zero.
+        $this->outward($this->extrusion, $this->bearing, 110, null, 2);
+
+        $charts = AnalyticsReport::find('stock')->build($this->admin, ['fy' => 'all'])['charts'];
+        $labels = collect($charts)->flatMap(fn ($c) => $c['labels'])->implode('|');
+        $this->assertStringContainsString('(out of stock)', $labels);
+    }
+
     public function test_navigation_links_to_the_new_report_pages(): void
     {
         $this->get(route('sms.home'))

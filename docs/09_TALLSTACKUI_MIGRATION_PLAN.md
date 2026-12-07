@@ -1,6 +1,6 @@
 # 09 — Filament 5 → TallStackUI 4 UI Migration Plan (DRAFT FOR OWNER REVIEW)
 
-Status: **proposal, nothing implemented.** Written 2026-12-07 after a read-only audit. CLAUDE.md and docs 05 ("Filament-first") still describe Filament; they will be amended only after the owner approves this plan.
+Status: **implemented.** Approved 2026-12-07 and completed through Milestone 9 (Filament removed). This file is kept as the record of the plan; the day-to-day rules are in CLAUDE.md and docs 05, and the per-milestone results are in `docs/10_MODULE_VERIFICATION.md`.
 
 ## 1. Existing application architecture (audit)
 

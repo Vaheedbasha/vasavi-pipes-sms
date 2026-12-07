@@ -5,8 +5,6 @@ namespace Tests\Feature;
 use App\Enums\MovementType;
 use App\Enums\VoucherStatus;
 use App\Exceptions\StockException;
-use App\Filament\Resources\OutwardVouchers\Pages\CreateOutwardVoucher;
-use App\Filament\Resources\OutwardVouchers\Pages\ViewOutwardVoucher;
 use App\Models\Category;
 use App\Models\Department;
 use App\Models\InwardTransaction;
@@ -25,9 +23,7 @@ use App\Services\StockLedger;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
-use Livewire\Livewire;
 use LogicException;
 use Tests\TestCase;
 
@@ -344,24 +340,6 @@ class OutwardTest extends TestCase
             ->assertForbidden();
     }
 
-    public function test_operator_view_page_does_not_expose_cost(): void
-    {
-        $item = $this->item();
-        $this->stock($item, '10', '777');
-        $voucher = $this->draft([[$item, '2']]);
-        OutwardService::post($voucher, $this->admin);
-
-        $this->actingAs($this->operator);
-        Livewire::test(ViewOutwardVoucher::class, ['record' => $voucher->getKey()])
-            ->assertSuccessful()
-            ->assertDontSee('155.4')
-            ->assertDontSee('77.7');
-
-        $this->actingAs($this->admin);
-        Livewire::test(ViewOutwardVoucher::class, ['record' => $voucher->getKey()])
-            ->assertSuccessful();
-    }
-
     public function test_deleting_a_draft_removes_its_private_files(): void
     {
         $voucher = $this->draft([[$this->item(), '1']]);
@@ -372,45 +350,5 @@ class OutwardTest extends TestCase
 
         Storage::disk('local')->assertMissing($path);
         $this->assertSame(0, OutwardAttachment::count());
-    }
-
-    public function test_create_form_saves_a_draft_with_uploaded_attachment(): void
-    {
-        $item = $this->item();
-        $this->actingAs($this->operator);
-
-        Livewire::test(CreateOutwardVoucher::class)
-            ->fillForm([
-                'department_id' => $this->dept->id,
-                'requested_by' => 'Suresh',
-                'new_attachments' => [UploadedFile::fake()->create('slip.pdf', 100, 'application/pdf')],
-                'lines' => [['item_id' => $item->id, 'quantity' => 2, 'machine_id' => $this->machine->id]],
-            ])
-            ->call('create')
-            ->assertHasNoFormErrors();
-
-        $voucher = OutwardVoucher::firstOrFail();
-        $this->assertSame($this->operator->id, $voucher->created_by);
-        $this->assertSame(VoucherStatus::Draft, $voucher->status);
-        $this->assertSame(1, $voucher->lines()->count());
-        $this->assertSame(1, $voucher->attachments()->count());
-        $this->assertSame('slip.pdf', $voucher->attachments()->first()->original_name);
-    }
-
-    public function test_create_form_rejects_a_machine_from_another_department(): void
-    {
-        $item = $this->item();
-        $this->actingAs($this->operator);
-
-        Livewire::test(CreateOutwardVoucher::class)
-            ->fillForm([
-                'department_id' => $this->otherDept->id,
-                'requested_by' => 'Suresh',
-                'lines' => [['item_id' => $item->id, 'quantity' => 2, 'machine_id' => $this->machine->id]],
-            ])
-            ->call('create')
-            ->assertHasFormErrors();
-
-        $this->assertSame(0, OutwardVoucher::count());
     }
 }

@@ -2,7 +2,6 @@
 
 namespace Tests\Feature;
 
-use App\Filament\Pages\FinancialYearComparison;
 use App\Models\Category;
 use App\Models\Department;
 use App\Models\Item;
@@ -17,7 +16,6 @@ use App\Services\OutwardService;
 use App\Support\FinancialYear;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Storage;
-use Livewire\Livewire;
 use Tests\TestCase;
 
 class AnalyticsStageThreeTest extends TestCase
@@ -80,13 +78,5 @@ class AnalyticsStageThreeTest extends TestCase
 
         $this->assertSame('1000.00', $thisYear['net_value']);
         $this->assertSame('0.00', $lastYear['net_value']);
-    }
-
-    public function test_pages_render_for_both_roles(): void
-    {
-        foreach ([$this->admin, $this->operator] as $user) {
-            $this->actingAs($user);
-            Livewire::test(FinancialYearComparison::class)->assertSuccessful();
-        }
     }
 }

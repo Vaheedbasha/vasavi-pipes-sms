@@ -2,7 +2,6 @@
 
 namespace Tests\Feature;
 
-use App\Filament\Widgets\Analytics\StockValuationTrendChart;
 use App\Models\Category;
 use App\Models\Department;
 use App\Models\InwardTransaction;
@@ -149,23 +148,5 @@ class AnalyticsStageTwoTest extends TestCase
             }
         }
 
-        $this->assertFalse(StockValuationTrendChart::canView() && false);
-    }
-
-    public function test_pages_render_for_admin_and_operator_with_role_limits(): void
-    {
-        $this->inward($this->bearing, '10', '2000');
-
-        foreach (['stock', 'inward'] as $page) {
-            $this->get("/admin/analytics/{$page}")->assertOk();
-        }
-        $this->get('/admin/analytics/stock')->assertSee('Stock Valuation Trend');
-
-        $this->actingAs($this->operator);
-        $this->assertFalse(StockValuationTrendChart::canView());
-        foreach (['stock', 'inward'] as $page) {
-            $this->get("/admin/analytics/{$page}")->assertOk();
-        }
-        $this->get('/admin/analytics/stock')->assertDontSee('Stock Valuation Trend');
     }
 }

@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Shell;
 
+use App\Support\LegacyUrl;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Component;
@@ -43,11 +44,15 @@ class NotificationBell extends Component
             return null;
         }
 
-        if (str_starts_with($url, '/') && ! str_starts_with($url, '//')) {
-            return $url;
+        $sameSite = (str_starts_with($url, '/') && ! str_starts_with($url, '//'))
+            || parse_url($url, PHP_URL_HOST) === parse_url(url('/'), PHP_URL_HOST);
+
+        if (! $sameSite) {
+            return null;
         }
 
-        return parse_url($url, PHP_URL_HOST) === parse_url(url('/'), PHP_URL_HOST) ? $url : null;
+        // Notifications stored before the new UI link into the old admin panel; send them to the matching screen.
+        return LegacyUrl::translate($url) ?? $url;
     }
 
     public function render(): View

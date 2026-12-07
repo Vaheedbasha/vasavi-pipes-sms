@@ -88,7 +88,7 @@ trait HasApprovalWorkflow
             'rejection_reason' => null,
         ])->save();
 
-        Notifier::admins('Awaiting approval: '.class_basename($this), ($this->name ?? $this->getKey()).' was submitted by '.$actor->name.'.', null, 'heroicon-o-inbox-arrow-down', 'warning');
+        Notifier::admins('Awaiting approval: '.class_basename($this), ($this->name ?? $this->getKey()).' was submitted by '.$actor->name.'.', null, 'inbox-arrow-down', 'warning');
     }
 
     public function approve(User $actor): void
@@ -102,7 +102,7 @@ trait HasApprovalWorkflow
             'rejection_reason' => null,
         ])->save();
 
-        Notifier::user($this->creator, class_basename($this).' approved', (string) ($this->name ?? ''), null, 'heroicon-o-check-circle', 'success');
+        Notifier::user($this->creator, class_basename($this).' approved', (string) ($this->name ?? ''), null, 'check-circle', 'success');
     }
 
     public function reject(User $actor, string $reason): void
@@ -120,7 +120,7 @@ trait HasApprovalWorkflow
             'rejection_reason' => $reason,
         ])->save();
 
-        Notifier::user($this->creator, class_basename($this).' rejected', ($this->name ?? '').': '.$reason, null, 'heroicon-o-x-circle', 'danger');
+        Notifier::user($this->creator, class_basename($this).' rejected', ($this->name ?? '').': '.$reason, null, 'x-circle', 'danger');
     }
 
     public function setActive(bool $active): void

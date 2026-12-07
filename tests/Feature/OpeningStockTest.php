@@ -5,9 +5,6 @@ namespace Tests\Feature;
 use App\Enums\MovementType;
 use App\Enums\VoucherStatus;
 use App\Exceptions\StockException;
-use App\Filament\Resources\OpeningStocks\Pages\CreateOpeningStock;
-use App\Filament\Resources\OpeningStocks\Pages\ViewOpeningStock;
-use App\Filament\Resources\StockMovements\StockMovementResource;
 use App\Models\Category;
 use App\Models\Item;
 use App\Models\ItemBalance;
@@ -20,7 +17,6 @@ use App\Services\StockLedger;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
-use Livewire\Livewire;
 use LogicException;
 use Tests\TestCase;
 
@@ -249,76 +245,5 @@ class OpeningStockTest extends TestCase
 
         $this->expectException(LogicException::class);
         $item->save();
-    }
-
-    public function test_filament_form_creates_a_draft_with_server_set_ownership(): void
-    {
-        $item = $this->item();
-        $this->actingAs($this->operator);
-
-        Livewire::test(CreateOpeningStock::class)
-            ->fillForm([
-                'transaction_date' => now()->toDateString(),
-                'lines' => [['item_id' => $item->id, 'quantity' => '10.50', 'total_value' => '1050.00']],
-            ])
-            ->call('create')
-            ->assertHasNoFormErrors();
-
-        $voucher = OpeningStock::first();
-        $this->assertSame(VoucherStatus::Draft, $voucher->status);
-        $this->assertSame($this->operator->id, $voucher->created_by);
-        $this->assertSame('10.50', $voucher->lines()->first()->quantity);
-        $this->assertSame(0, StockMovement::count());
-    }
-
-    public function test_form_rejects_duplicate_items_and_non_positive_quantity(): void
-    {
-        $item = $this->item();
-        $this->actingAs($this->operator);
-
-        Livewire::test(CreateOpeningStock::class)
-            ->fillForm([
-                'transaction_date' => now()->toDateString(),
-                'lines' => [
-                    ['item_id' => $item->id, 'quantity' => '0', 'total_value' => '10'],
-                    ['item_id' => $item->id, 'quantity' => '1', 'total_value' => '10'],
-                ],
-            ])
-            ->call('create')
-            ->assertHasFormErrors();
-
-        $this->assertSame(0, OpeningStock::count());
-    }
-
-    public function test_operator_never_receives_monetary_data(): void
-    {
-        $item = $this->item();
-        $voucher = $this->draft([[$item, '10', '4321.00']], $this->operator);
-        OpeningStockService::post($voucher, $this->operator);
-
-        $this->actingAs($this->operator);
-
-        // Voucher page state and HTML carry no value.
-        $view = Livewire::test(ViewOpeningStock::class, ['record' => $voucher->id]);
-        $this->assertStringNotContainsString('4321', json_encode($view->get('data')));
-        $this->assertStringNotContainsString('432.1', json_encode($view->get('data')));
-        $view->assertDontSee('4321');
-
-        // Ledger query for operators does not even select cost columns.
-        $row = StockMovementResource::getEloquentQuery()->first();
-        $this->assertArrayNotHasKey('unit_cost', $row->getAttributes());
-        $this->assertArrayNotHasKey('value_after', $row->getAttributes());
-
-        $this->get('/admin/stock-movements')->assertOk()->assertDontSee('4,321');
-        $this->get('/admin/opening-stocks')->assertOk()->assertDontSee('4,321');
-    }
-
-    public function test_admin_can_see_values_on_the_ledger_and_voucher_list(): void
-    {
-        $item = $this->item();
-        OpeningStockService::post($this->draft([[$item, '10', '4321.00']]), $this->admin);
-
-        $this->get('/admin/stock-movements')->assertOk()->assertSee('4,321');
-        $this->get('/admin/opening-stocks')->assertOk()->assertSee('4,321');
     }
 }

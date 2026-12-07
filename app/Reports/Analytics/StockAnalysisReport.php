@@ -88,7 +88,7 @@ class StockAnalysisReport extends AnalyticsReport
                 $low->map(fn ($r) => $r['label'].($r['pct'] <= 0 ? ' (out of stock)' : ''))->all(),
                 [['label' => '% of minimum', 'data' => $low->pluck('pct')->all(), 'colors' => $low->map(fn ($r) => $r['pct'] <= 0 ? 'danger' : 'warning')->all(),
                     'extra' => $low->map(fn ($r) => 'Stock '.$r['quantity'].' '.$r['uom'].' · Minimum '.$r['minimum'].' '.$r['uom'])->all()]],
-                ['format' => 'percent', 'horizontal' => true]);
+                ['format' => 'percent', 'horizontal' => true, 'keepZero' => true]);
         }
 
         // Lines: received vs issued each month (quantity in one UOM), and for Admin the stock value over time.

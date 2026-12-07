@@ -5,8 +5,6 @@ namespace Tests\Feature;
 use App\Enums\MovementType;
 use App\Enums\VoucherStatus;
 use App\Exceptions\StockException;
-use App\Filament\Resources\InwardTransactions\Pages\CreateInwardTransaction;
-use App\Filament\Resources\InwardTransactions\Pages\ViewInwardTransaction;
 use App\Models\Category;
 use App\Models\InwardTransaction;
 use App\Models\Item;
@@ -21,7 +19,6 @@ use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
-use Livewire\Livewire;
 use LogicException;
 use Tests\TestCase;
 
@@ -343,59 +340,5 @@ class InwardTest extends TestCase
 
         $this->expectException(StockException::class);
         InwardService::post($voucher, $this->admin);
-    }
-
-    public function test_filament_form_creates_a_draft_and_validates(): void
-    {
-        $item = $this->item();
-        $this->actingAs($this->operator);
-
-        Livewire::test(CreateInwardTransaction::class)
-            ->fillForm([
-                'supplier_id' => $this->supplier->id,
-                'invoice_number' => 'F-100',
-                'invoice_date' => now()->toDateString(),
-                'transaction_date' => now()->toDateString(),
-                'lines' => [['item_id' => $item->id, 'quantity' => '10.50', 'line_total' => '1050.00']],
-            ])
-            ->call('create')
-            ->assertHasNoFormErrors();
-
-        $voucher = InwardTransaction::first();
-        $this->assertSame(VoucherStatus::Draft, $voucher->status);
-        $this->assertSame($this->operator->id, $voucher->created_by);
-        $this->assertSame(0, StockMovement::count());
-
-        Livewire::test(CreateInwardTransaction::class)
-            ->fillForm([
-                'supplier_id' => $this->supplier->id,
-                'invoice_number' => 'F-100',
-                'invoice_date' => now()->toDateString(),
-                'transaction_date' => now()->toDateString(),
-                'lines' => [['item_id' => $item->id, 'quantity' => '0', 'line_total' => '-1']],
-            ])
-            ->call('create')
-            ->assertHasFormErrors();
-        $this->assertSame(1, InwardTransaction::count());
-    }
-
-    public function test_operator_never_receives_monetary_data(): void
-    {
-        $item = $this->item();
-        $voucher = $this->draft([[$item, '10', '4321.00']], ['invoice_total' => '4321.00'], $this->operator);
-        InwardService::post($voucher, $this->operator);
-
-        $this->actingAs($this->operator);
-        $view = Livewire::test(ViewInwardTransaction::class, ['record' => $voucher->id]);
-        $json = json_encode($view->get('data'));
-        $this->assertStringNotContainsString('4321', $json);
-        $this->assertStringNotContainsString('432.1', $json);
-        $view->assertDontSee('4321')->assertDontSee('4,321');
-
-        $this->get('/admin/inward-transactions')->assertOk()->assertDontSee('4,321');
-        $this->get('/admin/stock-movements')->assertOk()->assertDontSee('4,321');
-
-        $this->actingAs($this->admin);
-        $this->get('/admin/inward-transactions')->assertOk()->assertSee('4,321');
     }
 }

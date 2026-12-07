@@ -2,7 +2,6 @@
 
 namespace Tests\Feature;
 
-use App\Filament\Pages\SystemSettings;
 use App\Models\Category;
 use App\Models\Item;
 use App\Models\OutwardAttachment;
@@ -15,7 +14,6 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use RuntimeException;
-use Symfony\Component\HttpKernel\Exception\HttpException;
 use Tests\TestCase;
 
 class DemoDataManagerTest extends TestCase
@@ -103,17 +101,5 @@ class DemoDataManagerTest extends TestCase
         $this->assertNotNull(DemoDataManager::wipeBlockedReason());
         $this->expectException(RuntimeException::class);
         DemoDataManager::wipe($admin);
-    }
-
-    public function test_only_admins_can_use_the_manager_and_the_settings_page(): void
-    {
-        $this->seed(UomSeeder::class);
-        $operator = User::factory()->create();
-
-        $this->actingAs($operator);
-        $this->assertFalse(SystemSettings::canAccess());
-
-        $this->expectException(HttpException::class);
-        DemoDataManager::load($operator, false);
     }
 }

@@ -188,7 +188,7 @@ Each page is defined once in `app/Reports/Analytics/*` (headline figures, charts
 3. PDF charts would have carried dark-theme (light-on-white) text when exported from dark mode; they are now redrawn off screen in the light palette.
 
 ### Notes
-- The old Filament analytics pages and their widgets still exist until Milestone 9; the exporter keeps its old entry point for them until then.
+- The old Filament analytics pages and their widgets were removed in Milestone 9, together with the exporter's old entry point.
 - The first PDF page holds only the headline figures when the first chart does not fit beneath them (template behaviour carried over from the old export).
 
 ## Milestone 8: Dashboard (`/app`)
@@ -205,6 +205,33 @@ Operator figures are counts or quantities in SQL (no value column is selected fo
 
 ### Defects found and fixed during M8
 1. "1 vouchers" on the Operator tiles now reads "1 voucher".
+
+## Milestone 9: Filament removed, cutover
+
+The Filament panel, its resources, pages, widgets, theme and package (with the 33 packages only it needed) are gone. Everything runs from `/app`; `/` and every old `/admin/...` address redirect to the matching `/app` screen (`App\Support\LegacyUrl`), including links inside notifications already stored in the database.
+
+What changed:
+- `User` no longer implements `FilamentUser`; `AppServiceProvider` and `bootstrap/providers.php` drop the Filament provider and table defaults; `ForcePasswordChange` (Filament middleware) is deleted because `EnsureActiveUser` already confines a temporary-password user on `/app`.
+- Notifications are written by `App\Notifications\InAppNotification` (same stored shape the bell reads), so no Filament class is needed to raise or show an alert.
+- `AnalyticsExporter` keeps only the report-based entry point; `Navigation` loses its "legacy link" concept; `vite.config.js`, `.gitignore` and `deploy/deploy.sh` no longer mention Filament (`filament:assets` and `filament:cache-components` steps removed).
+- Unused `welcome` view, `app.css` and `app.js` removed; `public/build` rebuilt.
+
+### Gate results
+| Check | Result |
+|---|---|
+| Full automated suite | Passed: 265/265. 75 tests that drove the Filament screens were deleted because the same rules are now covered by the `/app` screen tests (Masters, Stock, Admin, Reports, Dashboard, Cost Centre, RouteAccessMatrix); the service-level tests (posting, WAC, reversal, ledger, approvals, analytics services) are untouched |
+| Rules carried over from deleted tests | Redirects (`/`, `/admin`, `/admin/items` ...), guests sent to sign-in, no registration or employee routes, disabled account refused, notification links from the old panel, ledger rows of removed modules still render, Excel native charts / PDF validity / export audit / chart data equals the ledger / filter text in file name and Summary / no money in Operator builds, item-only trend charts, out-of-stock reorder labelling |
+| Role and security scan | Passed: every Livewire component either authorizes its actions or is account-scoped (password change, notification bell, sign-in); Admin-only screens are guarded by route middleware and re-checked in the component; `RouteAccessMatrixTest` covers every `/app` route for Admin, Operator and guest |
+| `composer validate`, `composer install --no-dev` (dry run), `route:cache` | Passed; no Filament package or provider remains |
+| Visual after removal (Admin: dashboard, Items, Stock Analysis; 5 viewports; light and dark) | Passed: no overflow, console errors or failed requests; screenshots inspected (desktop and phone, light and dark) |
+
+### Defect found and fixed during M9
+1. The reorder chart disappeared when every low item was completely out of stock (an all-zero chart is normally dropped). Charts can now keep their zeros when the zeros are the message.
+
+### Before deploying
+- The migration `2026_12_07_000002_drop_returns_and_verification_tables` drops the Returns, Supplier Returns and Stock Verification source tables on the live database (ledger rows stay). Take a backup first.
+- Run `composer install --no-dev` on the server so the removed packages are removed there too; the deploy script already does this.
+- Notifications already in the live database keep working: their old `/admin/...` links are translated when opened.
 
 ## Visual regression harness
 

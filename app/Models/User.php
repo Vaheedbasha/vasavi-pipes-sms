@@ -5,8 +5,6 @@ namespace App\Models;
 use App\Enums\Role;
 use App\Services\AuditLogger;
 use Database\Factories\UserFactory;
-use Filament\Models\Contracts\FilamentUser;
-use Filament\Panel;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -18,7 +16,7 @@ use Illuminate\Support\Facades\DB;
 // explicit, authorized, audited code paths.
 #[Fillable(['name', 'email', 'password'])]
 #[Hidden(['password', 'remember_token'])]
-class User extends Authenticatable implements FilamentUser
+class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable;
@@ -56,11 +54,6 @@ class User extends Authenticatable implements FilamentUser
                 );
             }
         });
-    }
-
-    public function canAccessPanel(Panel $panel): bool
-    {
-        return $this->is_active && $this->role instanceof Role;
     }
 
     public function isAdmin(): bool

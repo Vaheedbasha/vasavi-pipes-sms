@@ -29,7 +29,6 @@ echo "==> Database migrations"
 "$PHP" artisan migrate --force
 
 echo "==> Publishing assets to the web root"
-"$PHP" artisan filament:assets
 "$PHP" artisan storage:link >/dev/null 2>&1 || true
 cp -R public/. "$WEB_DIR"/
 # The web root needs the production entry point (app lives outside it), not the stock Laravel one.
@@ -41,6 +40,5 @@ echo "==> Rebuilding caches"
 "$PHP" artisan route:cache
 "$PHP" artisan view:cache
 "$PHP" artisan event:cache
-"$PHP" artisan filament:cache-components || true
 
 echo "==> Done. Revision: $(git rev-parse --short HEAD)"

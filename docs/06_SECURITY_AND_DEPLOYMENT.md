@@ -12,7 +12,7 @@ Each environment has its own `.env`, database, application key, mail configurati
 
 ## 2. Authentication and sessions
 
-- Use Laravel's secure authentication mechanisms and Filament panel authentication.
+- Use Laravel's secure authentication mechanisms (session guard) with the application's own sign-in screen, forced password change and active-account check (`EnsureActiveUser`).
 - Hash passwords using Laravel's supported secure password hashing.
 - Apply login rate limiting and secure password reset flow.
 - Use HTTPS on hosted environments.

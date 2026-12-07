@@ -2,54 +2,43 @@
 
 namespace Tests\Feature;
 
-use App\Filament\Resources\Users\Pages\ManageUsers;
 use App\Models\User;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
-use Livewire\Livewire;
 use Tests\TestCase;
 
 class AccessControlTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_root_redirects_to_panel_and_has_no_public_page(): void
+    public function test_root_and_the_old_admin_panel_addresses_land_on_the_application(): void
     {
-        $this->get('/')->assertRedirect('/admin');
+        $this->get('/')->assertRedirect('/app');
+        $this->get('/admin')->assertRedirect('/app');
+        $this->get('/admin/login')->assertRedirect('/app');
+        $this->get('/admin/items')->assertRedirect('/app/masters/items');
+        $this->get('/admin/outward-vouchers/12/edit')->assertRedirect('/app/stock/outward');
     }
 
-    public function test_guest_is_sent_to_login(): void
+    public function test_guest_is_sent_to_the_sign_in_page(): void
     {
-        $this->get('/admin/users')->assertRedirect('/admin/login');
+        $this->get('/app')->assertRedirect(route('sms.login'));
+        $this->get('/app/admin/users')->assertRedirect(route('sms.login'));
     }
 
-    public function test_admin_can_open_user_administration(): void
+    public function test_no_employee_login_or_registration_routes_exist(): void
     {
-        $this->actingAs(User::factory()->admin()->create())->get('/admin/users')->assertOk();
+        foreach (['/register', '/app/register', '/employee/login', '/password/reset'] as $path) {
+            $this->get($path)->assertNotFound();
+        }
     }
 
-    public function test_stores_operator_cannot_open_user_administration_by_direct_url(): void
-    {
-        $this->actingAs(User::factory()->create())->get('/admin/users')->assertForbidden();
-    }
-
-    public function test_stores_operator_cannot_run_admin_actions_through_livewire(): void
-    {
-        $operator = User::factory()->create();
-        $target = User::factory()->create();
-
-        $this->actingAs($operator);
-
-        Livewire::test(ManageUsers::class)->assertForbidden();
-        $this->assertTrue($target->fresh()->is_active);
-    }
-
-    public function test_disabled_account_cannot_use_panel(): void
+    public function test_a_disabled_account_with_a_live_session_is_refused(): void
     {
         $user = User::factory()->admin()->disabled()->create();
 
-        $this->actingAs($user)->get('/admin')->assertForbidden();
+        $this->actingAs($user)->get(route('sms.home'))->assertForbidden();
     }
 
     public function test_disabling_a_user_revokes_their_sessions(): void
@@ -89,35 +78,5 @@ class AccessControlTest extends TestCase
         $user = User::factory()->create(['password' => 'plain-text-password-1']);
 
         $this->assertNotSame('plain-text-password-1', $user->getRawOriginal('password'));
-    }
-
-    public function test_admin_cannot_disable_or_demote_self(): void
-    {
-        $admin = User::factory()->admin()->create();
-        User::factory()->admin()->create();
-
-        $this->actingAs($admin);
-
-        Livewire::test(ManageUsers::class)->callTableAction('disable', $admin);
-
-        $this->assertTrue($admin->fresh()->is_active);
-        $this->assertTrue($admin->fresh()->isAdmin());
-    }
-
-    public function test_admin_can_disable_another_user(): void
-    {
-        $admin = User::factory()->admin()->create();
-        $operator = User::factory()->create();
-
-        $this->actingAs($admin);
-
-        Livewire::test(ManageUsers::class)->callTableAction('disable', $operator);
-
-        $this->assertFalse($operator->fresh()->is_active);
-    }
-
-    public function test_no_employee_login_or_registration_routes_exist(): void
-    {
-        $this->get('/admin/register')->assertNotFound();
     }
 }

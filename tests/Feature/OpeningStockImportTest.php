@@ -5,7 +5,6 @@ namespace Tests\Feature;
 use App\Enums\MovementType;
 use App\Enums\VoucherStatus;
 use App\Exceptions\StockException;
-use App\Filament\Resources\OpeningStocks\Pages\ImportOpeningStock;
 use App\Models\Category;
 use App\Models\Item;
 use App\Models\OpeningStock;
@@ -15,7 +14,6 @@ use App\Models\User;
 use App\Services\OpeningStockImporter;
 use App\Services\OpeningStockService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Livewire\Livewire;
 use PhpOffice\PhpSpreadsheet\Cell\DataType;
 use PhpOffice\PhpSpreadsheet\IOFactory;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
@@ -251,18 +249,5 @@ class OpeningStockImportTest extends TestCase
         $this->assertSame(DataType::TYPE_STRING, $cell->getDataType());
         $this->assertStringStartsWith("'", (string) $cell->getValue());
         $this->assertNotNull($evil);
-    }
-
-    public function test_import_page_is_open_to_both_roles_and_rejects_foreign_paths(): void
-    {
-        $this->actingAs($this->operator)->get('/admin/opening-stocks/import')->assertOk();
-
-        Livewire::test(ImportOpeningStock::class)
-            ->set('data.file', ['abc' => '../../.env'])
-            ->call('validateFile')
-            ->assertSet('preview', null);
-
-        // Nothing was read or previewed from a path outside the import directory.
-        $this->assertSame(0, OpeningStock::count());
     }
 }

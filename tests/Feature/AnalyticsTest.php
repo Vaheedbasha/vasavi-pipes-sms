@@ -2,10 +2,6 @@
 
 namespace Tests\Feature;
 
-use App\Filament\Pages\ConsumptionAnalysis;
-use App\Filament\Pages\ReportsOverview;
-use App\Filament\Widgets\Analytics\ConsumptionDetailTable;
-use App\Filament\Widgets\Analytics\DepartmentValueChart;
 use App\Models\Category;
 use App\Models\Department;
 use App\Models\Item;
@@ -23,7 +19,6 @@ use App\Services\OutwardService;
 use App\Support\FinancialYear;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Storage;
-use Livewire\Livewire;
 use Tests\TestCase;
 
 class AnalyticsTest extends TestCase
@@ -159,26 +154,5 @@ class AnalyticsTest extends TestCase
         foreach ($svc->detailQuery($this->filters())->get() as $r) {
             $this->assertArrayNotHasKey('net_value', (array) $r);
         }
-    }
-
-    public function test_pages_render_for_both_roles_and_money_chart_is_admin_only(): void
-    {
-        $this->outward($this->ext, $this->bearing, '10');
-
-        $this->get('/admin/analytics/overview')->assertOk()->assertSee('Stock Value Bridge');
-        $this->get('/admin/analytics/consumption')->assertOk()->assertSee('Department-wise Material Consumption Value Analysis');
-
-        $this->actingAs($this->operator);
-        $this->assertFalse(DepartmentValueChart::canView());
-        $this->get('/admin/analytics/overview')->assertOk()->assertDontSee('Stock Value Bridge');
-        $this->get('/admin/analytics/consumption')->assertOk()->assertSee('Department-wise Consumption Quantity');
-    }
-
-    public function test_detail_table_lists_rows_with_same_filters(): void
-    {
-        $this->outward($this->ext, $this->bearing, '10');
-
-        Livewire::test(ConsumptionDetailTable::class, ['pageFilters' => ['fy' => 'all']])->assertSuccessful()->assertSee('Extrusion');
-        $this->assertTrue(class_exists(ReportsOverview::class) && class_exists(ConsumptionAnalysis::class));
     }
 }

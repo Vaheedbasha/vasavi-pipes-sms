@@ -2,15 +2,12 @@
 
 namespace Tests\Feature;
 
-use App\Filament\Pages\SystemSettings;
-use App\Filament\Resources\RecycleBinItems\Pages\ListRecycleBinItems;
 use App\Models\AuditLog;
 use App\Models\Category;
 use App\Models\Department;
 use App\Models\Item;
 use App\Models\OutwardVoucher;
 use App\Models\RecycleBinItem;
-use App\Models\Setting;
 use App\Models\Uom;
 use App\Models\User;
 use App\Services\AuditLogger;
@@ -21,7 +18,6 @@ use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Storage;
-use Livewire\Livewire;
 use Tests\TestCase;
 
 class AdministrationTest extends TestCase
@@ -50,18 +46,6 @@ class AdministrationTest extends TestCase
         $v->lines()->create(['item_id' => $item->id, 'quantity' => 3]);
 
         return $v;
-    }
-
-    public function test_audit_trail_and_settings_are_admin_only(): void
-    {
-        $this->get('/admin/audit-logs')->assertOk();
-        $this->get('/admin/settings')->assertOk();
-        $this->get('/admin/recycle-bin-items')->assertOk();
-
-        $this->actingAs($this->operator);
-        $this->get('/admin/audit-logs')->assertForbidden();
-        $this->get('/admin/settings')->assertForbidden();
-        $this->get('/admin/recycle-bin-items')->assertForbidden();
     }
 
     public function test_audit_entries_stay_append_only(): void
@@ -113,31 +97,6 @@ class AdministrationTest extends TestCase
         RecycleBinItem::query()->update(['deleted_at' => now()->subDays(40)]);
 
         $this->assertSame(1, RecycleBin::purgeExpired());
-    }
-
-    public function test_recycle_bin_page_lists_and_restores(): void
-    {
-        $voucher = $this->draftOutward();
-        $voucher->delete();
-        $item = RecycleBinItem::firstOrFail();
-
-        Livewire::test(ListRecycleBinItems::class)
-            ->assertCanSeeTableRecords([$item])
-            ->callTableAction('restore', $item);
-
-        $this->assertDatabaseHas('outward_vouchers', ['id' => $voucher->id]);
-    }
-
-    public function test_settings_save_and_are_audited(): void
-    {
-        Livewire::test(SystemSettings::class)
-            ->fillForm(['company_name' => 'Vasavi Pipes', 'notification_email' => 'ops@example.test', 'recycle_retention_days' => 10, 'backup_retention_days' => 7, 'notify_low_stock' => true, 'email_notifications_enabled' => false])
-            ->call('save')
-            ->assertHasNoFormErrors();
-
-        $this->assertSame('ops@example.test', Setting::get('notification_email'));
-        $this->assertSame(10, Setting::int('recycle_retention_days', 30));
-        $this->assertDatabaseHas('audit_logs', ['action' => 'settings.updated']);
     }
 
     public function test_admin_notifications_reach_admins_only(): void

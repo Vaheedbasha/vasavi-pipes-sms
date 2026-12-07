@@ -20,9 +20,9 @@ It is not a public company website. Authorized Admins and Stores Operators use i
 | Layer | Technology |
 |---|---|
 | Backend framework | Laravel 13 |
-| Application/admin UI | Filament 5 |
+| Application UI | TallStackUI 4 (wrapped in `<x-sms.*>` components) |
 | PHP | 8.3+ |
-| Reactive UI layer | Livewire 4 (through Filament) |
+| Reactive UI layer | Livewire 4 + Alpine.js 3 |
 | Styling | Tailwind CSS 4 |
 | Database | MariaDB / MySQL-compatible |
 | Frontend build | Vite + npm |
@@ -46,7 +46,7 @@ The anticipated local browser address during development is:
 http://127.0.0.1:8000
 ```
 
-The Filament panel route is expected to be `/admin`, subject to the application's panel configuration.
+The application lives under `/app` (sign-in at `/app/login`). The earlier `/admin` addresses redirect to the matching `/app` screen, so old bookmarks keep working.
 
 ## Local setup checklist
 

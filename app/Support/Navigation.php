@@ -21,13 +21,12 @@ use Illuminate\Support\Facades\Gate;
  * Single source of the application's navigation (sidebar and command palette).
  *
  * Visibility comes from the same policies that protect the screens, so a link is shown only
- * when its screen would open. Screens not yet migrated to the new UI point at their Filament
- * equivalent (`/admin/...`, same session); each migration milestone flips its entries to `route`.
+ * when its screen would open.
  */
 class Navigation
 {
     /**
-     * @return list<array{label: string, icon: string, items: list<array{label: string, icon: string, url: string, active: bool, legacy: bool}>}>
+     * @return list<array{label: string, icon: string, items: list<array{label: string, icon: string, url: string, active: bool}>}>
      */
     public static function for(User $user, ?string $currentRoute = null): array
     {
@@ -41,14 +40,12 @@ class Navigation
                     continue;
                 }
 
-                $isRoute = isset($item['route']);
                 $items[] = [
                     'label' => $item['label'],
                     'icon' => $item['icon'],
-                    'url' => $isRoute ? route($item['route']) : url($item['path']),
+                    'url' => route($item['route']),
                     // A detail or form page (sms.stock.inward.show) keeps its list entry highlighted.
-                    'active' => $isRoute && ($currentRoute === $item['route'] || str_starts_with((string) $currentRoute, $item['route'].'.')),
-                    'legacy' => ! $isRoute,
+                    'active' => ($currentRoute === $item['route'] || str_starts_with((string) $currentRoute, $item['route'].'.')),
                 ];
             }
 
@@ -64,7 +61,7 @@ class Navigation
     public static function flat(User $user): array
     {
         return collect(self::for($user))
-            ->flatMap(fn (array $g) => collect($g['items'])->map(fn (array $i) => ['label' => $i['label'], 'group' => $g['label'], 'url' => $i['url'], 'legacy' => $i['legacy']]))
+            ->flatMap(fn (array $g) => collect($g['items'])->map(fn (array $i) => ['label' => $i['label'], 'group' => $g['label'], 'url' => $i['url']]))
             ->values()
             ->all();
     }

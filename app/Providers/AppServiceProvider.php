@@ -5,8 +5,6 @@ namespace App\Providers;
 use App\Listeners\RecordAuthEvents;
 use App\Models\LegacySource;
 use App\Models\User;
-use Filament\Tables\Enums\RecordActionsPosition;
-use Filament\Tables\Table;
 use Illuminate\Auth\Events\Failed;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Auth\Events\Logout;
@@ -24,9 +22,6 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
-        // Keep row actions at the start of each row so they stay reachable on phones/tablets.
-        Table::configureUsing(fn (Table $table) => $table->recordActionsPosition(RecordActionsPosition::BeforeCells));
-
         // Ledger rows posted by the removed returns/verification modules still name their old source classes.
         Relation::morphMap([
             'App\Models\DepartmentReturn' => LegacySource::class,

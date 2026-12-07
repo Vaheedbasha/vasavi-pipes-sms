@@ -55,8 +55,7 @@
             go(item) {
                 if (!item) return;
                 this.palette = false;
-                if (item.legacy) window.location.assign(item.url);
-                else Livewire.navigate(item.url);
+                Livewire.navigate(item.url);
             },
 
             key(e) {

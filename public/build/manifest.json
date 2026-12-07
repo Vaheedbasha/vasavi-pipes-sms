@@ -27,26 +27,8 @@
     "file": "assets/instrument-sans-600-normal-B9e8oLYv.woff",
     "src": "_instrument-sans-600-normal-B9e8oLYv.woff"
   },
-  "resources/css/app.css": {
-    "file": "assets/app-ByF9YLPz.css",
-    "name": "app",
-    "names": [
-      "app.css"
-    ],
-    "src": "resources/css/app.css",
-    "isEntry": true
-  },
-  "resources/css/filament/admin/theme.css": {
-    "file": "assets/theme-UDDHtAns.css",
-    "name": "theme",
-    "names": [
-      "theme.css"
-    ],
-    "src": "resources/css/filament/admin/theme.css",
-    "isEntry": true
-  },
   "resources/css/sms.css": {
-    "file": "assets/sms-_YP6fABC.css",
+    "file": "assets/sms-Cwib18zl.css",
     "name": "sms",
     "names": [
       "sms.css"
@@ -65,12 +47,6 @@
   "resources/fonts/inter/inter-latin.woff2": {
     "file": "assets/inter-latin-DSpq6sGJ.woff2",
     "src": "resources/fonts/inter/inter-latin.woff2"
-  },
-  "resources/js/app.js": {
-    "file": "assets/app-BvRk9kiK.js",
-    "name": "app",
-    "src": "resources/js/app.js",
-    "isEntry": true
   },
   "resources/js/sms-charts.js": {
     "file": "assets/sms-charts-C8vOToFL.js",

@@ -25,7 +25,7 @@ Treat these files as the project's source of truth. If code, an old comment, a g
 - PHP 8.3 or later
 - Laravel 13
 - TallStackUI 4 for the application UI (approved by the project owner 2026-12-07, replacing Filament 5; see `docs/09_TALLSTACKUI_MIGRATION_PLAN.md`)
-- Filament 5 remains installed ONLY during the migration and is removed at Milestone 9 after owner sign-off. Do not add new Filament screens.
+- Filament has been removed (Milestone 9). Do not reinstall it or add Filament screens; every screen is a Livewire component under `/app`.
 - Livewire 4
 - Alpine.js 3
 - Chart.js behind a single styled wrapper component for analytical charts

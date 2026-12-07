@@ -2,12 +2,10 @@
 
 namespace App\Services;
 
-use App\Filament\Pages\ReportViewer;
 use App\Models\Item;
 use App\Models\Setting;
 use App\Models\User;
-use Filament\Actions\Action;
-use Filament\Notifications\Notification;
+use App\Notifications\InAppNotification;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
@@ -20,7 +18,7 @@ use Throwable;
  */
 class Notifier
 {
-    public static function admins(string $title, string $body = '', ?string $url = null, string $icon = 'heroicon-o-bell', string $color = 'primary'): void
+    public static function admins(string $title, string $body = '', ?string $url = null, string $icon = 'bell', string $color = 'primary'): void
     {
         self::safely(function () use ($title, $body, $url, $icon, $color) {
             $admins = User::query()->where('is_active', true)->get()->filter(fn (User $u) => $u->isAdmin());
@@ -31,7 +29,7 @@ class Notifier
         });
     }
 
-    public static function user(?User $user, string $title, string $body = '', ?string $url = null, string $icon = 'heroicon-o-bell', string $color = 'primary'): void
+    public static function user(?User $user, string $title, string $body = '', ?string $url = null, string $icon = 'bell', string $color = 'primary'): void
     {
         if ($user === null) {
             return;
@@ -53,7 +51,7 @@ class Notifier
 
             foreach ($items as $item) {
                 if (Cache::add('lowstock-notified:'.$item->id, 1, now()->addDay())) {
-                    self::admins('Low stock: '.$item->name, "{$item->code} is at or below its minimum stock.", ReportViewer::getUrl(['report' => 'current-stock']), 'heroicon-o-exclamation-triangle', 'danger');
+                    self::admins('Low stock: '.$item->name, "{$item->code} is at or below its minimum stock.", route('sms.masters.items', ['filters' => ['stock' => 'low']], absolute: false), 'exclamation-triangle', 'danger');
                 }
             }
         });
@@ -61,11 +59,7 @@ class Notifier
 
     private static function send(User $user, string $title, string $body, ?string $url, string $icon, string $color): void
     {
-        $n = Notification::make()->title($title)->body($body ?: null)->icon($icon)->color($color);
-        if ($url) {
-            $n->actions([Action::make('open')->label('Open')->url($url)->markAsRead()]);
-        }
-        $n->sendToDatabase($user);
+        $user->notify(new InAppNotification($title, $body, $url, $icon, $color));
     }
 
     private static function email(string $title, string $body): void

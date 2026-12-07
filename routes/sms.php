@@ -34,8 +34,7 @@ use App\Livewire\StyleGuide;
 use Illuminate\Support\Facades\Route;
 
 /*
- | New TallStackUI application (migration plan: docs/09). Served under /app while Filament keeps /admin;
- | Filament is removed at Milestone 9.
+ | The application (TallStackUI + Livewire). Everything lives under /app; the old /admin addresses redirect here (routes/web.php).
  */
 Route::prefix('app')->name('sms.')->group(function () {
     Route::get('/login', Login::class)->middleware('guest')->name('login');

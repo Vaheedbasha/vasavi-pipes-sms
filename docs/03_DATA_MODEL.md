@@ -2,14 +2,14 @@
 
 > **Scope change 2026-12-07 (owner decision, see `docs/08` decision log):** Department Returns, Supplier Returns and Stock Verification are **removed from the product** (code, screens and tables deleted). Any section below that describes them, their approvals, stock adjustments from counts, or "net of returns" consumption is **superseded**: consumption is now posted Outward value only, and stock changes only through Opening Stock, Inward and Outward. The Stock Management menu is: Opening Stock, Inward, Outward, Stock Ledger.
 
-This is a logical design guide, not a demand to create every table in one migration. Inspect Laravel/Filament conventions and propose the concrete schema before implementation. Preserve stock traceability and monetary visibility restrictions.
+This is a logical design guide, not a demand to create every table in one migration. Inspect Laravel conventions and propose the concrete schema before implementation. Preserve stock traceability and monetary visibility restrictions.
 
 ## 1. Core entities
 
 ### Authentication and governance
 
 - `users` — name, email, password hash, account status, invitation/activation metadata and timestamps.
-- Role assignment — exactly Admin and Stores Operator. Use a well-maintained role/permission approach compatible with Filament; obtain approval before adding a role/permission package.
+- Role assignment — exactly Admin and Stores Operator. Use a well-maintained role/permission approach compatible with Laravel policies; obtain approval before adding a role/permission package.
 - `invitations` (or equivalent) — invited email, assigned role, secure token hash, expiry, used timestamp, inviter and status.
 - `audit_logs` — actor, action, subject type/id, timestamp, request metadata where appropriate, before/after snapshots.
 - `notifications` — framework notifications and delivery status where needed.
@@ -171,7 +171,7 @@ Do not use one generic status field to represent unrelated state machines if tha
 ## Phase 8C/8D — Exports, charts and UI polish
 
 - `App\Services\ReportExporter`: Excel (PhpSpreadsheet) and PDF (dompdf) for every report. Report viewer **Export** menu: *filtered view* (current filters + search) and *export all*. Rows come from `Report::cursor()`, so Operator exports never contain money columns. Text cells are written as explicit strings (no formula injection). PDF is capped at 2,000 rows (Excel has no cap). Every export writes an `report.exported` audit entry.
-- Dashboard charts (Chart.js via Filament): Inward vs Outward activity, Stock health (all roles); Net consumption trend and Consumption by Department (Admin only).
+- Dashboard charts (Chart.js through the `<x-sms.chart>` wrapper): Inward vs Outward activity, Stock health (all roles); Net consumption trend and Consumption by Department (Admin only).
 - Theme: hover lift/accent KPI cards, motion, and a navy-tinted dark palette (**proposed; still pending owner approval**).
 
 ## Phase 9 — Administration
