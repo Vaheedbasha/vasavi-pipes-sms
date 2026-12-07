@@ -317,7 +317,7 @@ Admin configures the preferred notification email in System Settings; do not har
 - Cloudflare R2 is the selected independent backup destination.
 - Backups must be private and encrypted in transit; backup credentials must be stored securely.
 - A restore test should be performed periodically.
-- Backup retention duration needs owner confirmation before it is finalized.
+- Backup retention: 30 days by default (Admin-adjustable); restore test monthly (decision C6, docs/08).
 
 ## 8. Implemented behaviour notes
 

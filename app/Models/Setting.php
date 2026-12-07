@@ -23,7 +23,7 @@ class Setting extends Model
         'email_notifications_enabled' => '0',
         'notify_low_stock' => '1',
         'recycle_retention_days' => '30',
-        'backup_retention_days' => '14',
+        'backup_retention_days' => '30',
         'fy_start_month' => '4',
         'company_name' => 'Vasavi Pipes Private Limited',
     ];

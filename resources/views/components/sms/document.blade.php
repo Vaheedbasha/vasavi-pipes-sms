@@ -2,6 +2,7 @@
 <!DOCTYPE html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}"
       x-data="tallstackui_darkTheme({ default: 'light' })"
+      @auth x-init="$watch('darkTheme', (dark) => window.smsSaveTheme && window.smsSaveTheme(dark ? 'dark' : 'light'))" @endauth
       x-bind:class="{ 'dark': darkTheme }">
 <head>
     <meta charset="utf-8">
@@ -12,6 +13,21 @@
     <script>
         (function () {
             try {
+                @auth
+                // The account's saved choice wins, so the same theme follows the user to any browser.
+                var saved = @json(auth()->user()->theme);
+                if (saved) localStorage.setItem('dark-theme', saved);
+                window.smsTheme = saved;
+                window.smsSaveTheme = function (theme) {
+                    if (theme === window.smsTheme) return;
+                    window.smsTheme = theme;
+                    fetch(@json(route('sms.theme')), {
+                        method: 'POST', credentials: 'same-origin',
+                        headers: {'X-CSRF-TOKEN': @json(csrf_token()), 'Accept': 'application/json', 'Content-Type': 'application/json'},
+                        body: JSON.stringify({theme: theme}),
+                    }).catch(function () {});
+                };
+                @endauth
                 var t = localStorage.getItem('dark-theme');
                 // Default is light until the dark palette is approved (docs/05 §3).
                 var dark = t === 'dark' || t === 'true' || (t === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);

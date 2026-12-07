@@ -83,7 +83,7 @@ Each environment has its own `.env`, database, application key, mail configurati
 - Daily database and uploaded-document backups are required.
 - Cloudflare R2 is the selected independent backup destination.
 - Keep backup credentials outside source code and encrypt/protect backup objects.
-- Define retention and restore-test schedule with the owner before production sign-off.
+- Retention is 30 days of daily backups by default (Settings) and the restore test runs monthly and after each database-changing deployment (decision C6, docs/08).
 - A backup is not considered verified until a restore test succeeds.
 
 ## 9. Deployment rule

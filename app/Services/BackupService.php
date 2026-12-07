@@ -111,7 +111,7 @@ class BackupService
     public static function prune(): int
     {
         $disk = Storage::disk(self::disk());
-        $cutoff = now()->subDays(Setting::int('backup_retention_days', 14))->getTimestamp();
+        $cutoff = now()->subDays(Setting::int('backup_retention_days', 30))->getTimestamp();
         $removed = 0;
 
         foreach ($disk->files('db') as $file) {

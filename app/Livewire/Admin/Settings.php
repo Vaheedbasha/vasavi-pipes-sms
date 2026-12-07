@@ -34,7 +34,7 @@ class Settings extends Component
 
     public int $recycle_retention_days = 30;
 
-    public int $backup_retention_days = 14;
+    public int $backup_retention_days = 30;
 
     public bool $demoLoadOpen = false;
 
@@ -54,7 +54,7 @@ class Settings extends Component
         $this->notification_email = (string) Setting::get('notification_email');
         $this->email_notifications_enabled = Setting::get('email_notifications_enabled') === '1';
         $this->recycle_retention_days = Setting::int('recycle_retention_days', 30);
-        $this->backup_retention_days = Setting::int('backup_retention_days', 14);
+        $this->backup_retention_days = Setting::int('backup_retention_days', 30);
     }
 
     public function save(): void

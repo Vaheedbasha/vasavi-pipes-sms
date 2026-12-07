@@ -81,7 +81,13 @@ class RecycleBin
     {
         $days = Setting::int('recycle_retention_days', 30);
 
-        return RecycleBinItem::query()->where('deleted_at', '<', now()->subDays($days))->delete();
+        $purged = RecycleBinItem::query()->where('deleted_at', '<', now()->subDays($days))->delete();
+
+        if ($purged > 0) {
+            AuditLogger::record('recyclebin.auto_purged', null, after: ['items' => $purged, 'retention_days' => $days]);
+        }
+
+        return $purged;
     }
 
     private static function admin(User $actor): void

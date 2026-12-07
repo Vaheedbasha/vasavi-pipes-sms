@@ -19,7 +19,7 @@ class EnsureActiveUser
         abort_unless($user && $user->is_active && $user->role, 403, 'Your account is disabled.');
 
         if ($user->must_change_password
-            && ! $request->routeIs('sms.password', 'sms.logout')
+            && ! $request->routeIs('sms.password', 'sms.logout', 'sms.theme')
             && ! str_starts_with((string) $request->route()?->getName(), 'livewire.')) {
             return redirect()->route('sms.password');
         }

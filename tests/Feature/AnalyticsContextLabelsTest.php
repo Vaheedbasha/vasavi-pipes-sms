@@ -6,9 +6,7 @@ use App\Models\Category;
 use App\Models\Item;
 use App\Models\Uom;
 use App\Models\User;
-use App\Reports\ReportRegistry;
 use App\Services\Analytics\AnalyticsContext;
-use App\Services\ReportExporter;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -35,18 +33,5 @@ class AnalyticsContextLabelsTest extends TestCase
         $this->assertStringContainsString('Period: FY 2026-27', $line);
         $this->assertStringContainsString("Item: {$this->item->code} – Ball Bearing 6205", $line);
         $this->assertStringContainsString('all departments', AnalyticsContext::line(['fy' => 2026]), 'unfiltered says so explicitly');
-    }
-
-    public function test_detailed_reports_describe_filters_in_names_not_ids(): void
-    {
-        $text = ReportExporter::describeFilters(['item_id' => $this->item->id, 'from' => '2026-04-01', 'to' => '2026-12-06'], null);
-
-        $this->assertStringContainsString('Item: '.$this->item->code.' – Ball Bearing 6205', $text);
-        $this->assertStringContainsString('Period: 2026-04-01 to 2026-12-06', $text);
-        $this->assertStringNotContainsString('item_id', $text);
-        $this->assertSame('No filters — all records', ReportExporter::describeFilters([], null));
-
-        $file = ReportExporter::export(ReportRegistry::find('outward'), $this->admin, 'xlsx', ['item_id' => $this->item->id]);
-        $this->assertStringContainsString(strtolower($this->item->code), $file['filename']);
     }
 }

@@ -170,9 +170,9 @@ Do not use one generic status field to represent unrelated state machines if tha
 
 ## Phase 8C/8D — Exports, charts and UI polish
 
-- `App\Services\ReportExporter`: Excel (PhpSpreadsheet) and PDF (dompdf) for every report. Report viewer **Export** menu: *filtered view* (current filters + search) and *export all*. Rows come from `Report::cursor()`, so Operator exports never contain money columns. Text cells are written as explicit strings (no formula injection). PDF is capped at 2,000 rows (Excel has no cap). Every export writes an `report.exported` audit entry.
+- `App\Services\AnalyticsExporter`: Excel (PhpSpreadsheet, native charts) and PDF (dompdf, chart images) for the four analytics pages. Report viewer **Export** menu: *filtered view* (current filters + search) and *export all*. Rows come from `Report::cursor()`, so Operator exports never contain money columns. Text cells are written as explicit strings (no formula injection). PDF is capped at 2,000 rows (Excel has no cap). Every export writes an `report.exported` audit entry.
 - Dashboard charts (Chart.js through the `<x-sms.chart>` wrapper): Inward vs Outward activity, Stock health (all roles); Net consumption trend and Consumption by Department (Admin only).
-- Theme: hover lift/accent KPI cards, motion, and a navy-tinted dark palette (**proposed; still pending owner approval**).
+- Theme: hover lift/accent KPI cards, motion, and a navy-tinted dark palette (approved 2026-12-07). The light/dark choice is stored on the account (`users.theme`).
 
 ## Phase 9 — Administration
 

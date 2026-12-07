@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Auth\LogoutController;
+use App\Http\Controllers\ThemePreferenceController;
 use App\Livewire\Admin\AuditTrail;
 use App\Livewire\Admin\RecycleBinPage;
 use App\Livewire\Admin\Settings;
@@ -42,6 +43,7 @@ Route::prefix('app')->name('sms.')->group(function () {
     // Signed in and active. A pending temporary password confines the user to /app/password and sign-out.
     Route::middleware(['auth', 'active'])->group(function () {
         Route::post('/logout', LogoutController::class)->name('logout');
+        Route::post('/theme', ThemePreferenceController::class)->name('theme');
         Route::get('/password', ChangePassword::class)->name('password');
 
         Route::get('/', Home::class)->name('home');

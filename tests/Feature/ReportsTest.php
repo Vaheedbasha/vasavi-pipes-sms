@@ -12,11 +12,8 @@ use App\Models\User;
 use App\Reports\ReportRegistry;
 use App\Services\OpeningStockService;
 use App\Services\OutwardService;
-use App\Services\ReportExporter;
-use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Storage;
-use PhpOffice\PhpSpreadsheet\IOFactory;
 use Tests\TestCase;
 
 class ReportsTest extends TestCase
@@ -97,85 +94,10 @@ class ReportsTest extends TestCase
         $this->assertArrayNotHasKey('stock_value', ReportRegistry::find('current-stock')->columns($this->operator));
     }
 
-    public function test_consumption_reports_are_admin_only(): void
-    {
-        $keys = ReportRegistry::availableTo($this->operator)->map->key()->all();
-        $this->assertNotContains('department-consumption', $keys);
-        $this->assertContains('current-stock', $keys);
-
-        $this->expectException(AuthorizationException::class);
-        ReportRegistry::find('department-consumption')->paginate($this->operator, [], null, null, 'asc', 1, 25);
-    }
-
-    public function test_outward_report_filters_by_department_and_period(): void
-    {
-        $report = ReportRegistry::find('outward');
-
-        $this->assertSame(1, $report->paginate($this->admin, ['department_id' => $this->extrusion->id], null, null, 'asc', 1, 25)->total());
-        $this->assertSame(0, $report->paginate($this->admin, ['from' => now()->toDateString()], null, null, 'asc', 1, 25)->total());
-        $this->assertSame(1, $report->paginate($this->admin, ['machine_id' => 'none'], null, null, 'asc', 1, 25)->total());
-    }
-
-    public function test_ledger_report_lists_movements_and_search_escapes_wildcards(): void
-    {
-        $report = ReportRegistry::find('stock-ledger');
-
-        $this->assertSame(3, $report->paginate($this->admin, [], null, null, 'asc', 1, 25)->total());
-        $this->assertSame(0, $report->paginate($this->admin, [], '%', null, 'asc', 1, 25)->total());
-    }
-
-    public function test_month_and_financial_year_groupings(): void
-    {
-        $month = ReportRegistry::find('month-wise-consumption')->paginate($this->admin, [], null, null, 'asc', 1, 25);
-        $this->assertSame(1, $month->total());
-        $this->assertSame(now()->subDays(5)->format('F'), $month->items()[0]['period']);
-
-        $fy = ReportRegistry::find('financial-year-consumption')->paginate($this->admin, [], null, null, 'asc', 1, 25);
-        $this->assertStringStartsWith('FY ', $fy->items()[0]['period']);
-        $this->assertSame('6000.00', $fy->items()[0]['net_value']);
-    }
-
     public function test_every_report_runs_for_admin(): void
     {
         foreach (ReportRegistry::all() as $report) {
             $this->assertNotNull($report->paginate($this->admin, [], null, null, 'asc', 1, 10), $report->key());
         }
-    }
-
-    public function test_xlsx_export_for_admin_has_money_and_is_audited(): void
-    {
-        $file = ReportExporter::export(ReportRegistry::find('current-stock'), $this->admin, 'xlsx');
-
-        $this->assertStringStartsWith('PK', $file['content']);
-        $path = tempnam(sys_get_temp_dir(), 'x');
-        file_put_contents($path, $file['content']);
-        $sheet = IOFactory::load($path)->getActiveSheet();
-        @unlink($path);
-        $headers = array_column($sheet->rangeToArray('A5:J5'), 0);
-        $this->assertContains('Stock value', $sheet->rangeToArray('A5:J5')[0]);
-        $this->assertSame(2, $sheet->getHighestRow() - 5);
-        $this->assertDatabaseHas('audit_logs', ['action' => 'report.exported']);
-    }
-
-    public function test_operator_export_contains_no_money_and_filtered_export_respects_filters(): void
-    {
-        $file = ReportExporter::export(ReportRegistry::find('current-stock'), $this->operator, 'xlsx', ['low_stock' => true], null);
-        $path = tempnam(sys_get_temp_dir(), 'x');
-        file_put_contents($path, $file['content']);
-        $sheet = IOFactory::load($path)->getActiveSheet();
-        @unlink($path);
-
-        $this->assertNotContains('Stock value', $sheet->rangeToArray('A5:J5')[0]);
-        $this->assertNotContains('Avg cost', $sheet->rangeToArray('A5:J5')[0]);
-        $this->assertSame(1, $sheet->getHighestRow() - 5);
-    }
-
-    public function test_pdf_export_and_admin_only_report_refused_for_operator(): void
-    {
-        $file = ReportExporter::export(ReportRegistry::find('outward'), $this->admin, 'pdf');
-        $this->assertStringStartsWith('%PDF', $file['content']);
-
-        $this->expectException(AuthorizationException::class);
-        ReportExporter::export(ReportRegistry::find('item-consumption'), $this->operator, 'pdf');
     }
 }

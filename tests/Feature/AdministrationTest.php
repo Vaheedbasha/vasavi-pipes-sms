@@ -97,6 +97,8 @@ class AdministrationTest extends TestCase
         RecycleBinItem::query()->update(['deleted_at' => now()->subDays(40)]);
 
         $this->assertSame(1, RecycleBin::purgeExpired());
+        $this->assertDatabaseHas('audit_logs', ['action' => 'recyclebin.auto_purged']);
+        $this->assertSame(0, RecycleBin::purgeExpired());
     }
 
     public function test_admin_notifications_reach_admins_only(): void

@@ -87,7 +87,7 @@ Use consistent labels and visual treatments for Draft, Pending Approval, Approve
 
 - Support both themes.
 - Provide an obvious theme toggle.
-- Persist the user's preference using an appropriate supported preference mechanism.
+- Persist the user's preference on their account (`users.theme`) and in the browser, so it follows them to any device. The dark palette is approved (docs/08).
 - Check contrast, table readability, status colors and form controls in both themes.
 
 ## 10. TallStackUI implementation (owner-approved 2026-12-07; supersedes "Filament-first")

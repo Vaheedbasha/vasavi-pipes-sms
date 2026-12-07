@@ -228,6 +228,11 @@ What changed:
 ### Defect found and fixed during M9
 1. The reorder chart disappeared when every low item was completely out of stock (an all-zero chart is normally dropped). Charts can now keep their zeros when the zeros are the message.
 
+### Follow-up decisions applied after M9 (owner said to go with the best options, 2026-12-07)
+- **C1, C3, C6, C10 and the dark palette are closed** (decision log in docs/08). Backup retention default is now 30 days; the Recycle Bin's automatic purge is written to the Audit Trail.
+- **Theme preference per account:** new `users.theme` column (migration `2026_12_07_000003`), saved by `POST /app/theme` when the user toggles light/dark and applied before first paint on any browser. Checked in a real browser: toggling dark in one browser opened dark in a brand-new browser profile for the same account. `ThemePreferenceTest` (5 tests).
+- **Unused report code removed:** `ReportExporter` and the Outward, Stock Ledger and consumption-group detail reports no longer exist; the registry keeps only the Current Stock and Inward detail tables the analytics pages use.
+
 ### Before deploying
 - The migration `2026_12_07_000002_drop_returns_and_verification_tables` drops the Returns, Supplier Returns and Stock Verification source tables on the live database (ledger rows stay). Take a backup first.
 - Run `composer install --no-dev` on the server so the removed packages are removed there too; the deploy script already does this.
