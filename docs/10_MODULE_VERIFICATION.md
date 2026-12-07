@@ -106,6 +106,28 @@ Users, Audit Trail, Recycle Bin and Settings under `/app/admin/*` (Admin only, `
 1. Restore did nothing: the page asked for the policy's `update` ability, which is deliberately false. Added a `restore` ability.
 2. Role select displayed "Admin" while the model was empty; added an explicit "Choose a role" option.
 
+## Milestone 4: Master Management (2026-12-07)
+
+### What was built
+Units of Measure, Categories, Departments, Machines, Suppliers and Items under `/app/masters/*`, all on `HasDataTable` plus the new `ManagesMasterRecords` trait (one add/edit modal, activate/deactivate with confirmation, and for Category, Item and Supplier the submit / approve / reject workflow). Shared pieces: `<x-sms.master-actions>`, `<x-sms.reject-modal>`, `<x-sms.filter-select>`, a sticky Actions column in wide tables.
+Authorisation is the existing model policies (UOM, Department and Machine are Admin-only; Operators receive 403). `toggleActive` was added to those three policies. Operators see approved records plus their own and never receive WAC or stock value.
+Business rules carried over unchanged: unique names, machine linked to at least one active department, item name unique per category, item UOM locked once stock movements exist, only approved and active categories/UOMs selectable, supplier phone/GSTIN validation.
+
+### Gate results
+| Check | Result |
+|---|---|
+| Automated tests (MasterScreensTest, 14 tests) | Passed |
+| Functional: add/edit/deactivate each master; Operator draft, submit, Admin reject with reason, resubmit, approve | Passed (tests) |
+| Functional: modals, validation messages and the deactivate confirmation in the browser, 1440 light and 390 dark | Passed |
+| Visual: 6 pages x 5 viewports x light and dark as Admin (60 captures) | Passed after fix 1 below; representative screenshots inspected |
+| Visual: Categories, Suppliers, Items as Stores Operator (30 captures) | Passed; no cost columns shown |
+| Role check: Operator 403 on UOM, Departments, Machines; Operator 200 on Categories, Suppliers, Items | Passed |
+
+### Defects found and fixed during M4
+1. Items page scrolled sideways on phones: an absolutely positioned screen-reader span inside the table was widening the page. The scroll container is now `position: relative`.
+2. Admin Actions column was off-screen on 1366 px: it now stays pinned at the right edge.
+3. "Items below minimum" now counts approved items that have no ledger balance yet as zero stock.
+
 ## Visual regression harness
 
 Dev-only Playwright (`@playwright/test`, Chromium headless shell downloaded to the user profile, approved by the owner 2026-12-07).

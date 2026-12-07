@@ -95,12 +95,12 @@ class Navigation
                 ['label' => 'Stock Ledger', 'icon' => 'book-open', 'path' => '/admin/stock-movements', 'can' => ['viewAny', StockMovement::class]],
             ]],
             ['label' => 'Master Management', 'icon' => 'rectangle-stack', 'items' => [
-                ['label' => 'Units of Measure', 'icon' => 'scale', 'path' => '/admin/uoms', 'can' => ['viewAny', Uom::class]],
-                ['label' => 'Categories', 'icon' => 'tag', 'path' => '/admin/categories', 'can' => ['viewAny', Category::class]],
-                ['label' => 'Departments', 'icon' => 'building-office', 'path' => '/admin/departments', 'can' => ['viewAny', Department::class]],
-                ['label' => 'Machines', 'icon' => 'cog-8-tooth', 'path' => '/admin/machines', 'can' => ['viewAny', Machine::class]],
-                ['label' => 'Suppliers', 'icon' => 'building-storefront', 'path' => '/admin/suppliers', 'can' => ['viewAny', Supplier::class]],
-                ['label' => 'Items', 'icon' => 'cube', 'path' => '/admin/items', 'can' => ['viewAny', Item::class]],
+                ['label' => 'Units of Measure', 'icon' => 'scale', 'route' => 'sms.masters.uoms', 'can' => ['viewAny', Uom::class]],
+                ['label' => 'Categories', 'icon' => 'tag', 'route' => 'sms.masters.categories', 'can' => ['viewAny', Category::class]],
+                ['label' => 'Departments', 'icon' => 'building-office', 'route' => 'sms.masters.departments', 'can' => ['viewAny', Department::class]],
+                ['label' => 'Machines', 'icon' => 'cog-8-tooth', 'route' => 'sms.masters.machines', 'can' => ['viewAny', Machine::class]],
+                ['label' => 'Suppliers', 'icon' => 'building-storefront', 'route' => 'sms.masters.suppliers', 'can' => ['viewAny', Supplier::class]],
+                ['label' => 'Items', 'icon' => 'cube', 'route' => 'sms.masters.items', 'can' => ['viewAny', Item::class]],
             ]],
             ['label' => 'Cost Centre Management', 'icon' => 'banknotes', 'items' => [
                 ['label' => 'Cost Centre Consumption', 'icon' => 'banknotes', 'path' => '/admin/cost-centre/consumption', 'can' => 'admin'],

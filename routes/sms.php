@@ -8,6 +8,12 @@ use App\Livewire\Admin\Users;
 use App\Livewire\Auth\ChangePassword;
 use App\Livewire\Auth\Login;
 use App\Livewire\Home;
+use App\Livewire\Masters\Categories;
+use App\Livewire\Masters\Departments;
+use App\Livewire\Masters\Items;
+use App\Livewire\Masters\Machines;
+use App\Livewire\Masters\Suppliers;
+use App\Livewire\Masters\Uoms;
 use App\Livewire\StyleGuide;
 use Illuminate\Support\Facades\Route;
 
@@ -24,6 +30,16 @@ Route::prefix('app')->name('sms.')->group(function () {
         Route::get('/password', ChangePassword::class)->name('password');
 
         Route::get('/', Home::class)->name('home');
+
+        // Master Management (each screen authorises through its policy: Admin-only masters return 403 to Operators).
+        Route::prefix('masters')->name('masters.')->group(function () {
+            Route::get('/uoms', Uoms::class)->name('uoms');
+            Route::get('/categories', Categories::class)->name('categories');
+            Route::get('/departments', Departments::class)->name('departments');
+            Route::get('/machines', Machines::class)->name('machines');
+            Route::get('/suppliers', Suppliers::class)->name('suppliers');
+            Route::get('/items', Items::class)->name('items');
+        });
 
         // Administration & Control (Admin only; each screen also authorises through its policy).
         Route::prefix('admin')->name('admin.')->middleware('can:admin-only')->group(function () {

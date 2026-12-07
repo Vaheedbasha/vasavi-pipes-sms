@@ -28,6 +28,11 @@ class DepartmentPolicy
         return $user->isAdmin();
     }
 
+    public function toggleActive(User $user, Department $department): bool
+    {
+        return $user->isAdmin();
+    }
+
     // Deactivate, never delete: referenced by posted transactions.
     public function delete(User $user, Department $department): bool
     {

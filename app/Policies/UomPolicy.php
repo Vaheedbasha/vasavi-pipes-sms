@@ -28,6 +28,11 @@ class UomPolicy
         return $user->isAdmin();
     }
 
+    public function toggleActive(User $user, Uom $uom): bool
+    {
+        return $user->isAdmin();
+    }
+
     // UOMs are deactivated, never deleted (they will be referenced by Items).
     public function delete(User $user, Uom $uom): bool
     {

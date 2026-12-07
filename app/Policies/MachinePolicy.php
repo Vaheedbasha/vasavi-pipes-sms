@@ -28,6 +28,11 @@ class MachinePolicy
         return $user->isAdmin();
     }
 
+    public function toggleActive(User $user, Machine $machine): bool
+    {
+        return $user->isAdmin();
+    }
+
     // Deactivate, never delete: referenced by posted transactions.
     public function delete(User $user, Machine $machine): bool
     {
