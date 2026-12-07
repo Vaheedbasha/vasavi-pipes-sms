@@ -215,5 +215,6 @@
     box-shadow: -6px 0 6px -6px rgb(0 0 0 / 0.18);
 }
 .sms-scroll th.sms-sticky-end {
-    background: var(--sms-surface-2);
+    /* Same tint as the rest of the header row (bg-surface-2/60 over the panel). */
+    background: color-mix(in srgb, var(--sms-surface-2) 60%, var(--sms-surface));
 }

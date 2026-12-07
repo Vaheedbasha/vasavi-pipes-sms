@@ -7,22 +7,16 @@
         </x-slot:actions>
     </x-sms.page-header>
 
-    <x-sms.data-table
+    <x-sms.data-table compact
         :columns="array_values(array_filter([
-            ['key' => 'code', 'label' => 'Code', 'sortable' => true],
             ['key' => 'name', 'label' => 'Item', 'sortable' => true],
-            ['key' => 'category', 'label' => 'Category'],
-            ['key' => 'uom', 'label' => 'UOM'],
-            ['key' => 'min', 'label' => 'Min. stock', 'sortable' => true, 'align' => 'right'],
             ['key' => 'stock', 'label' => 'In stock', 'align' => 'right'],
-            $admin ? ['key' => 'wac', 'label' => 'WAC', 'align' => 'right'] : null,
-            $admin ? ['key' => 'value', 'label' => 'Stock value', 'align' => 'right'] : null,
-            ['key' => 'status', 'label' => 'Approval', 'sortable' => true],
-            ['key' => 'active', 'label' => 'In use'],
-            ['key' => 'actions', 'label' => 'Actions', 'align' => 'right', 'class' => 'sms-sticky-end'],
+            $admin ? ['key' => 'value', 'label' => 'Stock value', 'align' => 'right', 'class' => 'hidden md:table-cell'] : null,
+            ['key' => 'status', 'label' => 'Status', 'sortable' => true, 'class' => 'hidden md:table-cell'],
+            ['key' => 'actions', 'label' => 'Actions', 'align' => 'right', 'class' => 'hidden md:table-cell'],
         ]))"
         :rows="$rows" :sort-by="$sortBy" :sort-dir="$sortDir" :term="$search" :chips="$chips" :per-page="$perPage"
-        placeholder="Search code, item or category" empty-icon="cube" empty-title="No items yet" empty-description="Add the first item with its category, unit and minimum stock.">
+        placeholder="Search item, code or category" empty-icon="cube" empty-title="No items yet" empty-description="Add the first item with its category, unit and minimum stock.">
 
         <x-slot:filters>
             <x-sms.filter-select label="Filter by category" wire:model.live="filters.category">
@@ -35,8 +29,8 @@
                 <option value="">Any stock level</option>
                 <option value="low">At or below minimum</option>
             </x-sms.filter-select>
-            <x-sms.filter-select label="Filter by approval status" wire:model.live="filters.status">
-                <option value="">Any approval status</option>
+            <x-sms.filter-select label="Filter by status" wire:model.live="filters.status">
+                <option value="">Any status</option>
                 @foreach ($statuses as $s)
                     <option value="{{ $s->value }}">{{ $s->label() }}</option>
                 @endforeach
@@ -49,27 +43,35 @@
                 $low = $row->status === \App\Enums\ApprovalStatus::Approved && $qty <= (float) $row->min_stock;
             @endphp
             <tr wire:key="item-{{ $row->id }}">
-                <td class="whitespace-nowrap px-3 py-2.5 font-mono text-xs text-muted">{{ $row->code }}</td>
-                <td class="px-3 py-2.5">
+                <td class="px-2 py-2.5 sm:px-3">
                     <span class="font-medium">{{ $row->name }}</span>
+                    <span class="mt-0.5 block text-xs text-muted"><span class="font-mono">{{ $row->code }}</span> · {{ $row->category?->name }}</span>
                     @if ($row->status === \App\Enums\ApprovalStatus::Rejected && $row->rejection_reason)
                         <span class="mt-0.5 block text-xs text-danger">Rejected: {{ $row->rejection_reason }}</span>
                     @endif
+                    {{-- On phones the status, value and actions live under the name instead of in their own columns. --}}
+                    <div class="mt-1.5 space-y-1 md:hidden">
+                        @if ($admin)
+                            <span class="block text-xs text-muted tabular-nums">Value ₹{{ number_format((float) ($row->balance?->stock_value ?? 0), 2) }} · WAC ₹{{ number_format((float) ($row->balance?->wac ?? 0), 2) }}</span>
+                        @endif
+                        <x-sms.master-status :row="$row" />
+                        <x-sms.master-actions :row="$row" approval align="start" />
+                    </div>
                 </td>
-                <td class="px-3 py-2.5 text-muted">{{ $row->category?->name }}</td>
-                <td class="whitespace-nowrap px-3 py-2.5 text-muted">{{ $row->uom?->name }}</td>
-                <td class="px-3 py-2.5 text-right tabular-nums text-muted">{{ number_format((float) $row->min_stock, 2) }}</td>
-                <td class="whitespace-nowrap px-3 py-2.5 text-right tabular-nums">
+                <td class="whitespace-nowrap px-2 py-2.5 sm:px-3 text-right tabular-nums">
                     <span @class(['font-medium', 'text-danger' => $low])>{{ number_format($qty, 2) }}</span>
-                    @if ($low) <x-icon name="exclamation-triangle" class="ml-1 inline size-4 text-danger" /><span class="sr-only">At or below minimum</span> @endif
+                    <span class="text-xs text-muted">{{ $row->uom?->name }}</span>
+                    @if ($low) <x-icon name="exclamation-triangle" class="ml-0.5 inline size-4 text-danger" /><span class="sr-only">At or below minimum</span> @endif
+                    <span class="mt-0.5 block text-xs text-muted">Min. {{ number_format((float) $row->min_stock, 2) }}</span>
                 </td>
                 @if ($admin)
-                    <td class="px-3 py-2.5 text-right tabular-nums">₹{{ number_format((float) ($row->balance?->wac ?? 0), 2) }}</td>
-                    <td class="px-3 py-2.5 text-right tabular-nums">₹{{ number_format((float) ($row->balance?->stock_value ?? 0), 2) }}</td>
+                    <td class="hidden whitespace-nowrap px-2 py-2.5 text-right tabular-nums sm:px-3 md:table-cell">
+                        ₹{{ number_format((float) ($row->balance?->stock_value ?? 0), 2) }}
+                        <span class="mt-0.5 block text-xs text-muted">WAC ₹{{ number_format((float) ($row->balance?->wac ?? 0), 2) }}</span>
+                    </td>
                 @endif
-                <td class="px-3 py-2.5"><x-sms.status-badge :status="$row->status" /></td>
-                <td class="px-3 py-2.5"><x-sms.status-badge :status="$row->is_active ? 'active' : 'disabled'" /></td>
-                <td class="sms-sticky-end whitespace-nowrap px-3 py-2.5 text-right"><x-sms.master-actions :row="$row" approval /></td>
+                <td class="hidden px-2 py-2.5 sm:px-3 md:table-cell"><x-sms.master-status :row="$row" /></td>
+                <td class="sms-sticky-end hidden px-2 py-2.5 sm:px-3 md:table-cell"><x-sms.master-actions :row="$row" approval /></td>
             </tr>
         @endforeach
     </x-sms.data-table>

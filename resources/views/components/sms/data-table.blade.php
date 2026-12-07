@@ -1,6 +1,7 @@
 @props([
     'columns',            // [['key' => 'name', 'label' => 'Name', 'sortable' => true, 'align' => 'left|right', 'class' => '']]
     'rows',               // paginator
+    'compact' => false,   // true: no minimum width, for few-column tables that already fit a phone
     'sortBy' => '',
     'sortDir' => 'asc',
     'search' => true,
@@ -49,13 +50,13 @@
     @endif
 
     <div class="sms-scroll overflow-x-auto" wire:loading.class="opacity-60" wire:target="search,filters,sort,perPage,gotoPage,previousPage,nextPage">
-        <table class="w-full min-w-[40rem] text-sm">
+        <table @class(['w-full text-sm', 'min-w-[40rem]' => ! $compact])>
             <thead class="border-b border-line bg-surface-2/60 text-xs uppercase tracking-wide text-muted">
                 <tr>
                     @foreach ($columns as $col)
                         @php $active = ($col['sortable'] ?? false) && $sortBy === $col['key']; @endphp
                         <th scope="col" @if ($active) aria-sort="{{ $sortDir === 'asc' ? 'ascending' : 'descending' }}" @endif
-                            @class(['whitespace-nowrap px-3 py-2 font-medium', 'text-right' => ($col['align'] ?? 'left') === 'right', 'text-left' => ($col['align'] ?? 'left') !== 'right', $col['class'] ?? ''])>
+                            @class(['whitespace-nowrap px-2 py-2 font-medium sm:px-3', 'text-right' => ($col['align'] ?? 'left') === 'right', 'text-left' => ($col['align'] ?? 'left') !== 'right', $col['class'] ?? ''])>
                             @if ($col['sortable'] ?? false)
                                 <button type="button" wire:click="sort('{{ $col['key'] }}')" class="inline-flex items-center gap-1 uppercase tracking-wide hover:text-ink">
                                     {{ $col['label'] }}

@@ -1,6 +1,8 @@
-@props(['row', 'approval' => false])
+@props(['row', 'approval' => false, 'align' => 'end'])
 
-{{-- Row actions of a master record. Each is shown only when the model policy allows it for this user and record. --}}
+{{-- Row actions of a master record. Each is shown only when the model policy allows it for this user and record.
+     A wrapping row; align="start" is used inside a cell on phones. --}}
+<div @class(['flex flex-wrap items-center gap-1', 'justify-end' => $align === 'end', '-ml-1.5' => $align === 'start'])>
 @can('update', $row)
     <x-sms.row-action wire:click="openEdit({{ $row->id }})">Edit</x-sms.row-action>
 @endcan
@@ -20,3 +22,4 @@
         <x-sms.row-action tone="success" wire:click="toggle({{ $row->id }})">Activate</x-sms.row-action>
     @endif
 @endcan
+</div>

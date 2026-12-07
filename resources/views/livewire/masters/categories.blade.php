@@ -7,21 +7,19 @@
         </x-slot:actions>
     </x-sms.page-header>
 
-    <x-sms.data-table
+    <x-sms.data-table compact
         :columns="[
-            ['key' => 'code', 'label' => 'Code', 'sortable' => true],
             ['key' => 'name', 'label' => 'Category', 'sortable' => true],
             ['key' => 'items', 'label' => 'Items', 'sortable' => true, 'align' => 'right'],
-            ['key' => 'status', 'label' => 'Approval', 'sortable' => true],
-            ['key' => 'active', 'label' => 'In use'],
-            ['key' => 'actions', 'label' => 'Actions', 'align' => 'right', 'class' => 'sms-sticky-end'],
+            ['key' => 'status', 'label' => 'Status', 'sortable' => true, 'class' => 'hidden md:table-cell'],
+            ['key' => 'actions', 'label' => 'Actions', 'align' => 'right', 'class' => 'hidden md:table-cell'],
         ]"
         :rows="$rows" :sort-by="$sortBy" :sort-dir="$sortDir" :term="$search" :chips="$chips" :per-page="$perPage"
         placeholder="Search code or name" empty-icon="tag" empty-title="No categories yet" empty-description="Add the first category, for example Bearings or Electrical.">
 
         <x-slot:filters>
-            <x-sms.filter-select label="Filter by approval status" wire:model.live="filters.status">
-                <option value="">Any approval status</option>
+            <x-sms.filter-select label="Filter by status" wire:model.live="filters.status">
+                <option value="">Any status</option>
                 @foreach ($statuses as $s)
                     <option value="{{ $s->value }}">{{ $s->label() }}</option>
                 @endforeach
@@ -30,18 +28,20 @@
 
         @foreach ($rows as $row)
             <tr wire:key="cat-{{ $row->id }}">
-                <td class="whitespace-nowrap px-3 py-2.5 font-mono text-xs text-muted">{{ $row->code }}</td>
-                <td class="px-3 py-2.5">
+                <td class="px-2 py-2.5 sm:px-3">
                     <span class="font-medium">{{ $row->name }}</span>
-                    @if ($row->description) <span class="block text-xs text-muted">{{ $row->description }}</span> @endif
+                    <span class="mt-0.5 block text-xs text-muted"><span class="font-mono">{{ $row->code }}</span>@if ($row->description) · {{ $row->description }}@endif</span>
                     @if ($row->status === \App\Enums\ApprovalStatus::Rejected && $row->rejection_reason)
                         <span class="mt-0.5 block text-xs text-danger">Rejected: {{ $row->rejection_reason }}</span>
                     @endif
+                    <div class="mt-1.5 space-y-1 md:hidden">
+                        <x-sms.master-status :row="$row" />
+                        <x-sms.master-actions :row="$row" approval align="start" />
+                    </div>
                 </td>
-                <td class="px-3 py-2.5 text-right tabular-nums text-muted">{{ $row->items_count }}</td>
-                <td class="px-3 py-2.5"><x-sms.status-badge :status="$row->status" /></td>
-                <td class="px-3 py-2.5"><x-sms.status-badge :status="$row->is_active ? 'active' : 'disabled'" /></td>
-                <td class="sms-sticky-end whitespace-nowrap px-3 py-2.5 text-right"><x-sms.master-actions :row="$row" approval /></td>
+                <td class="px-2 py-2.5 sm:px-3 text-right tabular-nums text-muted">{{ $row->items_count }}</td>
+                <td class="hidden px-2 py-2.5 sm:px-3 md:table-cell"><x-sms.master-status :row="$row" /></td>
+                <td class="sms-sticky-end hidden px-2 py-2.5 sm:px-3 md:table-cell"><x-sms.master-actions :row="$row" approval /></td>
             </tr>
         @endforeach
     </x-sms.data-table>
