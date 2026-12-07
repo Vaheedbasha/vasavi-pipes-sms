@@ -47,7 +47,7 @@ hPanel > Advanced > Cron Jobs, every minute:
 `cd /home/u422645837/domains/steady-skyblue-mole-05.hostingersite.com/vasavi-sms && php artisan schedule:run`
 
 ## 5. Check
-Open the site URL, sign in as the Admin, then Settings > "Run backup now". Do NOT load demo data on the server.
+Open the site URL, sign in as the Admin, then Settings > "Run backup now". Demo data: use Settings > "Load demo data" only on an empty system, and "Delete demo data" before real use (it is refused once any real record exists). Never load it after real data is entered.
 
 ## Updating later (every release)
 On your PC (the build output `public/build` is committed, the server has no Node):

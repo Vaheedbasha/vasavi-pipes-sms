@@ -17,6 +17,7 @@ use App\Models\Supplier;
 use App\Models\SupplierReturn;
 use App\Models\Uom;
 use App\Models\User;
+use App\Services\DemoDataManager;
 use App\Services\DepartmentReturnService;
 use App\Services\InwardService;
 use App\Services\OpeningStockService;
@@ -30,7 +31,7 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 /**
- * LOCAL DEVELOPMENT ONLY. Adds a larger, multi-year fictional history (April 2024 to today) on top of the basic
+ * LOCAL DEVELOPMENT ONLY from the command line (the Admin 'Load demo data' button runs it through DemoDataManager, which only allows an empty system). Adds a larger, multi-year fictional history (April 2024 to today) on top of the basic
  * demo set, so the analytics pages, financial-year comparison and exports have realistic volume. Everything goes
  * through the real posting services, so stock, WAC, audit and approvals behave as in production.
  */
@@ -52,7 +53,7 @@ class SeedDemoDataMore extends Command
 
     public function handle(): int
     {
-        if (! app()->environment('local')) {
+        if (! app()->environment('local') && ! DemoDataManager::isRunning()) {
             $this->error('Demo data may only be loaded in the local environment.');
 
             return self::FAILURE;

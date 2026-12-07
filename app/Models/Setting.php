@@ -41,6 +41,12 @@ class Setting extends Model
         Cache::forget('app_settings');
     }
 
+    public static function remove(string ...$keys): void
+    {
+        static::query()->whereIn('key', $keys)->delete();
+        Cache::forget('app_settings');
+    }
+
     public static function int(string $key, int $default): int
     {
         return (int) (static::get($key) ?: $default);

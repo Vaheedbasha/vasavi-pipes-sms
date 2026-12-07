@@ -89,3 +89,12 @@ Each environment has its own `.env`, database, application key, mail configurati
 ## 9. Deployment rule
 
 Do not begin public deployment merely because the login screen works. Deployment readiness requires functional tests, permission tests, stock integrity tests, backup/restore verification, HTTPS, correct private file delivery and reviewed environment configuration.
+
+## Demo data (Admin-only, Settings page)
+
+Owner decision: Settings has **Load demo data** and **Delete demo data** buttons, visible to Admins only.
+
+- Loading is allowed only into an **empty** system (no categories, items, suppliers, departments, machines or stock records). It runs the real posting services and creates a demo Stores Operator login (`operator@vasavi-demo.test`, password shown once). An optional toggle adds ~2.5 years of history (slower).
+- Deleting is allowed only while the data is still the demo set. The moment any business record is created after the demo load finished, deletion is refused permanently, so real posted transactions can never be bulk-deleted.
+- Deleting wipes masters, stock, vouchers and attachments plus the demo operator and the audit/notification rows the load generated. Users, UOMs and settings are kept. A typed confirmation (`DELETE DEMO DATA`) is required, and `demo_data.loaded` / `demo_data.deleted` are audited.
+- Implemented in `App\Services\DemoDataManager`; the `sms:demo-data*` commands remain local-only on the command line.

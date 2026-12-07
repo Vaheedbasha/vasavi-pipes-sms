@@ -17,6 +17,7 @@ use App\Models\Supplier;
 use App\Models\SupplierReturn;
 use App\Models\Uom;
 use App\Models\User;
+use App\Services\DemoDataManager;
 use App\Services\DepartmentReturnService;
 use App\Services\InwardService;
 use App\Services\OpeningStockService;
@@ -29,7 +30,7 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 /**
- * LOCAL DEVELOPMENT ONLY. Builds a believable sample factory dataset by going through the real
+ * LOCAL DEVELOPMENT ONLY from the command line (the Admin 'Load demo data' button runs it through DemoDataManager, which only allows an empty system). Builds a believable sample factory dataset by going through the real
  * services (so stock, WAC, audit and approvals behave exactly as in production). Fictional data.
  */
 class SeedDemoData extends Command
@@ -47,7 +48,7 @@ class SeedDemoData extends Command
 
     public function handle(): int
     {
-        if (! app()->environment('local')) {
+        if (! app()->environment('local') && ! DemoDataManager::isRunning()) {
             $this->error('Demo data may only be loaded in the local environment.');
 
             return self::FAILURE;

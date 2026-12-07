@@ -5,6 +5,7 @@ namespace App\Filament\Pages;
 use App\Models\Setting;
 use App\Services\AuditLogger;
 use App\Services\BackupService;
+use App\Services\DemoDataManager;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Select;
@@ -101,6 +102,50 @@ class SystemSettings extends Page implements HasSchemas
                     abort_unless(static::canAccess(), 403);
                     $r = BackupService::run();
                     Notification::make()->success()->title('Backup created')->body($r['name'])->send();
+                }),
+            Action::make('loadDemo')->label('Load demo data')->icon('heroicon-o-beaker')->color('gray')
+                ->disabled(fn () => DemoDataManager::loadBlockedReason() !== null)
+                ->tooltip(fn () => DemoDataManager::loadBlockedReason())
+                ->modalHeading('Load demo data')
+                ->modalDescription('Fills the EMPTY system with fictional items, suppliers, departments, machines and posted transactions so you can try every screen and report. It also creates a demo Stores Operator login. Delete it again before real use.')
+                ->modalSubmitActionLabel('Load demo data')
+                ->schema([
+                    Toggle::make('extended')->label('Also add ~2.5 years of monthly history (richer reports; can take 1–3 minutes, keep this page open)')->default(false),
+                ])
+                ->action(function (array $data) {
+                    abort_unless(static::canAccess(), 403);
+                    try {
+                        $r = DemoDataManager::load(Auth::user(), (bool) ($data['extended'] ?? false));
+                    } catch (\Throwable $e) {
+                        Notification::make()->danger()->title('Demo data was not loaded')->body($e->getMessage())->persistent()->send();
+
+                        return;
+                    }
+                    Notification::make()->success()->title('Demo data loaded')->persistent()
+                        ->body('Demo Stores Operator login: '.DemoDataManager::OPERATOR_EMAIL.($r['operator_password'] ? ' / password (shown once): '.$r['operator_password'] : ''))
+                        ->send();
+                    $this->redirect(static::getUrl());
+                }),
+            Action::make('deleteDemo')->label('Delete demo data')->icon('heroicon-o-trash')->color('danger')
+                ->disabled(fn () => DemoDataManager::wipeBlockedReason() !== null)
+                ->tooltip(fn () => DemoDataManager::wipeBlockedReason())
+                ->modalHeading('Delete demo data')
+                ->modalDescription('Permanently removes ALL items, suppliers, categories, departments, machines, stock and vouchers, and the demo Stores Operator login. Users, units of measure and settings are kept. This is only allowed while no real record has been added.')
+                ->modalSubmitActionLabel('Delete demo data')
+                ->schema([
+                    TextInput::make('confirm')->label('Type DELETE DEMO DATA to confirm')->required()->rule('in:DELETE DEMO DATA'),
+                ])
+                ->action(function () {
+                    abort_unless(static::canAccess(), 403);
+                    try {
+                        DemoDataManager::wipe(Auth::user());
+                    } catch (\Throwable $e) {
+                        Notification::make()->danger()->title('Demo data was not deleted')->body($e->getMessage())->persistent()->send();
+
+                        return;
+                    }
+                    Notification::make()->success()->title('Demo data deleted')->body('The system is empty and ready for real data.')->send();
+                    $this->redirect(static::getUrl());
                 }),
         ];
     }
