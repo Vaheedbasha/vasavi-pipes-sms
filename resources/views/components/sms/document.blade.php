@@ -28,11 +28,23 @@
                     }).catch(function () {});
                 };
                 @endauth
-                var t = localStorage.getItem('dark-theme');
-                // Default is light until the dark palette is approved (docs/05 §3).
-                var dark = t === 'dark' || t === 'true' || (t === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
-                document.documentElement.classList.toggle('dark', dark);
-                if (localStorage.getItem('sms-sidebar') === '1') document.documentElement.dataset.sidebar = 'collapsed';
+                // Re-applied after every wire:navigate swap: Livewire replaces the <html> attributes with the new page's,
+                // which would drop the `dark` class (and the collapsed-sidebar flag) while Alpine still believes it is set.
+                window.smsApplyShellState = function () {
+                    try {
+                        var t = localStorage.getItem('dark-theme');
+                        // Default is light until the dark palette is approved (docs/05 §3).
+                        var dark = t === 'dark' || t === 'true' || (t === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+                        document.documentElement.classList.toggle('dark', dark);
+                        if (localStorage.getItem('sms-sidebar') === '1') document.documentElement.dataset.sidebar = 'collapsed';
+                        else delete document.documentElement.dataset.sidebar;
+                    } catch (e) {}
+                };
+                window.smsApplyShellState();
+                if (!window.smsShellStateBound) {
+                    window.smsShellStateBound = true;
+                    document.addEventListener('livewire:navigated', window.smsApplyShellState);
+                }
             } catch (e) {}
         })();
     </script>

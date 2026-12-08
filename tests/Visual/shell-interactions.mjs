@@ -122,11 +122,20 @@ check('account menu: Change password + Sign out visible', (await page.getByText(
 await page.screenshot({ path: `${out}/06-account-menu.png` });
 
 // 8. wire:navigate (no full reload)
+const darkBeforeNav = await isDark();
 await page.evaluate(() => (window.__marker = 'alive'));
 await page.getByText('Change password').click();
 await page.waitForURL('**/app/password');
 await page.waitForLoadState('networkidle');
 check('navigate: SPA navigation keeps page state', (await page.evaluate(() => window.__marker)) === 'alive');
+check('theme: dark/light is kept across wire:navigate', (await isDark()) === darkBeforeNav);
+await page.locator('aside a[href$="/app"]').first().click();
+await page.waitForURL((u) => u.pathname.replace(/\/$/, '') === '/app');
+await page.waitForTimeout(500);
+check('theme: still kept after a second wire:navigate', (await isDark()) === darkBeforeNav);
+await page.goBack();
+await page.waitForURL('**/app/password');
+await page.waitForLoadState('networkidle');
 check('navigate: voluntary change form shows current password', (await page.getByLabel(/Current password/i).count()) > 0);
 await page.screenshot({ path: `${out}/07-change-password.png` });
 

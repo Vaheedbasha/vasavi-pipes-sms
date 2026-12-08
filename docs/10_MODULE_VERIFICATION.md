@@ -264,6 +264,10 @@ Overlaps reviewed and deliberately kept: Stock "Received and Issued by Month" (t
 
 The Stock Ledger still held Department Return / Supplier Return / Stock Adjustment rows posted before those modules were removed. A one-off tool (`sms:purge-legacy-ledger`, commit `4bbe804`) deleted them, replayed the ledger so stock, WAC and Outward values stayed consistent, and was run on the dev and reports databases and on the live site (80 rows; 7 Outward lines for ITM-0018 that only existed because of returns/adjustments, and voucher OUT-0112, were dropped). Live check afterwards: the three types return no rows and are gone from the Type filter; all four report pages load. The tool, the `LegacySource` stand-in, the three legacy `MovementType` cases and their badge labels were then removed from the code (movement types are now Opening Stock, Inward, Outward, Reversal). Audit Trail entries about the removed modules were left as history.
 
+### Theme lost on navigation (2026-12-08)
+
+In dark mode the page went light after the second sidebar click: wire:navigate replaces the <html> attributes with the new page's, which dropped the `dark` class (and the collapsed-sidebar flag) while Alpine still believed dark was on. The layout script now re-applies both on every `livewire:navigated`. Reproduced on the live site and locally, fixed and covered by two new checks in `tests/Visual/shell-interactions.mjs`.
+
 ### Before deploying
 - The migration `2026_12_07_000002_drop_returns_and_verification_tables` drops the Returns, Supplier Returns and Stock Verification source tables on the live database (ledger rows stay). Take a backup first.
 - Run `composer install --no-dev` on the server so the removed packages are removed there too; the deploy script already does this.
