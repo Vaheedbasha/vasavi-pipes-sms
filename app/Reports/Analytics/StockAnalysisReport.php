@@ -103,7 +103,7 @@ class StockAnalysisReport extends AnalyticsReport
 
         if ($admin) {
             $trend = $stock->valuationTrend($f);
-            $charts[] = $this->chart('valuation', 'Stock Valuation Trend', 'Month-end stock value from the ledger (all movements, including adjustments)', 'line',
+            $charts[] = $this->chart('valuation', 'Stock Valuation Trend', 'Month-end stock value from the ledger (all posted movements)', 'line',
                 $trend->map(fn ($r) => CarbonImmutable::createFromFormat('!Y-m', $r['month'])->format('M Y'))->all(),
                 [['label' => 'Stock value', 'data' => $trend->map(fn ($r) => (float) $r['value'])->all(), 'color' => 1]], ['format' => 'currency']);
         }
