@@ -12,7 +12,7 @@
     <x-sms.breadcrumbs :items="$crumbs" />
 
     <div class="ml-auto flex items-center gap-1 sm:gap-2">
-        <button type="button" x-on:click="openPalette()" class="hidden h-9 w-56 items-center gap-2 rounded-md border border-line bg-canvas px-2.5 text-left text-sm text-muted hover:border-primary-600/50 md:flex lg:w-64" aria-label="Search and jump to a page">
+        <button type="button" x-on:click="openPalette()" class="hidden h-9 w-56 items-center gap-2 rounded-md border border-line bg-canvas px-2.5 text-left text-sm text-muted hover:border-primary-600/50 md:flex lg:w-64">
             <x-icon name="magnifying-glass" sm />
             <span class="flex-1 truncate">Search or jump to…</span>
             <kbd class="rounded border border-line bg-surface px-1.5 text-[11px] text-muted">Ctrl K</kbd>
@@ -21,18 +21,19 @@
             <x-icon name="magnifying-glass" />
         </button>
 
-        <div class="flex size-9 items-center justify-center"><x-theme-switch simple only-icons sm /></div>
+        <div class="flex size-9 items-center justify-center" x-init="$nextTick(() => $el.querySelector('button[role=switch]')?.setAttribute('aria-label', 'Dark mode'))"><x-theme-switch simple only-icons sm /></div>
 
         <livewire:shell.notification-bell />
 
         <div class="relative" x-data="{ open: false }" x-on:keydown.escape.window="open = false">
             <button type="button" x-on:click="open = ! open" x-bind:aria-expanded="open" aria-haspopup="true"
-                    class="flex h-9 items-center gap-2 rounded-md pl-1 pr-1 hover:bg-surface-2 sm:pr-2 focus-visible:outline-2 focus-visible:outline-primary-600" aria-label="Account menu">
-                <span class="flex size-8 items-center justify-center rounded-full bg-primary-600 text-xs font-semibold text-white">{{ $initials }}</span>
+                    class="flex h-9 items-center gap-2 rounded-md pl-1 pr-1 hover:bg-surface-2 sm:pr-2 focus-visible:outline-2 focus-visible:outline-primary-600">
+                <span class="flex size-8 items-center justify-center rounded-full bg-primary-700 text-xs font-semibold text-white">{{ $initials }}</span>
                 <span class="hidden text-left leading-tight md:block">
                     <span class="block max-w-32 truncate text-[13px] font-medium">{{ $user->name }}</span>
                     <span class="block text-[11px] text-muted">{{ $user->role->label() }}</span>
                 </span>
+                <span class="sr-only">Account menu</span>
             </button>
 
             <div x-show="open" x-cloak x-transition.opacity x-on:click.outside="open = false"

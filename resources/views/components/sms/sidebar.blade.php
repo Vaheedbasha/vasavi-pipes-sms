@@ -8,7 +8,7 @@
        aria-label="Sidebar">
 
     <div class="flex h-14 shrink-0 items-center gap-2.5 border-b border-white/10 px-4">
-        <div class="flex size-8 shrink-0 items-center justify-center rounded-md bg-primary-600 text-xs font-semibold text-white">VP</div>
+        <div class="flex size-8 shrink-0 items-center justify-center rounded-md bg-primary-700 text-xs font-semibold text-white">VP</div>
         <span class="sb-label truncate text-sm font-semibold text-white">Vasavi SMS</span>
         <button type="button" class="ml-auto flex size-9 items-center justify-center rounded-md text-slate-300 hover:bg-white/10 lg:hidden" x-on:click="drawer = false" aria-label="Close menu">
             <x-icon name="x-mark" />

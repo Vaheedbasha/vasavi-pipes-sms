@@ -85,7 +85,39 @@ class AuthAndShellTest extends TestCase
         $this->assertGuest();
         $this->assertStringStartsWith('Too many attempts.', $component->get('error'));
 
-        RateLimiter::clear(Str::transliterate('op@example.test|127.0.0.1'));
+        RateLimiter::clear('login:account:op@example.test');
+        RateLimiter::clear('login:account-window:op@example.test');
+        RateLimiter::clear('login:address:127.0.0.1');
+    }
+
+    public function test_changing_the_forwarded_address_does_not_reset_the_account_lock(): void
+    {
+        $user = User::factory()->create(['email' => 'op@example.test']);
+
+        // Nine failures, each claiming to come from a different address (spoofed X-Forwarded-For).
+        for ($i = 1; $i <= 9; $i++) {
+            $this->withServerVariables(['REMOTE_ADDR' => '10.0.0.'.$i])
+                ->withHeader('X-Forwarded-For', '203.0.113.'.$i);
+            $component = Livewire::test(Login::class)->set('email', 'op@example.test')->set('password', 'wrong-'.$i)->call('authenticate');
+        }
+
+        // The account is locked from the sixth failure on, so even the correct password is refused now.
+        $component = Livewire::test(Login::class)->set('email', 'OP@example.test')->set('password', 'password')->call('authenticate');
+        $this->assertGuest();
+        $this->assertStringStartsWith('Too many attempts.', $component->get('error'));
+        $this->assertNotNull($user);
+    }
+
+    public function test_a_correct_password_clears_the_account_counters(): void
+    {
+        User::factory()->create(['email' => 'op@example.test']);
+
+        for ($i = 0; $i < 3; $i++) {
+            Livewire::test(Login::class)->set('email', 'op@example.test')->set('password', 'wrong')->call('authenticate');
+        }
+        Livewire::test(Login::class)->set('email', 'op@example.test')->set('password', 'password')->call('authenticate')->assertRedirect(route('sms.home'));
+
+        $this->assertSame(0, RateLimiter::attempts('login:account:op@example.test'));
     }
 
     public function test_sign_in_requires_both_fields(): void

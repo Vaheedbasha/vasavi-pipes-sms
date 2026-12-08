@@ -22,23 +22,23 @@
     {{-- Headline figures --}}
     <div class="mb-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         @if ($admin)
-            <a href="{{ $stockReport }}" wire:navigate class="{{ $linkClass }}" aria-label="Stock value {{ $money($stockValue) }}. Open the Stock Analysis report.">
+            <a href="{{ $stockReport }}" wire:navigate class="{{ $linkClass }}">
                 <x-sms.kpi label="Stock value" :value="$money($stockValue)" hint="At weighted average cost · open report" class="h-full transition-colors hover:bg-surface-2" />
             </a>
         @else
-            <a href="{{ route('sms.masters.items') }}" wire:navigate class="{{ $linkClass }}" aria-label="Active items {{ $count($itemCount) }}. Open the item list.">
+            <a href="{{ route('sms.masters.items') }}" wire:navigate class="{{ $linkClass }}">
                 <x-sms.kpi label="Active items" :value="$count($itemCount)" hint="Approved and in use · view list" class="h-full transition-colors hover:bg-surface-2" />
             </a>
         @endif
 
-        <a href="{{ $lowUrl }}" wire:navigate class="{{ $linkClass }}" aria-label="Items below minimum: {{ $lowCount }}. Open the list.">
+        <a href="{{ $lowUrl }}" wire:navigate class="{{ $linkClass }}">
             <x-sms.kpi label="Items below minimum" :value="$count($lowCount)" :hint="$lowCount > 0 ? 'Needs reordering · view list' : 'All items are above minimum'" :tone="$lowCount > 0 ? 'warning' : 'success'" class="h-full transition-colors hover:bg-surface-2" />
         </a>
 
-        <a href="{{ $inwardReport }}" wire:navigate class="{{ $linkClass }}" aria-label="Inward in {{ $monthName }}. Open the Inward Analysis report for the month.">
+        <a href="{{ $inwardReport }}" wire:navigate class="{{ $linkClass }}">
             <x-sms.kpi :label="'Inward in '.$monthName" :value="$admin ? $money($flow['inward_total']) : $count($flow['inward_total']).' '.\Illuminate\Support\Str::plural('voucher', (int) $flow['inward_total'])" :hint="($admin ? 'Value of posted inward' : 'Posted inward vouchers').' · open report'" class="h-full transition-colors hover:bg-surface-2" />
         </a>
-        <a href="{{ $outwardReport }}" wire:navigate class="{{ $linkClass }}" aria-label="Outward in {{ $monthName }}. Open the Consumption Analysis report for the month.">
+        <a href="{{ $outwardReport }}" wire:navigate class="{{ $linkClass }}">
             <x-sms.kpi :label="'Outward in '.$monthName" :value="$admin ? $money($flow['outward_total']) : $count($flow['outward_total']).' '.\Illuminate\Support\Str::plural('voucher', (int) $flow['outward_total'])" :hint="($admin ? 'Value issued to departments' : 'Posted outward vouchers').' · open report'" class="h-full transition-colors hover:bg-surface-2" />
         </a>
     </div>
@@ -47,8 +47,8 @@
         {{-- This month: inward against outward --}}
         <x-sms.panel class="lg:col-span-2" :title="'Inward vs Outward, '.$monthName" :description="$admin ? 'Value by week of the month' : 'Vouchers by week of the month'">
             <x-slot:actions>
-                <a href="{{ $inwardReport }}" wire:navigate class="text-xs font-medium text-primary-600 hover:underline">Inward report</a>
-                <a href="{{ $outwardReport }}" wire:navigate class="ml-3 text-xs font-medium text-primary-600 hover:underline">Outward report</a>
+                <a href="{{ $inwardReport }}" wire:navigate class="inline-block py-1 text-xs font-medium text-primary-600 hover:underline">Inward report</a>
+                <a href="{{ $outwardReport }}" wire:navigate class="ml-3 inline-block py-1 text-xs font-medium text-primary-600 hover:underline">Outward report</a>
             </x-slot:actions>
             <x-sms.chart type="bar" :labels="$flow['weeks']" :format="$admin ? 'currency' : 'integer'" height="" style="height:280px" :data-chart-title="'Inward vs Outward, '.$monthName"
                 :datasets="[['label' => $admin ? 'Inward value' : 'Inward vouchers', 'data' => $flow['inward'], 'color' => 3], ['label' => $admin ? 'Outward value' : 'Outward vouchers', 'data' => $flow['outward'], 'color' => 2]]"
@@ -65,9 +65,8 @@
                                 <span class="text-sm font-medium text-ink">{{ $q['label'] }}</span>
                                 @if ($pending[$key] > 0)
                                     <a href="{{ route($q['route'], ['filters' => ['status' => $pendingStatus]]) }}" wire:navigate
-                                       class="inline-flex items-center gap-1.5 rounded-md bg-warning/10 px-2 py-1 text-xs font-semibold text-warning hover:underline"
-                                       aria-label="Review {{ $pending[$key] }} pending {{ strtolower($q['label']) }}">
-                                        {{ $pending[$key] }} to review <x-icon name="chevron-right" class="size-3.5" />
+                                       class="inline-flex items-center gap-1.5 rounded-md bg-warning/10 px-2 py-1 text-xs font-semibold text-warning hover:underline">
+                                        {{ $pending[$key] }} to review<span class="sr-only"> pending {{ strtolower($q['label']) }}</span> <x-icon name="chevron-right" class="size-3.5" />
                                     </a>
                                 @else
                                     <span class="text-xs text-muted">None</span>
@@ -117,10 +116,10 @@
         <x-sms.panel title="Consumption by department" :description="$periodLabel.($admin ? ' · value issued' : ($uomName ? ' · quantity in '.$uomName : ' · quantity')).' · every department, click a bar to open its report'" class="{{ count($deptLabels) > 12 ? 'lg:col-span-2' : '' }}">
             <x-slot:actions>
                 <div class="inline-flex rounded-md border border-line p-0.5 text-xs" role="group" aria-label="Period">
-                    <button type="button" wire:click="$set('period', 'month')" aria-pressed="{{ $period === 'month' ? 'true' : 'false' }}" @class(['rounded px-2.5 py-1 font-medium', 'bg-primary-600 text-white' => $period === 'month', 'text-muted hover:text-ink' => $period !== 'month'])>This month</button>
-                    <button type="button" wire:click="$set('period', 'fy')" aria-pressed="{{ $period === 'fy' ? 'true' : 'false' }}" @class(['rounded px-2.5 py-1 font-medium', 'bg-primary-600 text-white' => $period === 'fy', 'text-muted hover:text-ink' => $period !== 'fy'])>This year</button>
+                    <button type="button" wire:click="$set('period', 'month')" aria-pressed="{{ $period === 'month' ? 'true' : 'false' }}" @class(['rounded px-2.5 py-1 font-medium', 'bg-primary-700 text-white' => $period === 'month', 'text-muted hover:text-ink' => $period !== 'month'])>This month</button>
+                    <button type="button" wire:click="$set('period', 'fy')" aria-pressed="{{ $period === 'fy' ? 'true' : 'false' }}" @class(['rounded px-2.5 py-1 font-medium', 'bg-primary-700 text-white' => $period === 'fy', 'text-muted hover:text-ink' => $period !== 'fy'])>This year</button>
                 </div>
-                <a href="{{ $deptReport }}" wire:navigate class="ml-3 text-xs font-medium text-primary-600 hover:underline">Open report</a>
+                <a href="{{ $deptReport }}" wire:navigate class="ml-3 inline-block py-1 text-xs font-medium text-primary-600 hover:underline">Open report</a>
             </x-slot:actions>
             <div @class(['sms-scroll', 'max-h-[30rem] overflow-y-auto pr-1' => count($deptLabels) > 12])>
                 <x-sms.chart type="bar" :labels="$deptLabels" :datasets="[['label' => $admin ? 'Consumption value' : 'Quantity', 'data' => $deptData, 'color' => 1]]" :links="$deptLinks"
@@ -132,7 +131,7 @@
         {{-- Recent stock movements --}}
         <x-sms.panel flush title="Recent stock movements" description="The latest changes to stock">
             <x-slot:actions>
-                <a href="{{ route('sms.stock.ledger') }}" wire:navigate class="text-xs font-medium text-primary-600 hover:underline">Open ledger</a>
+                <a href="{{ route('sms.stock.ledger') }}" wire:navigate class="inline-block py-1 text-xs font-medium text-primary-600 hover:underline">Open ledger</a>
             </x-slot:actions>
             <div class="sms-scroll overflow-x-auto">
                 <table class="w-full min-w-[26rem] text-sm">

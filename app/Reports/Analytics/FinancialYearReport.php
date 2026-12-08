@@ -10,6 +10,7 @@ use App\Services\Analytics\StockAnalytics;
 use App\Support\FinancialYear;
 use Carbon\Carbon;
 use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Str;
 
 /** Financial Year Comparison: the current year against earlier years. Admin sees value; others quantity in one UOM. */
 class FinancialYearReport extends AnalyticsReport
@@ -84,7 +85,7 @@ class FinancialYearReport extends AnalyticsReport
                 $tone = $pct > 0 ? 'warning' : 'success';
             }
 
-            $kpis[] = ['label' => FinancialYear::label($fy), 'value' => $admin ? $this->money($current) : $k['vouchers'].' vouchers', 'note' => $note] + ($tone ? ['tone' => $tone] : []);
+            $kpis[] = ['label' => FinancialYear::label($fy), 'value' => $admin ? $this->money($current) : $k['vouchers'].' '.Str::plural('voucher', (int) $k['vouchers']), 'note' => $note] + ($tone ? ['tone' => $tone] : []);
             $prev = $current;
         }
 

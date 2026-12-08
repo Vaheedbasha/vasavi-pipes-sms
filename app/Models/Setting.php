@@ -28,23 +28,45 @@ class Setting extends Model
         'company_name' => 'Vasavi Pipes Private Limited',
     ];
 
+    /** Container binding that holds the settings for the rest of the current request (see stored()). */
+    private const MEMO = 'sms.settings.memo';
+
+    /**
+     * All stored settings. Memoised for the request in the container (so every test and every request starts clean):
+     * pages call get() dozens of times, and each call used to hit the database cache store again.
+     */
+    private static function stored(): array
+    {
+        $app = app();
+
+        if (! $app->bound(self::MEMO)) {
+            $app->instance(self::MEMO, Cache::rememberForever('app_settings', fn () => static::query()->pluck('value', 'key')->all()));
+        }
+
+        return $app->make(self::MEMO);
+    }
+
+    private static function dropMemo(): void
+    {
+        Cache::forget('app_settings');
+        app()->forgetInstance(self::MEMO);
+    }
+
     public static function get(string $key, ?string $default = null): ?string
     {
-        $all = Cache::rememberForever('app_settings', fn () => static::query()->pluck('value', 'key')->all());
-
-        return $all[$key] ?? self::DEFAULTS[$key] ?? $default;
+        return self::stored()[$key] ?? self::DEFAULTS[$key] ?? $default;
     }
 
     public static function put(string $key, ?string $value): void
     {
         static::query()->updateOrCreate(['key' => $key], ['value' => $value]);
-        Cache::forget('app_settings');
+        self::dropMemo();
     }
 
     public static function remove(string ...$keys): void
     {
         static::query()->whereIn('key', $keys)->delete();
-        Cache::forget('app_settings');
+        self::dropMemo();
     }
 
     public static function int(string $key, int $default): int

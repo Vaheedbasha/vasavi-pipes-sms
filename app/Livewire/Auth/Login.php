@@ -36,10 +36,18 @@ class Login extends Component
             'password.required' => 'Enter your password.',
         ]);
 
-        $key = Str::transliterate(Str::lower($this->email).'|'.request()->ip());
+        $limits = $this->limits();
 
-        if (RateLimiter::tooManyAttempts($key, 5)) {
-            $this->error = 'Too many attempts. Try again in '.RateLimiter::availableIn($key).' seconds.';
+        // Locked if ANY limit is exhausted; the message shows the longest wait.
+        $wait = 0;
+        foreach ($limits as [$key, $max]) {
+            if (RateLimiter::tooManyAttempts($key, $max)) {
+                $wait = max($wait, RateLimiter::availableIn($key));
+            }
+        }
+
+        if ($wait > 0) {
+            $this->error = 'Too many attempts. Try again in '.$wait.' seconds.';
 
             return null;
         }
@@ -53,17 +61,39 @@ class Login extends Component
         }
 
         if (! $ok) {
-            RateLimiter::hit($key, 60);
+            foreach ($limits as [$key, , $decay]) {
+                RateLimiter::hit($key, $decay);
+            }
             $this->reset('password');
             $this->error = 'Email or password is incorrect. Try again.';
 
             return null;
         }
 
-        RateLimiter::clear($key);
+        // A correct password clears the per-account counters (the per-address one keeps counting).
+        foreach (array_slice($limits, 0, 2) as [$key]) {
+            RateLimiter::clear($key);
+        }
         session()->regenerate();
 
         return redirect()->intended(route('sms.home'));
+    }
+
+    /**
+     * Sign-in limits as [key, max failures, window in seconds]. The two per-account limits deliberately ignore the
+     * client address: it can be spoofed with forwarding headers, so keying only on it let an attacker rotate
+     * addresses and guess one account's password without limit. The per-address limit slows one source that sprays
+     * many accounts.
+     */
+    private function limits(): array
+    {
+        $account = Str::transliterate(Str::lower(trim($this->email)));
+
+        return [
+            ['login:account:'.$account, 5, 60],
+            ['login:account-window:'.$account, 20, 900],
+            ['login:address:'.request()->ip(), 30, 300],
+        ];
     }
 
     public function render(): View

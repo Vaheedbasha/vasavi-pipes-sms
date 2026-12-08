@@ -14,6 +14,7 @@ use App\Support\FinancialYear;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Str;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Title;
 use Livewire\Attributes\Url;
@@ -125,8 +126,8 @@ class Home extends Component
                 ? ['label' => 'Stock value', 'value' => $money($d['stockValue']), 'note' => 'At weighted average cost']
                 : ['label' => 'Active items', 'value' => number_format($d['itemCount']), 'note' => 'Approved and in use'],
             ['label' => 'Items below minimum', 'value' => number_format($d['lowCount']), 'note' => $d['lowCount'] > 0 ? 'Needs reordering' : 'All items are above minimum'],
-            ['label' => 'Inward in '.$d['monthName'], 'value' => $admin ? $money($d['flow']['inward_total']) : number_format($d['flow']['inward_total']).' vouchers', 'note' => 'Posted inward'],
-            ['label' => 'Outward in '.$d['monthName'], 'value' => $admin ? $money($d['flow']['outward_total']) : number_format($d['flow']['outward_total']).' vouchers', 'note' => 'Posted outward'],
+            ['label' => 'Inward in '.$d['monthName'], 'value' => $admin ? $money($d['flow']['inward_total']) : number_format($d['flow']['inward_total']).' '.Str::plural('voucher', (int) $d['flow']['inward_total']), 'note' => 'Posted inward'],
+            ['label' => 'Outward in '.$d['monthName'], 'value' => $admin ? $money($d['flow']['outward_total']) : number_format($d['flow']['outward_total']).' '.Str::plural('voucher', (int) $d['flow']['outward_total']), 'note' => 'Posted outward'],
         ];
 
         $charts = [[

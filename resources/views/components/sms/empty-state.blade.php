@@ -5,7 +5,7 @@
     <div class="flex size-10 items-center justify-center rounded-full bg-surface-2 text-muted">
         <x-icon :name="$icon" class="size-5" />
     </div>
-    <h3 class="mt-3 text-sm font-semibold text-ink">{{ $title }}</h3>
+    <h2 class="mt-3 text-sm font-semibold text-ink">{{ $title }}</h2>
     @if ($description)
         <p class="mt-1 max-w-sm text-sm text-muted">{{ $description }}</p>
     @endif

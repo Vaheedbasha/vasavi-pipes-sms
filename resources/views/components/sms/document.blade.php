@@ -66,6 +66,30 @@
     <x-dialog />
     @livewireScripts
     @tallStackUiScript
+    {{-- TallStackUI renders some icon-only buttons without an accessible name; name them here (and again after every
+         navigation or Livewire re-render) so screen readers announce what they do. --}}
+    <script>
+        (function () {
+            var names = {
+                'button[role="switch"]': 'Dark mode',
+                'button[dusk="tallstackui_form_password_reveal"]': 'Show or hide password',
+                'button[dusk="tallstackui_form_password_generate"]': 'Generate a password',
+            };
+            var queued = false;
+            function label() {
+                queued = false;
+                Object.keys(names).forEach(function (sel) {
+                    document.querySelectorAll(sel + ':not([aria-label])').forEach(function (el) { el.setAttribute('aria-label', names[sel]); });
+                });
+            }
+            function schedule() { if (!queued) { queued = true; requestAnimationFrame(label); } }
+            document.addEventListener('DOMContentLoaded', function () {
+                label();
+                new MutationObserver(schedule).observe(document.body, { childList: true, subtree: true });
+            });
+            document.addEventListener('livewire:navigated', schedule);
+        })();
+    </script>
     {{-- Installable app support. The worker only caches public static files and an offline notice, never signed-in data (public/sw.js). --}}
     <script>
         if ('serviceWorker' in navigator) {

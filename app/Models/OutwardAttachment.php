@@ -40,4 +40,10 @@ class OutwardAttachment extends Model
     {
         return $this->belongsTo(OutwardVoucher::class);
     }
+
+    /** Human size: a tiny file reads "<1 KB" instead of "0 KB". */
+    public function sizeLabel(): string
+    {
+        return $this->size < 1024 ? '<1 KB' : number_format($this->size / 1024, 0).' KB';
+    }
 }

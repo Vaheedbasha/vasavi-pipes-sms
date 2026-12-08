@@ -58,10 +58,12 @@
                         <th scope="col" @if ($active) aria-sort="{{ $sortDir === 'asc' ? 'ascending' : 'descending' }}" @endif
                             @class(['whitespace-nowrap px-2 py-2 font-medium sm:px-3', 'text-right' => ($col['align'] ?? 'left') === 'right', 'text-left' => ($col['align'] ?? 'left') !== 'right', $col['class'] ?? ''])>
                             @if ($col['sortable'] ?? false)
-                                <button type="button" wire:click="sort('{{ $col['key'] }}')" class="inline-flex items-center gap-1 uppercase tracking-wide hover:text-ink">
+                                <button type="button" wire:click="sort('{{ $col['key'] }}')" class="-my-1 inline-flex items-center gap-1 py-1 uppercase tracking-wide hover:text-ink">
                                     {{ $col['label'] }}
                                     <x-icon :name="$active ? ($sortDir === 'asc' ? 'chevron-up' : 'chevron-down') : 'chevron-up-down'" @class(['size-3.5', 'text-primary-600' => $active, 'opacity-50' => ! $active]) />
                                 </button>
+                            @elseif (trim((string) ($col['label'] ?? '')) === '')
+                                <span class="sr-only">Actions</span>
                             @else
                                 {{ $col['label'] }}
                             @endif

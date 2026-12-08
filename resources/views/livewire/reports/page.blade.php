@@ -137,7 +137,7 @@
                         <span class="rounded-full border border-line bg-surface-2 px-2 py-0.5 text-muted">All {{ count($c['labels']) }} shown</span>
                     </p>
                     {{-- A long list keeps the page short: the chart scrolls inside its panel, and the PDF/Excel export holds every row. --}}
-                    <div @class(['sms-scroll', 'max-h-[34rem] overflow-y-auto pr-1' => $tall])>
+                    <div @class(['sms-scroll', 'max-h-[34rem] overflow-y-auto pr-1' => $tall]) @if ($tall) tabindex="0" role="region" aria-label="{{ $c['title'] }} (scrollable)" @endif>
                         <x-sms.chart :type="$c['type']" :labels="$c['labels']" :datasets="$c['datasets']" :format="$c['format']" :horizontal="$c['horizontal']" :links="$c['links']"
                                      :colors="$c['colors']" height="" class="{{ $isPie ? 'mx-auto max-w-xl' : '' }}" :style="'height:'.$height.'px'" :data-chart-title="$c['title']" :summary="$c['title'].'. '.$c['description']" />
                     </div>
@@ -166,7 +166,7 @@
                             @php $isRight = in_array($col['type'], $right, true); @endphp
                             <th scope="col" @class(['whitespace-nowrap px-3 py-2 font-medium', 'text-right' => $isRight, 'text-left' => ! $isRight]) aria-sort="{{ $sortKey === $col['key'] ? ($sortDir === 'asc' ? 'ascending' : 'descending') : 'none' }}">
                                 @if ($col['sortable'])
-                                    <button type="button" wire:click="sort('{{ $col['key'] }}')" class="inline-flex items-center gap-1 uppercase tracking-wide hover:text-ink">
+                                    <button type="button" wire:click="sort('{{ $col['key'] }}')" class="-my-1 inline-flex items-center gap-1 py-1 uppercase tracking-wide hover:text-ink">
                                         {{ $col['label'] }}
                                         @if ($sortKey === $col['key']) <span aria-hidden="true">{{ $sortDir === 'asc' ? '▲' : '▼' }}</span> @endif
                                     </button>

@@ -49,15 +49,35 @@
                     @foreach ($attachments as $a)
                         <li wire:key="att-{{ $a->id }}" class="flex items-center justify-between gap-2 px-3 py-2">
                             <a href="{{ route('outward-attachments.show', $a) }}" target="_blank" rel="noopener" class="min-w-0 truncate text-primary-600 hover:underline">{{ $a->original_name }}</a>
-                            <span class="flex shrink-0 items-center gap-3 text-xs text-muted">{{ number_format($a->size / 1024, 0) }} KB
+                            <span class="flex shrink-0 items-center gap-3 text-xs text-muted">{{ $a->sizeLabel() }}
                                 <button type="button" wire:click="removeAttachment({{ $a->id }})" class="text-danger hover:underline">Remove</button></span>
                         </li>
                     @endforeach
                 </ul>
             @endif
 
-            <input type="file" wire:model="newFiles" multiple accept=".pdf,.jpg,.jpeg,.png" aria-label="Attach files"
-                   class="block w-full rounded-md border border-line bg-canvas text-sm text-ink file:mr-3 file:border-0 file:bg-surface-2 file:px-3 file:py-2 file:text-sm file:font-medium">
+            {{-- A file that is too big or the wrong type is refused on selection with a visible message, never silently dropped
+                 (a failed upload used to leave the draft saved without the evidence the user thought was attached). --}}
+            <div x-data="{
+                    error: null,
+                    maxBytes: {{ \App\Models\OutwardAttachment::MAX_KB * 1024 }},
+                    pick(e) {
+                        if (e.target.type !== 'file') return;
+                        for (const f of e.target.files) {
+                            if (!/\.(pdf|jpe?g|png)$/i.test(f.name)) { return this.refuse(e, '“' + f.name + '” is not allowed. Only PDF, JPG or PNG files can be attached.'); }
+                            if (f.size > this.maxBytes) { return this.refuse(e, '“' + f.name + '” is larger than {{ \App\Models\OutwardAttachment::MAX_KB / 1024 }} MB and was not attached.'); }
+                        }
+                        this.error = null;
+                    },
+                    refuse(e, message) { e.stopPropagation(); e.target.value = ''; this.error = message; },
+                 }"
+                 x-on:change.capture="pick($event)"
+                 x-on:livewire-upload-start="error = null"
+                 x-on:livewire-upload-error="error = 'The file could not be uploaded (it may be too large for the server). It was not attached. Try a smaller file, up to {{ \App\Models\OutwardAttachment::MAX_KB / 1024 }} MB.'">
+                <input type="file" wire:model="newFiles" multiple accept=".pdf,.jpg,.jpeg,.png" aria-label="Attach files"
+                       class="block w-full rounded-md border border-line bg-canvas text-sm text-ink file:mr-3 file:border-0 file:bg-surface-2 file:px-3 file:py-2 file:text-sm file:font-medium">
+                <p x-show="error" x-text="error" x-cloak role="alert" class="mt-1 text-sm text-danger"></p>
+            </div>
             <div wire:loading wire:target="newFiles" class="mt-1 text-xs text-muted">Uploading…</div>
             @error('newFiles') <p class="mt-1 text-sm text-danger">{{ $message }}</p> @enderror
             @error('newFiles.*') <p class="mt-1 text-sm text-danger">{{ $message }}</p> @enderror

@@ -14,7 +14,7 @@ Each environment has its own `.env`, database, application key, mail configurati
 
 - Use Laravel's secure authentication mechanisms (session guard) with the application's own sign-in screen, forced password change and active-account check (`EnsureActiveUser`).
 - Hash passwords using Laravel's supported secure password hashing.
-- Apply login rate limiting and secure password reset flow.
+- Apply login rate limiting and secure password reset flow. Sign-in is limited **per account, not per address** (a forwarded-for header can be spoofed): 5 failures per minute and 20 per 15 minutes for one email, plus 30 failures per 5 minutes from one address. A correct password clears the account counters.
 - Use HTTPS on hosted environments.
 - Use secure, HTTP-only and appropriate SameSite session cookies.
 - Disabling an account must revoke active sessions.
@@ -116,3 +116,13 @@ The application is installable on desktop and phone ("Install app" / "Add to Hom
 - `public/sw.js` is a deliberately minimal service worker (registered from the shared document layout). Page loads always go to the network; if the network is down only the static `public/offline.html` notice is shown. It caches only public fingerprinted `/build/` files, `/icons/` and the offline page, and never pages, Livewire requests, attachments, exports or any signed-in data. Non-GET requests are never touched. Bump `VERSION` in `sw.js` to drop old caches if the file changes.
 - Service workers need HTTPS (or localhost); the Hostinger site is HTTPS, so no extra setup. After deploy, confirm in Chrome DevTools > Application > Manifest that there are no errors and "Installable" is shown.
 - Tests: `tests/Feature/PwaTest.php`.
+
+## Security response headers
+
+`App\Http\Middleware\SecurityHeaders` (web group) sends on every web response: `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, a restrictive `Permissions-Policy`, `Cross-Origin-Opener-Policy: same-origin`, an enforced `Content-Security-Policy: frame-ancestors 'none'` and, on HTTPS, `Strict-Transport-Security`. The full CSP (`default-src 'self'` …) is sent as `Content-Security-Policy-Report-Only` first because the UI uses inline scripts and Alpine; check the browser console for violations before enforcing it. A header a controller already set (the private attachment download's sandbox CSP) is kept. `X-Powered-By` is removed from application responses.
+
+Proxy trust: `bootstrap/app.php` still trusts every proxy (`trustProxies(at: '*')`) so HTTPS URLs work behind Hostinger's proxy. Narrowing it to Hostinger's proxy addresses needs those addresses from Hostinger; until then the client address in audit rows can be spoofed, which is why sign-in limits no longer depend on it.
+
+## Attachments
+
+An Outward attachment is checked in the browser as soon as it is chosen (type PDF/JPG/PNG, size up to 5 MB) and an upload the server rejects shows a message; the server re-validates on save. Nothing is silently dropped.

@@ -7,6 +7,7 @@ use App\Services\Analytics\AnalyticsFilters;
 use App\Services\Analytics\ConsumptionAnalytics;
 use Carbon\CarbonImmutable;
 use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Str;
 
 /** Consumption Analysis: what departments, machines and items consumed (posted Outward). Admin sees value; others quantity. */
 class ConsumptionAnalysisReport extends AnalyticsReport
@@ -38,7 +39,7 @@ class ConsumptionAnalysisReport extends AnalyticsReport
         if ($user->isAdmin()) {
             return [
                 ['label' => 'Consumption (Outward value)', 'value' => $this->money($k['net_value']), 'note' => $f->describe()],
-                ['label' => 'Outward vouchers', 'value' => (string) $k['vouchers'], 'note' => $k['departments'].' departments · '.$k['items'].' items'],
+                ['label' => 'Outward vouchers', 'value' => (string) $k['vouchers'], 'note' => $k['departments'].' '.Str::plural('department', $k['departments']).' · '.$k['items'].' '.Str::plural('item', $k['items'])],
                 ['label' => 'Departments served', 'value' => (string) $k['departments'], 'note' => 'With consumption in the period'],
                 ['label' => 'Items issued', 'value' => (string) $k['items'], 'note' => 'Distinct items'],
             ];

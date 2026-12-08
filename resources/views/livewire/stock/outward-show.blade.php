@@ -48,7 +48,7 @@
         @forelse ($attachments as $a)
             <div wire:key="att-{{ $a->id }}" class="flex items-center justify-between gap-2 border-b border-line px-4 py-2.5 text-sm last:border-b-0">
                 <a href="{{ route('outward-attachments.show', $a) }}" target="_blank" rel="noopener" class="min-w-0 truncate text-primary-600 hover:underline">{{ $a->original_name }}</a>
-                <span class="shrink-0 text-xs text-muted">{{ number_format($a->size / 1024, 0) }} KB · {{ $a->created_at?->format('d M Y H:i') }}</span>
+                <span class="shrink-0 text-xs text-muted">{{ $a->sizeLabel() }} · {{ $a->created_at?->format('d M Y H:i') }}</span>
             </div>
         @empty
             <x-sms.empty-state icon="paper-clip" title="No attachment yet" description="At least one attachment is needed before this voucher can be posted." />

@@ -1,5 +1,7 @@
 <?php
 
+use App\Http\Middleware\EnsureActiveUser;
+use App\Http\Middleware\SecurityHeaders;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -18,7 +20,8 @@ return Application::configure(basePath: dirname(__DIR__))
         // Guests are sent to the application's sign-in page; signed-in users are sent away from it.
         $middleware->redirectGuestsTo(fn () => route('sms.login'));
         $middleware->redirectUsersTo(fn () => route('sms.home'));
-        $middleware->alias(['active' => \App\Http\Middleware\EnsureActiveUser::class]);
+        $middleware->web(append: [SecurityHeaders::class]);
+        $middleware->alias(['active' => EnsureActiveUser::class]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

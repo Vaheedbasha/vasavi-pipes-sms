@@ -44,7 +44,7 @@
     --sms-navy: #142b4a;
     --sms-accent: #f28c28;
     --sms-success: #15803d;
-    --sms-warning: #b45309;
+    --sms-warning: #9a4a08;
     --sms-danger: #b42318;
 
     /* Chart series colours (read by resources/js/sms-charts.js). Navy leads, orange is the second series. */
@@ -217,4 +217,27 @@
 .sms-scroll th.sms-sticky-end {
     /* Same tint as the rest of the header row (bg-surface-2/60 over the panel). */
     background: color-mix(in srgb, var(--sms-surface-2) 60%, var(--sms-surface));
+}
+
+/* TallStackUI draws select placeholders in gray-400 (2.6:1 on white). Use the muted text token (>= 4.5:1 in both themes). */
+span[x-text="placeholder"] {
+    color: var(--color-muted) !important;
+}
+
+/* TallStackUI "light" badges draw -600 text on a -100 fill (2.9 to 3.9:1 for green, amber and red). In the light theme use
+   a darker text shade so every status badge meets 4.5:1; the dark theme variants already pass. */
+:root:not(.dark) [class*="bg-green-100"][class*="text-green-600"] { color: #016630; }
+:root:not(.dark) [class*="bg-amber-100"][class*="text-amber-600"] { color: #92400e; }
+:root:not(.dark) [class*="bg-red-100"][class*="text-red-600"] { color: #b3000a; }
+:root:not(.dark) [class*="bg-orange-100"][class*="text-orange-600"] { color: #9f2d00; }
+
+/* Touch targets: TallStackUI's icon-only theme switch and password-reveal buttons are 16-20 px; give them a 28 px hit area. */
+button[role="switch"],
+button[dusk="tallstackui_form_password_reveal"],
+button[dusk="tallstackui_form_password_generate"] {
+    min-width: 1.75rem;
+    min-height: 1.75rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
 }
