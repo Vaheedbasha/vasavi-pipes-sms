@@ -20,7 +20,7 @@
     </x-sms.page-header>
 
     {{-- Headline figures --}}
-    <div class="mb-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+    <div class="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
         @if ($admin)
             <a href="{{ $stockReport }}" wire:navigate class="{{ $linkClass }}">
                 <x-sms.kpi label="Stock value" :value="$money($stockValue)" hint="At weighted average cost · open report" class="h-full transition-colors hover:bg-surface-2" />
@@ -43,7 +43,7 @@
         </a>
     </div>
 
-    <div class="mb-4 grid gap-4 lg:grid-cols-3">
+    <div class="mb-4 grid grid-cols-1 gap-4 lg:grid-cols-3">
         {{-- This month: inward against outward --}}
         <x-sms.panel class="lg:col-span-2" :title="'Inward vs Outward, '.$monthName" :description="$admin ? 'Value by week of the month' : 'Vouchers by week of the month'">
             <x-slot:actions>
@@ -111,7 +111,7 @@
         @endif
     </div>
 
-    <div class="grid gap-4 lg:grid-cols-2">
+    <div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
         {{-- Consumption by department --}}
         <x-sms.panel title="Consumption by department" :description="$periodLabel.($admin ? ' · value issued' : ($uomName ? ' · quantity in '.$uomName : ' · quantity')).' · every department, click a bar to open its report'" class="{{ count($deptLabels) > 12 ? 'lg:col-span-2' : '' }}">
             <x-slot:actions>
