@@ -150,6 +150,8 @@ Do not use one generic status field to represent unrelated state machines if tha
 
 ### Phase 7 — Cost Centre Management (implemented)
 
+> 2026-12-08: `AppServicesConsumptionReport` and the Cost Centre screen were removed; `ConsumptionAnalytics` (Outward-only) is the single consumption engine. The text below is historical.
+
 - No new tables: `App\Services\ConsumptionReport` reads posted `outward_lines` (issue snapshot) and posted `department_return_lines` (accepted quantity at the original Outward cost) directly. Net consumption = Outward value − accepted return value; reversed vouchers/returns, Opening Stock, Inward, Supplier Returns and Adjustments are never read.
 - Period rule: an Outward counts in the period of its transaction date, a return in the period of its own date (a later return can make a later period negative).
 - Views: Department → Machine, Department, Machine, Item, Category, Month. Filters: date range (default current financial year from 1 April), Department, Machine (including "Machine Not Specified"), Category, Item. A shared machine is always allocated inside the Department of each Outward line.

@@ -8,7 +8,6 @@ use App\Models\Item;
 use App\Models\Machine;
 use App\Models\Supplier;
 use App\Models\Uom;
-use App\Services\ConsumptionReport;
 use App\Support\FinancialYear;
 
 /**
@@ -44,7 +43,7 @@ final class AnalyticsContext
 
         $item = $f->itemId ? Item::query()->find($f->itemId) : null;
         $add('Department', $f->departmentId ? Department::query()->find($f->departmentId)?->name : null);
-        $add('Machine', $f->machine === 'none' ? ConsumptionReport::NOT_SPECIFIED : ($f->machine ? Machine::query()->find((int) $f->machine)?->name : null));
+        $add('Machine', $f->machine === 'none' ? ConsumptionAnalytics::NOT_SPECIFIED : ($f->machine ? Machine::query()->find((int) $f->machine)?->name : null));
         $add('Category', $f->categoryId ? Category::query()->find($f->categoryId)?->name : null);
         $add('Item', $item ? "{$item->code} – {$item->name}" : null);
         $add('Supplier', $f->supplierId ? Supplier::query()->find($f->supplierId)?->name : null);

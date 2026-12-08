@@ -51,6 +51,12 @@ abstract class AnalyticsReport
 
     abstract public function tableTitle(User $user): string;
 
+    /** Heading above the table for the current filters (a report may regroup its table). */
+    public function tableHeading(User $user, AnalyticsFilters $f): string
+    {
+        return $this->tableTitle($user);
+    }
+
     /** @return list<array{key: string, label: string, type: string, sortable: bool}> type: text|qty|money|date|percent */
     abstract public function tableColumns(User $user, AnalyticsFilters $f): array;
 

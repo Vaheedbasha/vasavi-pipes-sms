@@ -139,6 +139,8 @@ Acceptance checks:
 
 ## Phase 7 — Cost Centre Management
 
+> Delivered inside Reports → Consumption Analysis (Admin grouping selector); the standalone Cost Centre screen was removed 2026-12-08.
+
 Tasks:
 
 - Department consumption.

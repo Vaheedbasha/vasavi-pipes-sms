@@ -13,11 +13,11 @@ use App\Models\Uom;
 use App\Models\User;
 use App\Services\Analytics\AnalyticsFilters;
 use App\Services\Analytics\ConsumptionAnalytics;
-use App\Services\ConsumptionReport;
 use App\Services\OpeningStockService;
 use App\Services\OutwardService;
 use App\Support\FinancialYear;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
@@ -76,7 +76,7 @@ class AnalyticsTest extends TestCase
         return AnalyticsFilters::fromArray(['fy' => 'all'] + $extra);
     }
 
-    public function test_department_values_match_the_cost_centre_service_and_are_sorted_high_to_low(): void
+    public function test_department_values_match_the_outward_lines_and_are_sorted_high_to_low(): void
     {
         $this->outward($this->ext, $this->bearing, '10');   // 1000
         $this->outward($this->mould, $this->bearing, '30'); // 3000
@@ -88,10 +88,11 @@ class AnalyticsTest extends TestCase
         $this->assertSame('3000.00', $rows[0]['net_value']);
         $this->assertSame('2000.00', $rows[1]['net_value']);
 
-        // Same figures as the existing Cost Centre calculation.
-        $legacy = ConsumptionReport::run($this->admin, [], 'department')->keyBy('department');
+        // Same figures as the posted Outward lines, summed independently.
+        $direct = DB::table('outward_lines as l')->join('outward_vouchers as v', 'v.id', '=', 'l.outward_voucher_id')->where('v.status', 'posted')
+            ->join('departments as d', 'd.id', '=', 'v.department_id')->groupBy('d.name')->selectRaw('d.name AS n, SUM(l.issue_value) AS total')->pluck('total', 'n');
         foreach ($rows as $r) {
-            $this->assertSame($legacy[$r['label']]['net_value'], $r['net_value']);
+            $this->assertEqualsWithDelta((float) $direct[$r['label']], (float) $r['net_value'], 0.005);
         }
     }
 

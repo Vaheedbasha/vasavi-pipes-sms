@@ -50,7 +50,7 @@ There may be multiple accounts for each role. There is no Employee Master and no
 
 ### 4.1 Dashboard
 
-A role-aware operational overview. It should prioritize useful alerts, counts, recent activity and quick actions. Detailed analytics and comparisons belong in Reports and Cost Centre Management, not on an overloaded dashboard.
+A role-aware operational overview. It should prioritize useful alerts, counts, recent activity and quick actions. Detailed analytics and comparisons belong in Reports (Consumption Analysis covers cost-centre consumption), not on an overloaded dashboard.
 
 ### 4.2 Stock Management
 
@@ -74,7 +74,9 @@ A role-aware operational overview. It should prioritize useful alerts, counts, r
 
 No Employee Master is to be built.
 
-### 4.4 Cost Centre Management
+### 4.4 Cost Centre Management (served by Reports → Consumption Analysis)
+
+There is no separate Cost Centre screen: Consumption Analysis (Admin) offers the Department / Department → Machine / Machine / Item / Category / Month groupings (owner-approved merge, 2026-12-08).
 
 - Department is the primary cost centre.
 - Machine is a secondary/sub-cost-centre.

@@ -254,6 +254,12 @@ Tested on a dedicated local database seeded with about 33 months of ledger histo
 - Inward, Outward, Opening Stock and Stock Ledger gained an Export menu (Excel/PDF, current filters or all records); see docs/02 Exports. Excel is written by a small streaming writer so a ledger of tens of thousands of rows stays within the shared-hosting memory limit; PDF is capped at 300 rows. Checked in a browser against the 33-month dataset: ledger export 2,649 rows and outward 1,696 lines, equal to the database; the Operator files contain no money columns.
 - Deactivate/Activate on Categories, Items and Suppliers is now offered only on approved records (a pending record is decided with Approve/Reject).
 
+### Cost Centre merged into Consumption Analysis; report overlap audit (2026-12-08)
+
+Cost Centre Consumption and Consumption Analysis computed the same Outward-value figures with two engines, so they were merged. Consumption Analysis now has an Admin-only "Group table by" selector (Department · Machine · Item default detail, Department, Department → Machine, Machine, Item, Category, Month) with search, sort, paging and export; Operators keep the quantity-only detail table. Removed: the Cost Centre Livewire page, view, `ConsumptionReport` service, nav group and tests; `/app/cost-centre/consumption` redirects to `/app/reports/consumption`. Year-on-year comparison was removed from Consumption Analysis because Financial Year Comparison owns it. Verified in the browser (all seven groupings, Operator sees no selector, redirect works, no console errors) and by tests (grouped rows/columns, Operator ignores grouping, redirect, no compare on Consumption; full suite 264 passed).
+
+Overlaps reviewed and deliberately kept: Stock "Received and Issued by Month" (the only combined flow chart Operators see); per-measure category pies and top-item bars (different measures); Items master stock columns vs Stock Analysis; Inward Analysis table vs Inward Register export.
+
 ### Before deploying
 - The migration `2026_12_07_000002_drop_returns_and_verification_tables` drops the Returns, Supplier Returns and Stock Verification source tables on the live database (ledger rows stay). Take a backup first.
 - Run `composer install --no-dev` on the server so the removed packages are removed there too; the deploy script already does this.

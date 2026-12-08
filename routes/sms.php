@@ -8,7 +8,6 @@ use App\Livewire\Admin\Settings;
 use App\Livewire\Admin\Users;
 use App\Livewire\Auth\ChangePassword;
 use App\Livewire\Auth\Login;
-use App\Livewire\CostCentre\Consumption;
 use App\Livewire\Home;
 use App\Livewire\Masters\Categories;
 use App\Livewire\Masters\Departments;
@@ -79,8 +78,8 @@ Route::prefix('app')->name('sms.')->group(function () {
             Route::get('/items', Items::class)->name('items');
         });
 
-        // Cost Centre Management (Admin only: it exposes monetary values; the screen re-checks the gate on every request).
-        Route::get('/cost-centre/consumption', Consumption::class)->middleware('can:admin-only')->name('cost-centre.consumption');
+        // The old Cost Centre Consumption page was merged into Consumption Analysis (Admin gets the value view and the grouping selector there).
+        Route::redirect('/cost-centre/consumption', '/app/reports/consumption');
 
         // Reports: four analytical pages for both roles. Money is produced for Admin only (the services never select it for others).
         Route::prefix('reports')->name('reports.')->group(function () {

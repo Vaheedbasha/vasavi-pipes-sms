@@ -200,7 +200,7 @@ class AuthAndShellTest extends TestCase
             ->assertSee('Vaheed Basha')->assertSee('Admin')
             ->assertSee('Search or jump to')->assertSee('Notifications')->assertSee('Sign out')
             ->assertSee('Administration &amp; Control', false)->assertSee('Audit Trail')->assertSee('Settings')
-            ->assertSee('Cost Centre Management')->assertSee('Units of Measure');
+            ->assertSee('Units of Measure')->assertDontSee('Cost Centre');
     }
 
     public function test_stores_operator_never_sees_admin_navigation(): void
@@ -209,7 +209,7 @@ class AuthAndShellTest extends TestCase
 
         $response = $this->actingAs($operator)->get(route('sms.home'))->assertOk();
 
-        foreach (['Administration &amp; Control', 'Audit Trail', 'Recycle Bin', 'Cost Centre Management', 'Cost Centre Consumption', 'Units of Measure'] as $hidden) {
+        foreach (['Administration &amp; Control', 'Audit Trail', 'Recycle Bin', 'Units of Measure'] as $hidden) {
             $response->assertDontSee($hidden, false);
         }
         foreach (['Inward', 'Outward', 'Stock Ledger', 'Items', 'Stock Analysis'] as $shown) {
@@ -226,7 +226,7 @@ class AuthAndShellTest extends TestCase
         $this->assertTrue($adminLabels->contains('Settings'));
         $this->assertFalse($operatorLabels->contains('Users'));
         $this->assertFalse($operatorLabels->contains('Settings'));
-        $this->assertFalse($operatorLabels->contains('Cost Centre Consumption'));
+        $this->assertTrue($operatorLabels->contains('Consumption Analysis'));
         $this->assertTrue($operatorLabels->contains('Outward'));
     }
 
@@ -237,7 +237,7 @@ class AuthAndShellTest extends TestCase
         $this->assertStringEndsWith('/app', $items['Dashboard']['url']);
         // Every sidebar entry points into the application.
         $this->assertStringEndsWith('/app/stock/inward', $items['Inward']['url']);
-        $this->assertStringEndsWith('/app/cost-centre/consumption', $items['Cost Centre Consumption']['url']);
+        $this->assertStringEndsWith('/app/reports/consumption', $items['Consumption Analysis']['url']);
         $this->assertStringEndsWith('/app/reports/stock', $items['Stock Analysis']['url']);
     }
 

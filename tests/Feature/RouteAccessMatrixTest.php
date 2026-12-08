@@ -19,7 +19,7 @@ class RouteAccessMatrixTest extends TestCase
     /** Screens a Stores Operator must be refused. */
     private const ADMIN_ONLY = [
         'sms.admin.users', 'sms.admin.audit', 'sms.admin.recycle', 'sms.admin.settings',
-        'sms.style-guide', 'sms.cost-centre.consumption',
+        'sms.style-guide',
     ];
 
     /** @return list<RouteDefinition> the new application's plain screens (no URL parameters). */
@@ -29,6 +29,7 @@ class RouteAccessMatrixTest extends TestCase
             ->filter(fn (RouteDefinition $r) => str_starts_with((string) $r->getName(), 'sms.')
                 && in_array('GET', $r->methods(), true)
                 && ! str_contains($r->uri(), '{')
+                && ! str_contains($r->getActionName(), 'RedirectController')
                 && ! in_array($r->getName(), ['sms.login'], true))
             ->values()->all();
     }
@@ -37,7 +38,7 @@ class RouteAccessMatrixTest extends TestCase
     {
         $names = collect($this->screens())->map->getName();
 
-        foreach (['sms.home', 'sms.stock.inward', 'sms.masters.items', 'sms.reports.stock', 'sms.cost-centre.consumption', 'sms.admin.users', 'sms.password'] as $expected) {
+        foreach (['sms.home', 'sms.stock.inward', 'sms.masters.items', 'sms.reports.stock', 'sms.reports.consumption', 'sms.admin.users', 'sms.password'] as $expected) {
             $this->assertTrue($names->contains($expected), "{$expected} should be in the matrix");
         }
         $this->assertGreaterThanOrEqual(25, $names->count());

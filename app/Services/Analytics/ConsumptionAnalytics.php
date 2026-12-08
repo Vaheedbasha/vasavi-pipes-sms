@@ -3,7 +3,6 @@
 namespace App\Services\Analytics;
 
 use App\Models\User;
-use App\Services\ConsumptionReport;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -20,9 +19,13 @@ use InvalidArgumentException;
  */
 class ConsumptionAnalytics
 {
+    /** What a line with no machine is called everywhere. */
+    public const NOT_SPECIFIED = 'Machine Not Specified';
+
     private const GROUPS = [
         'department' => ['x.department_id', 'dep.name', 'dep.name'],
-        'machine' => ["CONCAT(x.department_id, '-', COALESCE(x.machine_id, 0))", "CONCAT(dep.name, ' – ', COALESCE(m.name, '".ConsumptionReport::NOT_SPECIFIED."'))", 'dep.name, m.name, x.machine_id'],
+        'machine' => ["CONCAT(x.department_id, '-', COALESCE(x.machine_id, 0))", "CONCAT(dep.name, ' – ', COALESCE(m.name, '".self::NOT_SPECIFIED."'))", 'dep.name, m.name, x.machine_id'],
+        'machine_total' => ['COALESCE(x.machine_id, 0)', "COALESCE(m.name, '".self::NOT_SPECIFIED."')", 'm.name, x.machine_id'],
         'item' => ['x.item_id', "CONCAT(i.code, ' – ', i.name)", 'i.code, i.name'],
         'category' => ['c.id', 'c.name', 'c.name'],
         'month' => ["DATE_FORMAT(x.d, '%Y-%m')", "DATE_FORMAT(x.d, '%Y-%m')", 'gkey'],
@@ -155,7 +158,7 @@ class ConsumptionAnalytics
     {
         $cols = [
             'department' => 'dep.name',
-            'machine' => "COALESCE(m.name, '".ConsumptionReport::NOT_SPECIFIED."')",
+            'machine' => "COALESCE(m.name, '".self::NOT_SPECIFIED."')",
             'item' => "CONCAT(i.code, ' – ', i.name)",
             'category' => 'c.name',
             'uom' => 'u.name',

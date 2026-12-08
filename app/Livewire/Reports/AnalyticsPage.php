@@ -152,7 +152,7 @@ abstract class AnalyticsPage extends Component
             'columns' => $columns,
             'sortKey' => $sort,
             'table' => $table,
-            'tableTitle' => $report->tableTitle($user),
+            'tableTitle' => $report->tableHeading($user, $parsed),
             'admin' => $user->isAdmin(),
             'keys' => $keys,
             'financialYears' => FinancialYear::options(),

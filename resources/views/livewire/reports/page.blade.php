@@ -56,7 +56,7 @@
             @if ($show('machine'))
                 <x-sms.filter-select label="Machine" wire:model.live="filters.machine" class="max-w-[11rem]">
                     <option value="">All machines</option>
-                    <option value="none">{{ \App\Services\ConsumptionReport::NOT_SPECIFIED }}</option>
+                    <option value="none">{{ \App\Services\Analytics\ConsumptionAnalytics::NOT_SPECIFIED }}</option>
                     @foreach ($machines as $m) <option value="{{ $m->id }}">{{ $m->name }}</option> @endforeach
                 </x-sms.filter-select>
             @endif
@@ -76,6 +76,11 @@
                 <x-sms.filter-select label="Item" wire:model.live="filters.item" class="max-w-[14rem]">
                     <option value="">All items</option>
                     @foreach ($items as $i) <option value="{{ $i->id }}">{{ $i->code }} – {{ $i->name }}</option> @endforeach
+                </x-sms.filter-select>
+            @endif
+            @if ($show('group') && $admin)
+                <x-sms.filter-select label="Group table by" wire:model.live="filters.group" class="max-w-[15rem]">
+                    @foreach ($report->groupOptions() as $value => $label) <option value="{{ $value }}">{{ $label }}</option> @endforeach
                 </x-sms.filter-select>
             @endif
             @if ($show('uom') && ! $admin)

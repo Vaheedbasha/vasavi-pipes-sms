@@ -54,9 +54,9 @@ const width = async () => Math.round((await sidebar.boundingBox()).width);
 const navText = (await sidebar.innerText()).replace(/\s+/g, ' ');
 check('nav: Dashboard present', navText.includes('Dashboard'));
 if (expect === 'admin') {
-    check('nav: admin sees Cost Centre + Administration', navText.includes('Cost Centre') && navText.includes('Administration'));
+    check('nav: admin sees Administration', navText.includes('Administration'));
 } else {
-    check('nav: operator has NO Cost Centre / Administration', !navText.includes('Cost Centre') && !navText.includes('Administration'), navText);
+    check('nav: operator has NO Administration', !navText.includes('Administration'), navText);
 }
 
 // 2. Group expand / collapse

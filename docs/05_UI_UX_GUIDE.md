@@ -81,7 +81,7 @@ Use consistent labels and visual treatments for Draft, Pending Approval, Approve
 - Dashboard is an operational summary, not a reporting warehouse.
 - Admin dashboard may show valuation and approval/alert counts.
 - Stores Operator dashboard is quantity-focused.
-- Detailed chart comparisons belong in Reports and Cost Centre Management.
+- Detailed chart comparisons belong in Reports.
 
 ## 9. Light/dark mode
 

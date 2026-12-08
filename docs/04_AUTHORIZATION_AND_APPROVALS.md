@@ -17,7 +17,7 @@ Multiple users may share either role. No Employee role or employee self-service 
 |---|---:|---:|
 | View operational dashboard | Yes | Yes, quantity-focused |
 | View monetary stock valuation | Yes | No |
-| View monetary consumption/cost-centre reports | Yes | No |
+| View monetary consumption (cost-centre) reports | Yes | No |
 | Manage users and invitations | Yes | No |
 | Manage system settings and backups | Yes | No |
 | View audit trail / Recycle Bin | Yes | No |

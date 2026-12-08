@@ -3,7 +3,7 @@
 namespace App\Reports\Registers;
 
 use App\Reports\Report;
-use App\Services\ConsumptionReport;
+use App\Services\Analytics\ConsumptionAnalytics;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 
@@ -36,7 +36,7 @@ class OutwardRegisterReport extends Report
             'voucher' => ['label' => 'Voucher', 'expr' => 'v.code', 'searchable' => true],
             'date' => ['label' => 'Issued', 'expr' => 'v.transaction_date', 'type' => 'date'],
             'department' => ['label' => 'Department', 'expr' => 'd.name', 'searchable' => true],
-            'machine' => ['label' => 'Machine', 'expr' => "COALESCE(m.name, '".ConsumptionReport::NOT_SPECIFIED."')"],
+            'machine' => ['label' => 'Machine', 'expr' => "COALESCE(m.name, '".ConsumptionAnalytics::NOT_SPECIFIED."')"],
             'requested_by' => ['label' => 'Requested by', 'expr' => 'v.requested_by', 'searchable' => true],
             'status' => ['label' => 'Status', 'expr' => 'CONCAT(UPPER(LEFT(v.status, 1)), SUBSTRING(v.status, 2))'],
             'item' => ['label' => 'Item', 'expr' => "CONCAT(i.code, ' – ', i.name)"],

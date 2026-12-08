@@ -173,6 +173,8 @@ For an ordinary current-dated Inward:
 
 ## 4. Cost Centre Management
 
+> **Merged (2026-12-08):** there is no separate Cost Centre screen or engine. The rules below are delivered by **Reports → Consumption Analysis**, whose Admin-only "Group table by" selector gives Department, Department → Machine, Machine, Item, Category and Month views (same filters, KPIs, charts and Excel/PDF export). `/app/cost-centre/consumption` redirects there. Year-on-year comparison lives only in Financial Year Comparison.
+
 - Department is the primary cost centre.
 - Machine is the secondary/sub-cost-centre.
 - Machines can be shared across Departments, but an Outward line may select only a Machine associated with that transaction's Department.
@@ -186,7 +188,7 @@ For an ordinary current-dated Inward:
 - Supplier Returns do not form part of Department Consumption.
 - Opening Stock and stock adjustments are excluded from Department Consumption.
 - Analyze Department/Machine consumption by item, category and selected period.
-- Cost Centre Management is Admin-only because it contains monetary analysis.
+- Cost-centre (value) analysis is Admin-only because it contains monetary analysis; Operators see quantity-only consumption.
 
 ## 5. Reports
 
@@ -247,7 +249,7 @@ Show operational information:
 - Pending master submissions/status
 - Quick actions
 
-Keep detailed charts and comparisons in Reports and Cost Centre Management. Enforce the monetary-data restriction server-side.
+Keep detailed charts and comparisons in Reports. Enforce the monetary-data restriction server-side.
 
 ## 7. Administration & Control
 
