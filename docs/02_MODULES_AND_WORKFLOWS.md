@@ -173,7 +173,7 @@ For an ordinary current-dated Inward:
 
 ## 4. Cost Centre Management
 
-> **Merged (2026-12-08):** there is no separate Cost Centre screen or engine. The rules below are delivered by **Reports → Consumption Analysis**, whose Admin-only "Group table by" selector gives Department, Department → Machine, Machine, Item, Category and Month views (same filters, KPIs, charts and Excel/PDF export). `/app/cost-centre/consumption` redirects there. Year-on-year comparison lives only in Financial Year Comparison.
+> **Merged (2026-12-08):** there is no separate Cost Centre screen or engine. The rules below are delivered by **Reports → Consumption Analysis**, whose charts, KPIs, filters, detail table and Excel/PDF export give the department, machine, item, category and month views (the "Group table by" selector was dropped, 2026-12-08: charts and filters already cover it). `/app/cost-centre/consumption` redirects there. Year-on-year comparison lives only in Financial Year Comparison.
 
 - Department is the primary cost centre.
 - Machine is the secondary/sub-cost-centre.

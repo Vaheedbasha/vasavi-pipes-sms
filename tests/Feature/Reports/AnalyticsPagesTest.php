@@ -269,27 +269,6 @@ class AnalyticsPagesTest extends TestCase
         $this->assertGreaterThan(0, $rows('inward', $this->bearing->uom_id));
     }
 
-    public function test_the_consumption_table_can_be_regrouped_by_an_admin_only(): void
-    {
-        $rows = fn (User $u, string $group) => AnalyticsReport::find('consumption')->tablePage($u, AnalyticsFilters::fromArray(['fy' => 'all', 'group' => $group]), null, null, 'asc', 1, 25);
-
-        $byDept = $rows($this->admin, 'department');
-        $this->assertSame(['Extrusion', 'Moulding'], collect($byDept->items())->pluck('label')->sort()->values()->all());
-        $this->assertSame(['label', 'net_value'], array_column(AnalyticsReport::find('consumption')->tableColumns($this->admin, AnalyticsFilters::fromArray(['group' => 'department'])), 'key'));
-        $this->assertSame('Consumption by department', AnalyticsReport::find('consumption')->tableHeading($this->admin, AnalyticsFilters::fromArray(['group' => 'department'])));
-
-        $byMachine = collect($rows($this->admin, 'department_machine')->items())->pluck('label')->all();
-        $this->assertContains('Extrusion – Extruder 1', $byMachine);
-        $this->assertContains('Moulding – Machine Not Specified', $byMachine);
-
-        $this->assertSame(1, $rows($this->admin, 'month')->total() >= 1 ? 1 : 0);
-
-        // An Operator asking for a grouping still gets the quantity-only detail table.
-        $cols = array_column(AnalyticsReport::find('consumption')->tableColumns($this->operator, AnalyticsFilters::fromArray(['group' => 'department'])), 'key');
-        $this->assertContains('item', $cols);
-        $this->assertNotContains('net_value', $cols);
-    }
-
     public function test_consumption_no_longer_offers_year_comparison_and_the_old_cost_centre_link_redirects(): void
     {
         $this->assertNotContains('compare', AnalyticsReport::find('consumption')->filterKeys());

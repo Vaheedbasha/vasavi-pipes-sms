@@ -139,7 +139,7 @@ Acceptance checks:
 
 ## Phase 7 — Cost Centre Management
 
-> Delivered inside Reports → Consumption Analysis (Admin grouping selector); the standalone Cost Centre screen was removed 2026-12-08.
+> Delivered inside Reports → Consumption Analysis (charts and filters; the table-grouping selector was dropped 2026-12-08); the standalone Cost Centre screen was removed 2026-12-08.
 
 Tasks:
 

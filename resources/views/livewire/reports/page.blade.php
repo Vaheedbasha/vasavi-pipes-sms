@@ -78,11 +78,6 @@
                     @foreach ($items as $i) <option value="{{ $i->id }}">{{ $i->code }} – {{ $i->name }}</option> @endforeach
                 </x-sms.filter-select>
             @endif
-            @if ($show('group') && $admin)
-                <x-sms.filter-select label="Group table by" wire:model.live="filters.group" class="max-w-[15rem]">
-                    @foreach ($report->groupOptions() as $value => $label) <option value="{{ $value }}">{{ $label }}</option> @endforeach
-                </x-sms.filter-select>
-            @endif
             @if ($show('uom') && ! $admin)
                 <x-sms.filter-select label="UOM for quantity charts" wire:model.live="filters.uom" class="max-w-[9rem]">
                     <option value="">Most active</option>
