@@ -53,7 +53,7 @@ Do not introduce Docker, Redis, microservices, a Node.js backend, or other infra
 - Item UOM is selected from the centrally maintained UOM Master; do not allow free-text UOM entry on transactions.
 - An Item has one fixed UOM. Do not implement automatic UOM conversion in V1.
 - Item current stock and WAC are calculated from the ledger; they are not ordinary manually editable item fields.
-- **Removed from the product (owner decision 2026-12-07, `docs/08`):** Department Returns, Supplier Returns and Stock Verification. Do not rebuild them. Stock changes only through Opening Stock, Inward and Outward (and Admin reversals of posted vouchers). The ledger keeps legacy rows posted by those modules for history; no screen creates new ones.
+- **Removed from the product (owner decision 2026-12-07, `docs/08`):** Department Returns, Supplier Returns and Stock Verification. Do not rebuild them. Stock changes only through Opening Stock, Inward and Outward (and Admin reversals of posted vouchers). Their old ledger rows were purged (2026-12-08); the ledger holds only Opening Stock, Inward, Outward and Reversal movements.
 - Wrong posted Inward/Outward entries are corrected by an Admin reversal with a reason, then re-entry. Nothing posted is silently edited or deleted.
 - Department consumption value = posted Outward value (valued at the Outward WAC). Opening Stock and Inward are not consumption.
 - Cost Centre, analytics and the dashboard therefore read Outward only.

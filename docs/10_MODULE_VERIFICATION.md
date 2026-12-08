@@ -134,7 +134,7 @@ Business rules carried over unchanged: unique names, machine linked to at least 
 Stock Ledger, Opening Stock (list, form, detail, file import), Inward and Outward (list, form, detail) under `/app/stock/*`. Posting, reversal and every stock rule are unchanged: the screens call the existing `OpeningStockService`, `InwardService` and `OutwardService`; no business logic lives in the UI classes.
 Shared pieces: `ManagesVoucherActions` (post, reverse with reason, delete draft, each re-authorised through the voucher policy), `<x-sms.voucher-header>`, `<x-sms.fact>`, `<x-sms.data-table-lite>`, `<x-sms.reverse-modal>`, `<x-sms.date-filter>`.
 Rules kept: a draft never changes stock; Operators may post only their own drafts and cannot reverse; only Admin sees WAC, unit cost, values and totals (they are never loaded for Operators); Outward needs an attachment (PDF/JPG/PNG, 5 MB, 5 files) before posting; machines offered per department; supplier invoice number unique per supplier; Inward line totals must equal an entered invoice total; deleting a draft goes to the Recycle Bin.
-Legacy ledger rows from the removed Returns and Verification modules still display (the Stock Ledger shows them as "Department Return", "Supplier Return" and "Stock Adjustment").
+Legacy ledger rows from the removed Returns and Verification modules were displayed until the purge of 2026-12-08 (see "Legacy ledger rows" below).
 
 ### Gate results
 | Check | Result |
@@ -262,7 +262,7 @@ Overlaps reviewed and deliberately kept: Stock "Received and Issued by Month" (t
 
 ### Legacy ledger rows (2026-12-08)
 
-The live Stock Ledger still showed Department Return / Supplier Return / Stock Adjustment rows posted before those modules were removed. The ledger Type filter now offers a removed type only while rows of it exist, and `php artisan sms:purge-legacy-ledger` (dry run by default; see docs/06) removes the rows and rebuilds stock, WAC and Outward values. Tested on unit tests (rebuild, refusal, drop-uncovered, dry run) and on a copy of the dev database: 81 rows removed, result identical to the manual clean-up (917 Inward, 26 Opening, 1,867 Outward, 1 Reversal; every item balance equals its ledger, nothing negative).
+The Stock Ledger still held Department Return / Supplier Return / Stock Adjustment rows posted before those modules were removed. A one-off tool (`sms:purge-legacy-ledger`, commit `4bbe804`) deleted them, replayed the ledger so stock, WAC and Outward values stayed consistent, and was run on the dev and reports databases and on the live site (80 rows; 7 Outward lines for ITM-0018 that only existed because of returns/adjustments, and voucher OUT-0112, were dropped). Live check afterwards: the three types return no rows and are gone from the Type filter; all four report pages load. The tool, the `LegacySource` stand-in, the three legacy `MovementType` cases and their badge labels were then removed from the code (movement types are now Opening Stock, Inward, Outward, Reversal). Audit Trail entries about the removed modules were left as history.
 
 ### Before deploying
 - The migration `2026_12_07_000002_drop_returns_and_verification_tables` drops the Returns, Supplier Returns and Stock Verification source tables on the live database (ledger rows stay). Take a backup first.
