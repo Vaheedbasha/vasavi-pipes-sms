@@ -250,6 +250,10 @@ Tested on a dedicated local database seeded with about 33 months of ledger histo
 - **Chart design:** value labels on ranking and column bars, rank-faded ranking bars, gradient area under lines with the peak highlighted, share percentages on pie slices, the Stock Status chart is a doughnut with the item total in the middle, share in every pie tooltip, "0% - out" marker for out-of-stock reorder bars, tilted labels and no clipping on phones.
 - Seed data note: the November 2026 spike in consumption comes from the extra demo data (it is in the ledger), not from a report calculation.
 
+### List exports and approval-status fix (2026-12-08)
+- Inward, Outward, Opening Stock and Stock Ledger gained an Export menu (Excel/PDF, current filters or all records); see docs/02 Exports. Excel is written by a small streaming writer so a ledger of tens of thousands of rows stays within the shared-hosting memory limit; PDF is capped at 300 rows. Checked in a browser against the 33-month dataset: ledger export 2,649 rows and outward 1,696 lines, equal to the database; the Operator files contain no money columns.
+- Deactivate/Activate on Categories, Items and Suppliers is now offered only on approved records (a pending record is decided with Approve/Reject).
+
 ### Before deploying
 - The migration `2026_12_07_000002_drop_returns_and_verification_tables` drops the Returns, Supplier Returns and Stock Verification source tables on the live database (ledger rows stay). Take a backup first.
 - Run `composer install --no-dev` on the server so the removed packages are removed there too; the deploy script already does this.

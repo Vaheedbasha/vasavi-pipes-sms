@@ -1,6 +1,7 @@
 <div>
     <x-sms.page-header title="Opening Stock" description="The starting quantity and value of an item, entered once. After that, stock moves only through Inward and Outward.">
         <x-slot:actions>
+            <x-sms.export-menu />
             @can('create', \App\Models\OpeningStock::class)
                 <x-button text="Import from file" icon="arrow-up-tray" color="secondary" outline :href="route('sms.stock.opening.import')" wire:navigate />
                 <x-button text="New opening stock" icon="plus" :href="route('sms.stock.opening.create')" wire:navigate />

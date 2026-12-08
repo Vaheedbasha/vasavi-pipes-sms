@@ -3,9 +3,12 @@
 namespace App\Livewire\Stock;
 
 use App\Enums\VoucherStatus;
+use App\Livewire\Concerns\ExportsRegister;
 use App\Livewire\Concerns\HasDataTable;
 use App\Models\InwardTransaction;
 use App\Models\Supplier;
+use App\Reports\Registers\InwardRegisterReport;
+use App\Reports\Report;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Auth;
@@ -19,7 +22,33 @@ use Livewire\Component;
 #[Title('Inward')]
 class InwardIndex extends Component
 {
+    use ExportsRegister;
     use HasDataTable;
+
+    protected function exportModel(): string
+    {
+        return InwardTransaction::class;
+    }
+
+    protected function exportReport(): Report
+    {
+        return new InwardRegisterReport;
+    }
+
+    protected function exportFilters(): array
+    {
+        return ['status' => $this->filter('status'), 'supplier_id' => $this->filter('supplier'), 'from' => $this->filter('from'), 'to' => $this->filter('to')];
+    }
+
+    protected function exportDescription(): array
+    {
+        return array_values(array_filter([
+            $this->filter('status') ? 'Status: '.ucfirst((string) $this->filter('status')) : null,
+            $this->filter('supplier') ? 'Supplier: '.(Supplier::find($this->filter('supplier'))?->name ?? '?') : null,
+            $this->filter('from') ? 'From '.$this->filter('from') : null,
+            $this->filter('to') ? 'To '.$this->filter('to') : null,
+        ]));
+    }
 
     public function mount(): void
     {

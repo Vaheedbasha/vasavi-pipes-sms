@@ -53,9 +53,10 @@ abstract class ApprovalMasterPolicy
         return $this->approve($user, $record);
     }
 
+    // Active/inactive only means something once the record is approved; until then the approval decision is the control.
     public function toggleActive(User $user, Model $record): bool
     {
-        return $user->isAdmin();
+        return $user->isAdmin() && $record->status === ApprovalStatus::Approved;
     }
 
     // Deactivate, never delete: referenced by posted transactions.

@@ -1,6 +1,7 @@
 <div>
     <x-sms.page-header title="Inward" description="Material received from a supplier. Save a draft, then post it to add the quantities to stock.">
         <x-slot:actions>
+            <x-sms.export-menu />
             @can('create', \App\Models\InwardTransaction::class)
                 <x-button text="New inward" icon="plus" :href="route('sms.stock.inward.create')" wire:navigate />
             @endcan

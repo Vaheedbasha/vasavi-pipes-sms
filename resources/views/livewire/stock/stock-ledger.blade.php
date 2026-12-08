@@ -1,5 +1,9 @@
 <div>
-    <x-sms.page-header title="Stock Ledger" description="Every change to stock, newest first. Entries are permanent: a mistake is corrected by a reversal, never by editing a line." />
+    <x-sms.page-header title="Stock Ledger" description="Every change to stock, newest first. Entries are permanent: a mistake is corrected by a reversal, never by editing a line.">
+        <x-slot:actions>
+            <x-sms.export-menu />
+        </x-slot:actions>
+    </x-sms.page-header>
 
     <x-sms.data-table
         :columns="array_values(array_filter([

@@ -3,8 +3,11 @@
 namespace App\Livewire\Stock;
 
 use App\Enums\VoucherStatus;
+use App\Livewire\Concerns\ExportsRegister;
 use App\Livewire\Concerns\HasDataTable;
 use App\Models\OpeningStock;
+use App\Reports\Registers\OpeningStockRegisterReport;
+use App\Reports\Report;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Auth;
@@ -18,7 +21,32 @@ use Livewire\Component;
 #[Title('Opening Stock')]
 class OpeningStockIndex extends Component
 {
+    use ExportsRegister;
     use HasDataTable;
+
+    protected function exportModel(): string
+    {
+        return OpeningStock::class;
+    }
+
+    protected function exportReport(): Report
+    {
+        return new OpeningStockRegisterReport;
+    }
+
+    protected function exportFilters(): array
+    {
+        return ['status' => $this->filter('status'), 'from' => $this->filter('from'), 'to' => $this->filter('to')];
+    }
+
+    protected function exportDescription(): array
+    {
+        return array_values(array_filter([
+            $this->filter('status') ? 'Status: '.ucfirst((string) $this->filter('status')) : null,
+            $this->filter('from') ? 'From '.$this->filter('from') : null,
+            $this->filter('to') ? 'To '.$this->filter('to') : null,
+        ]));
+    }
 
     public function mount(): void
     {

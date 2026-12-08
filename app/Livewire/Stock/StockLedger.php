@@ -3,9 +3,12 @@
 namespace App\Livewire\Stock;
 
 use App\Enums\MovementType;
+use App\Livewire\Concerns\ExportsRegister;
 use App\Livewire\Concerns\HasDataTable;
 use App\Models\Item;
 use App\Models\StockMovement;
+use App\Reports\Registers\StockLedgerReport;
+use App\Reports\Report;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Auth;
@@ -19,7 +22,33 @@ use Livewire\Component;
 #[Title('Stock Ledger')]
 class StockLedger extends Component
 {
+    use ExportsRegister;
     use HasDataTable;
+
+    protected function exportModel(): string
+    {
+        return StockMovement::class;
+    }
+
+    protected function exportReport(): Report
+    {
+        return new StockLedgerReport;
+    }
+
+    protected function exportFilters(): array
+    {
+        return ['item_id' => $this->filter('item'), 'movement_type' => $this->filter('type'), 'from' => $this->filter('from'), 'to' => $this->filter('to')];
+    }
+
+    protected function exportDescription(): array
+    {
+        return array_values(array_filter([
+            $this->filter('item') ? 'Item: '.(Item::find($this->filter('item'))?->name ?? '?') : null,
+            $this->filter('type') ? 'Type: '.(MovementType::tryFrom((string) $this->filter('type'))?->label() ?? $this->filter('type')) : null,
+            $this->filter('from') ? 'From '.$this->filter('from') : null,
+            $this->filter('to') ? 'To '.$this->filter('to') : null,
+        ]));
+    }
 
     public function mount(): void
     {

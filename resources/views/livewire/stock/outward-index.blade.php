@@ -1,6 +1,7 @@
 <div>
     <x-sms.page-header title="Outward" description="Material issued to a department. Every voucher needs an attachment before it can be posted.">
         <x-slot:actions>
+            <x-sms.export-menu />
             @can('create', \App\Models\OutwardVoucher::class)
                 <x-button text="New outward" icon="plus" :href="route('sms.stock.outward.create')" wire:navigate />
             @endcan

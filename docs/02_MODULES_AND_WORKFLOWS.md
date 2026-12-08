@@ -219,6 +219,7 @@ Exports:
 - Admin may see monetary fields and valuation reports.
 - Stores Operator sees permitted quantity-focused operational reports only.
 - Charts must use the selected/custom date range and the same filters as the underlying report.
+- List exports (implemented 2026-12-08): the Inward, Outward, Opening Stock and Stock Ledger screens each have an Export menu with Excel and PDF, as the current filters/search or all records. One row per voucher line (or ledger movement), including draft and reversed vouchers with their status. Stores Operator files carry no cost or value columns (they are never selected from the database). Excel holds every row; the PDF is a printable first 300 rows with a note pointing to Excel. Every export is written to the audit log (`register.exported`).
 
 ## 6. Dashboard
 

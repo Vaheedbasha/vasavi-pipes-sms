@@ -200,6 +200,19 @@ class MasterScreensTest extends TestCase
         $this->assertFalse($cat->fresh()->is_active);
     }
 
+    public function test_deactivate_is_not_offered_until_a_record_is_approved(): void
+    {
+        $this->actingAs($this->admin);
+        $pending = Category::create(['name' => 'Waiting']);
+        $pending->forceFill(['status' => ApprovalStatus::PendingApproval])->save();
+
+        $this->assertFalse($this->admin->can('toggleActive', $pending));
+        Livewire::actingAs($this->admin)->test(Categories::class)->call('toggle', $pending->id)->assertForbidden();
+
+        $pending->forceFill(['status' => ApprovalStatus::Approved])->save();
+        $this->assertTrue($this->admin->can('toggleActive', $pending->fresh()));
+    }
+
     // ---- Supplier ----
 
     public function test_supplier_validation_gstin_phone_and_uniqueness(): void

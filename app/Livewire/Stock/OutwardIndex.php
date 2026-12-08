@@ -3,9 +3,12 @@
 namespace App\Livewire\Stock;
 
 use App\Enums\VoucherStatus;
+use App\Livewire\Concerns\ExportsRegister;
 use App\Livewire\Concerns\HasDataTable;
 use App\Models\Department;
 use App\Models\OutwardVoucher;
+use App\Reports\Registers\OutwardRegisterReport;
+use App\Reports\Report;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Auth;
@@ -19,7 +22,33 @@ use Livewire\Component;
 #[Title('Outward')]
 class OutwardIndex extends Component
 {
+    use ExportsRegister;
     use HasDataTable;
+
+    protected function exportModel(): string
+    {
+        return OutwardVoucher::class;
+    }
+
+    protected function exportReport(): Report
+    {
+        return new OutwardRegisterReport;
+    }
+
+    protected function exportFilters(): array
+    {
+        return ['status' => $this->filter('status'), 'department_id' => $this->filter('department'), 'from' => $this->filter('from'), 'to' => $this->filter('to')];
+    }
+
+    protected function exportDescription(): array
+    {
+        return array_values(array_filter([
+            $this->filter('status') ? 'Status: '.ucfirst((string) $this->filter('status')) : null,
+            $this->filter('department') ? 'Department: '.(Department::find($this->filter('department'))?->name ?? '?') : null,
+            $this->filter('from') ? 'From '.$this->filter('from') : null,
+            $this->filter('to') ? 'To '.$this->filter('to') : null,
+        ]));
+    }
 
     public function mount(): void
     {
