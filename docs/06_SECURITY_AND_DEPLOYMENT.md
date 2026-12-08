@@ -107,3 +107,12 @@ Email is optional. In-app (bell) notifications always work. To also send email, 
 
 In the server `.env`: `BACKUP_DISK=r2`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET`, `R2_ENDPOINT` (`https://<account-id>.r2.cloudflarestorage.com`), then `php artisan config:cache`. Create the bucket private, with an API token limited to Object Read & Write on that bucket. `php artisan sms:backup` prints the disk it wrote to; it must say `r2`. Environment values are read through `config/` only (`env()` outside config files returns nothing once the configuration is cached). On shared hosting set `BACKUP_VERIFY_DATABASE` to a pre-created empty scratch database for `sms:backup-verify`.
 
+
+## Installable app (PWA)
+
+The application is installable on desktop and phone ("Install app" / "Add to Home screen"). It is still an online-only system: stock is posted live and nothing is available offline.
+
+- `GET /manifest.webmanifest` (route `pwa.manifest`, built from `url()` so it works at a domain root or sub-folder) names the app "Vasavi Pipes Stores Management System" / "Vasavi SMS", opens at `/app`, standalone display, navy `#142b4a` theme colour, icons 192, 512 and maskable 512 in `public/icons/`.
+- `public/sw.js` is a deliberately minimal service worker (registered from the shared document layout). Page loads always go to the network; if the network is down only the static `public/offline.html` notice is shown. It caches only public fingerprinted `/build/` files, `/icons/` and the offline page, and never pages, Livewire requests, attachments, exports or any signed-in data. Non-GET requests are never touched. Bump `VERSION` in `sw.js` to drop old caches if the file changes.
+- Service workers need HTTPS (or localhost); the Hostinger site is HTTPS, so no extra setup. After deploy, confirm in Chrome DevTools > Application > Manifest that there are no errors and "Installable" is shown.
+- Tests: `tests/Feature/PwaTest.php`.

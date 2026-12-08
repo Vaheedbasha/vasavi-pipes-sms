@@ -8,6 +8,13 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex, nofollow">
+    <meta name="theme-color" content="#142b4a">
+    <link rel="manifest" href="{{ route('pwa.manifest') }}">
+    <link rel="icon" href="{{ asset('favicon.ico') }}" sizes="any">
+    <link rel="apple-touch-icon" href="{{ asset('icons/apple-touch-icon.png') }}">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="Vasavi SMS">
     <title>{{ $title ? $title.' · ' : '' }}Vasavi Pipes SMS</title>
     {{-- Apply the saved theme before first paint so there is no light/dark flash. --}}
     <script>
@@ -59,5 +66,13 @@
     <x-dialog />
     @livewireScripts
     @tallStackUiScript
+    {{-- Installable app support. The worker only caches public static files and an offline notice, never signed-in data (public/sw.js). --}}
+    <script>
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', function () {
+                navigator.serviceWorker.register(@json(asset('sw.js'))).catch(function () {});
+            });
+        }
+    </script>
 </body>
 </html>
