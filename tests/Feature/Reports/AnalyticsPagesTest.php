@@ -236,6 +236,38 @@ class AnalyticsPagesTest extends TestCase
         $this->assertStringContainsString('(out of stock)', $labels);
     }
 
+    public function test_the_voucher_count_follows_every_consumption_filter(): void
+    {
+        $kpi = fn (array $f) => collect(AnalyticsReport::find('consumption')->build($this->admin, ['fy' => 'all'] + $f)['kpis'])->firstWhere('label', 'Outward vouchers')['value'];
+
+        $this->assertSame('2', $kpi([]));
+        $this->assertSame('1', $kpi(['item' => $this->bearing->id]));
+        $this->assertSame('1', $kpi(['department' => $this->extrusion->id]));
+        $this->assertSame('1', $kpi(['machine' => 'none']));
+        $this->assertSame('1', $kpi(['category' => $this->bearing->category_id]));
+    }
+
+    public function test_the_annual_chart_shows_only_issues_when_a_department_is_chosen(): void
+    {
+        $annual = fn (array $f) => collect(AnalyticsReport::find('financial-year')->build($this->admin, ['compare' => [FinancialYear::current()]] + $f)['charts'])->firstWhere('key', 'annual');
+
+        $this->assertCount(4, $annual([])['datasets']);
+        $scoped = $annual(['department' => $this->extrusion->id]);
+        $this->assertCount(1, $scoped['datasets']);
+        $this->assertSame('Issued (Outward) value', $scoped['datasets'][0]['label']);
+    }
+
+    public function test_the_uom_filter_narrows_the_detail_tables_too(): void
+    {
+        $kg = Uom::create(['name' => 'Kg']);
+        $rows = fn (string $key, int $uom) => AnalyticsReport::find($key)->tablePage($this->operator, AnalyticsFilters::fromArray(['fy' => 'all', 'uom' => $uom]), null, null, 'asc', 1, 25)->total();
+
+        $this->assertSame(0, $rows('stock', $kg->id));
+        $this->assertSame(0, $rows('inward', $kg->id));
+        $this->assertGreaterThan(0, $rows('stock', $this->bearing->uom_id));
+        $this->assertGreaterThan(0, $rows('inward', $this->bearing->uom_id));
+    }
+
     public function test_navigation_links_to_the_new_report_pages(): void
     {
         $this->get(route('sms.home'))

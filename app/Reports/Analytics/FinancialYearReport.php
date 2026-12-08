@@ -120,17 +120,26 @@ class FinancialYearReport extends AnalyticsReport
             }
         }
         $labels = array_map(fn ($y) => FinancialYear::label($y), $years);
-        $charts[] = $this->chart('annual', 'Annual Inward and Outward Trend',
-            $admin ? 'Opening stock, value received, issued to departments and closing stock per financial year. Outward can exceed inward when it draws on opening stock.' : 'Posted vouchers per financial year',
-            'bar', $labels, $admin ? [
-                ['label' => 'Opening stock', 'data' => $open, 'color' => 8],
-                ['label' => 'Inward value', 'data' => $in, 'color' => 3],
-                ['label' => 'Issued (Outward) value', 'data' => $out, 'color' => 2],
-                ['label' => 'Closing stock', 'data' => $close, 'color' => 4],
-            ] : [
-                ['label' => 'Inward vouchers', 'data' => $in, 'color' => 3],
-                ['label' => 'Outward vouchers', 'data' => $out, 'color' => 2],
-            ], ['format' => $admin ? 'currency' : 'number']);
+        // Receipts and stock balances belong to the store, not to a department or machine: when the view is narrowed to
+        // one, only what that department or machine consumed is shown, so no figure is passed off as filtered when it is not.
+        $byDepartment = $f->departmentId !== null || ($f->machine !== null && $f->machine !== '');
+        if ($byDepartment) {
+            $charts[] = $this->chart('annual', 'Annual Issues',
+                $admin ? 'Value issued per financial year to the selected department or machine. Receipts and stock balances are store-wide and not shown for this selection.' : 'Outward vouchers per financial year for the selected department or machine',
+                'bar', $labels, [['label' => $admin ? 'Issued (Outward) value' : 'Outward vouchers', 'data' => $out, 'color' => 2]], ['format' => $admin ? 'currency' : 'number']);
+        } else {
+            $charts[] = $this->chart('annual', 'Annual Inward and Outward Trend',
+                $admin ? 'Opening stock, value received, issued to departments and closing stock per financial year. Outward can exceed inward when it draws on opening stock.' : 'Posted vouchers per financial year',
+                'bar', $labels, $admin ? [
+                    ['label' => 'Opening stock', 'data' => $open, 'color' => 8],
+                    ['label' => 'Inward value', 'data' => $in, 'color' => 3],
+                    ['label' => 'Issued (Outward) value', 'data' => $out, 'color' => 2],
+                    ['label' => 'Closing stock', 'data' => $close, 'color' => 4],
+                ] : [
+                    ['label' => 'Inward vouchers', 'data' => $in, 'color' => 3],
+                    ['label' => 'Outward vouchers', 'data' => $out, 'color' => 2],
+                ], ['format' => $admin ? 'currency' : 'number']);
+        }
 
         // Bar: departments by year.
         if (! $f->departmentId) {

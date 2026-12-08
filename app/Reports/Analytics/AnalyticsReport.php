@@ -113,9 +113,10 @@ abstract class AnalyticsReport
     /** The UOM quantity charts use: the one chosen in the filter, else the most active. @param array<int, string> $options uom id => name @return array{0: ?int, 1: string} */
     protected function quantityUom(array $options, AnalyticsFilters $f): array
     {
-        $id = ($f->uomId && isset($options[$f->uomId])) ? $f->uomId : (array_key_first($options) ?: null);
+        // A UOM chosen on purpose is honoured even when no item uses it, so the charts go empty with the table instead of showing another unit.
+        $id = $f->uomId ?: (array_key_first($options) ?: null);
 
-        return [$id, $id ? $options[$id] : ''];
+        return [$id, $id ? ($options[$id] ?? '') : ''];
     }
 
     protected function money(string|float|null $value): string

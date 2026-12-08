@@ -115,7 +115,7 @@ class StockAnalytics
         }
 
         [$from, $to] = $f->dateRange();
-        $to ??= now()->toDateString();
+        $to = min($to ?? now()->toDateString(), now()->toDateString()); // a financial year still running ends today, not in March
         $from ??= now()->startOfMonth()->subMonths($defaultMonths - 1)->toDateString();
 
         $scope = fn () => DB::table('stock_movements as sm')->join('items as i', 'i.id', '=', 'sm.item_id')

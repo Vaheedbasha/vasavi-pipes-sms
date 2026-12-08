@@ -241,6 +241,15 @@ The live Items list had 11 columns; two of them (Approval and In use) both showe
 - **Actions**.
 On phones the status, value and actions sit under the name, so nothing needs sideways scrolling. Checked as Admin and Operator at 1440x900, 768x1024, 390x844 and 360x800 in light and dark: no overflow; the Operator sees no money.
 
+### Reports verification pass (2026-12-08)
+Tested on a dedicated local database seeded with about 33 months of ledger history (273 inward and 923 outward vouchers, 32 items, 8 departments, 6 suppliers, low and out-of-stock items) as Admin and as Stores Operator. Every filter on all four pages (financial year, from, to, department, machine, supplier, category, item, UOM, compare years, Reset) was driven in a real browser, and each chart total was compared with the ledger. Excel (with charts), PDF (with charts) and "all periods" exports were downloaded for every page.
+- **Defect fixed:** the Consumption "Outward vouchers" figure ignored the machine, category and item filters (it counted every voucher of the period). It now counts the vouchers that contain matching lines.
+- **Defect fixed:** the Financial Year page showed store-wide Inward, Opening and Closing stock next to a department- or machine-filtered Outward. With a department or machine chosen it now shows only the issues for that selection and says why.
+- **Defect fixed:** the Stock valuation trend ran to the end of the running financial year (future months drawn flat). It now ends today.
+- **Defect fixed:** the Operator UOM filter narrowed KPIs and charts but not the detail table, and a UOM with no items silently showed another unit. The Stock and Inward tables now follow the UOM, and an unused UOM gives empty charts.
+- **Chart design:** value labels on ranking and column bars, rank-faded ranking bars, gradient area under lines with the peak highlighted, share percentages on pie slices, the Stock Status chart is a doughnut with the item total in the middle, share in every pie tooltip, "0% - out" marker for out-of-stock reorder bars, tilted labels and no clipping on phones.
+- Seed data note: the November 2026 spike in consumption comes from the extra demo data (it is in the ledger), not from a report calculation.
+
 ### Before deploying
 - The migration `2026_12_07_000002_drop_returns_and_verification_tables` drops the Returns, Supplier Returns and Stock Verification source tables on the live database (ledger rows stay). Take a backup first.
 - Run `composer install --no-dev` on the server so the removed packages are removed there too; the deploy script already does this.

@@ -120,6 +120,6 @@ class InwardAnalysisReport extends AnalyticsReport
     {
         [$from, $to] = $f->dateRange();
 
-        return $this->report()->paginate($user, ['from' => $from, 'to' => $to, 'category_id' => $f->categoryId, 'item_id' => $f->itemId, 'supplier_id' => $f->supplierId], $search, $sort, $dir, $page, $perPage);
+        return $this->report()->paginate($user, ['from' => $from, 'to' => $to, 'category_id' => $f->categoryId, 'item_id' => $f->itemId, 'supplier_id' => $f->supplierId, 'uom_id' => $f->uomId], $search, $sort, $dir, $page, $perPage);
     }
 }

@@ -40,7 +40,7 @@ class StockAnalysisReport extends AnalyticsReport
         $k = (new StockAnalytics($user))->kpis($f);
         $out = [];
         if ($user->isAdmin()) {
-            $out[] = ['label' => 'Current stock value', 'value' => $this->money($k['stock_value']), 'note' => 'At weighted average cost'];
+            $out[] = ['label' => 'Current stock value', 'value' => $this->money($k['stock_value']), 'note' => 'Today, at weighted average cost'];
         }
 
         return array_merge($out, [
@@ -62,7 +62,7 @@ class StockAnalysisReport extends AnalyticsReport
 
         // Pie: stock health. Every role.
         $d = $stock->distribution($f);
-        $charts[] = $this->chart('status', 'Items by Stock Status', 'Active items that are healthy, low (at or below minimum) or out of stock', 'pie',
+        $charts[] = $this->chart('status', 'Items by Stock Status', 'Active items that are healthy, low (at or below minimum) or out of stock', 'doughnut',
             ['Healthy', 'Low', 'Out of stock'], [['label' => 'Items', 'data' => [$d['healthy'], $d['low'], $d['out']]]], ['colors' => ['success', 'warning', 'danger']]);
 
         // Pie: category share (value for Admin, item count otherwise).
@@ -140,6 +140,6 @@ class StockAnalysisReport extends AnalyticsReport
 
     public function tablePage(User $user, AnalyticsFilters $f, ?string $search, ?string $sort, string $dir, int $page, int $perPage): LengthAwarePaginator
     {
-        return $this->report()->paginate($user, ['category_id' => $f->categoryId, 'item_id' => $f->itemId], $search, $sort, $dir, $page, $perPage);
+        return $this->report()->paginate($user, ['category_id' => $f->categoryId, 'item_id' => $f->itemId, 'uom_id' => $f->uomId], $search, $sort, $dir, $page, $perPage);
     }
 }

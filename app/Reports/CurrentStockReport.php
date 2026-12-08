@@ -24,7 +24,7 @@ class CurrentStockReport extends Report
 
     public function filterKeys(): array
     {
-        return ['category_id', 'item_id', 'low_stock'];
+        return ['category_id', 'item_id', 'uom_id', 'low_stock'];
     }
 
     protected function definitions(): array
@@ -56,6 +56,7 @@ class CurrentStockReport extends Report
     {
         $query->when($filters['category_id'] ?? null, fn ($q, $v) => $q->where('i.category_id', $v))
             ->when($filters['item_id'] ?? null, fn ($q, $v) => $q->where('i.id', $v))
+            ->when($filters['uom_id'] ?? null, fn ($q, $v) => $q->where('i.uom_id', $v))
             ->when($filters['low_stock'] ?? false, fn ($q) => $q->whereRaw('i.min_stock > 0 AND COALESCE(b.quantity, 0) <= i.min_stock'));
     }
 

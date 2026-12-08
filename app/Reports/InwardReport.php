@@ -24,7 +24,7 @@ class InwardReport extends Report
 
     public function filterKeys(): array
     {
-        return ['period', 'supplier_id', 'category_id', 'item_id'];
+        return ['period', 'supplier_id', 'category_id', 'item_id', 'uom_id'];
     }
 
     protected function definitions(): array
@@ -59,7 +59,8 @@ class InwardReport extends Report
         $this->period($query, 't.transaction_date', $filters);
         $query->when($filters['supplier_id'] ?? null, fn ($q, $v) => $q->where('t.supplier_id', $v))
             ->when($filters['category_id'] ?? null, fn ($q, $v) => $q->where('i.category_id', $v))
-            ->when($filters['item_id'] ?? null, fn ($q, $v) => $q->where('l.item_id', $v));
+            ->when($filters['item_id'] ?? null, fn ($q, $v) => $q->where('l.item_id', $v))
+            ->when($filters['uom_id'] ?? null, fn ($q, $v) => $q->where('l.uom_id', $v));
     }
 
     protected function defaultOrder(): string

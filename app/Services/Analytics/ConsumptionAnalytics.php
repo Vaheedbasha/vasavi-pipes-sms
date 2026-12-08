@@ -43,7 +43,7 @@ class ConsumptionAnalytics
         $out = DB::table('outward_lines as l')
             ->join('outward_vouchers as v', 'v.id', '=', 'l.outward_voucher_id')
             ->where('v.status', 'posted')
-            ->selectRaw('v.transaction_date AS d, v.department_id, l.machine_id, l.item_id, l.quantity AS oq, 0 AS rq, '.($money ? 'l.issue_value' : '0').' AS ov, 0 AS rv');
+            ->selectRaw('v.id AS vid, v.transaction_date AS d, v.department_id, l.machine_id, l.item_id, l.quantity AS oq, 0 AS rq, '.($money ? 'l.issue_value' : '0').' AS ov, 0 AS rv');
 
         $q = DB::query()->fromSub($out, 'x')
             ->join('departments as dep', 'dep.id', '=', 'x.department_id')
@@ -136,16 +136,9 @@ class ConsumptionAnalytics
     /** @return array{vouchers: int, departments: int, items: int, outward_value?: string, return_value?: string, net_value?: string} */
     public function kpis(AnalyticsFilters $f): array
     {
-        $t = $this->base($f)->selectRaw('COUNT(DISTINCT x.department_id) AS depts, COUNT(DISTINCT x.item_id) AS items, SUM(x.ov) AS ov, SUM(x.rv) AS rv, SUM(x.oq) AS oq')->first();
+        $t = $this->base($f)->selectRaw('COUNT(DISTINCT x.vid) AS vouchers, COUNT(DISTINCT x.department_id) AS depts, COUNT(DISTINCT x.item_id) AS items, SUM(x.ov) AS ov, SUM(x.rv) AS rv, SUM(x.oq) AS oq')->first();
 
-        [$from, $to] = $f->dateRange();
-        $vouchers = DB::table('outward_vouchers')->where('status', 'posted')
-            ->when($from, fn ($q, $v) => $q->where('transaction_date', '>=', $v))
-            ->when($to, fn ($q, $v) => $q->where('transaction_date', '<=', $v))
-            ->when($f->departmentId, fn ($q, $v) => $q->where('department_id', $v))
-            ->count();
-
-        $out = ['vouchers' => $vouchers, 'departments' => (int) $t->depts, 'items' => (int) $t->items];
+        $out = ['vouchers' => (int) $t->vouchers, 'departments' => (int) $t->depts, 'items' => (int) $t->items];
         if ($this->isAdmin()) {
             $out += [
                 'outward_value' => bcadd((string) $t->ov, '0', 2),
