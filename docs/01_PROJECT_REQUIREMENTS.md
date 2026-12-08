@@ -4,7 +4,7 @@
 
 ## 1. Purpose
 
-Build an internal Stores Management System for Vasavi Pipes Private Limited. The application will maintain reliable stock records, supplier and item masters, inward/outward transactions, return movements, physical verification, department/machine consumption and reports.
+Build an internal Stores Management System modelled on the stores operations of a pipe-manufacturing factory (a personal portfolio project). The application will maintain reliable stock records, supplier and item masters, inward/outward transactions, return movements, physical verification, department/machine consumption and reports.
 
 The system is intended for factory stores operations and management. It is not a public website, e-commerce application, maintenance system or employee self-service portal.
 
@@ -104,7 +104,7 @@ Detailed stock, transaction, return, adjustment and consumption reports with dat
 - The application is accessed through a browser over the internet after deployment.
 - The first development and validation environment is local on Windows.
 - Hostinger is the planned pilot/initial hosting environment. Deployment is a later phase.
-- Company ownership of the production hosting account, domain, source repository, database, documents and backup account is expected after company acceptance.
+- If the system is ever put into real use, the operating organisation should own the production hosting account, domain, source repository, database, documents and backup account.
 
 ## 6. Out of scope for V1
 

@@ -6,7 +6,7 @@ Maintain separate environments:
 
 - Local development on the developer's Windows computer.
 - Hostinger pilot/staging environment.
-- Company-owned production environment after acceptance.
+- Production environment, owned by whoever operates the system, if it is ever put into real use.
 
 Each environment has its own `.env`, database, application key, mail configuration and storage credentials. Never copy a production `.env` into local development or commit secrets to Git.
 
@@ -71,10 +71,8 @@ Each environment has its own `.env`, database, application key, mail configurati
 
 ## 7. Hosting and ownership plan
 
-- Initial pilot may be deployed to the developer's Hostinger account and temporary domain with clear disclosure that it is a pilot environment.
-- If the company accepts the system, move it to company-owned hosting and domain.
-- Company should own the production domain, Hostinger account, source repository, database, private documents and backup account.
-- Proposed production subdomain: `stores.vasavipipes.com`, subject to company DNS/domain control.
+- The pilot is deployed to the developer's own Hostinger account on a temporary domain, clearly disclosed as a pilot environment.
+- For real use, the operating organisation should own the production domain, hosting account, source repository, database, private documents and backup account.
 - Keep configuration portable. Do not hardcode host-specific paths or credentials.
 - Hostinger Premium may be used for the pilot; monitor resource/disk use before production sizing.
 

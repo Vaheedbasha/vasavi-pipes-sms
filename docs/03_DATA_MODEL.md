@@ -105,7 +105,7 @@ Use clear, consistently named statuses. Exact enum/string values should be propo
 
 Do not use one generic status field to represent unrelated state machines if that would make integrity or permissions ambiguous.
 
-## 6. Confirmed Phase 3 decisions (project owner, 2026-12-06)
+## 6. Confirmed Phase 3 decisions (project author, 2026-12-06)
 
 - **Precision:** quantities 2 decimal places; monetary amounts 2 decimal places. Unit cost, WAC and the running stock value are kept at 6 decimal places internally (shown rounded to 2) so repeated rounding cannot drift. All arithmetic uses decimal strings (bcmath), never floats.
 - **Ledger:** `stock_movements` rows are immutable and written only by `App\Services\StockLedger` inside a DB transaction with a row lock on `item_balances`. `item_balances` is a projection of the ledger (quantity, stock value, WAC) and is never edited from a screen.

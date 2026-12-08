@@ -1,18 +1,18 @@
 # Deploying Vasavi SMS to Hostinger (pilot) — via Git
 
-Layout on the server (`DOMAIN` = `/home/u422645837/domains/steady-skyblue-mole-05.hostingersite.com`):
+Layout on the server (`DOMAIN` = `/home/<account-id>/domains/<your-domain>`):
 
 ```
 DOMAIN/public_html/   <- web root: index.php, .htaccess, build/, css/, js/, fonts/ (copied by deploy.sh)
 DOMAIN/vasavi-sms/    <- git checkout of the application (.env, vendor, storage, source) — NOT web accessible
 ```
 
-Repository: `https://github.com/Vaheedbasha/vasavi-pipes-sms` (private).
+Repository: `https://github.com/Vaheedbasha/vasavi-pipes-sms`. If the repository is private, the server needs a read-only deploy key (step 2); if it is public, skip step 2 and clone over HTTPS.
 
 ## 1. hPanel (browser) — once
 1. Websites > this site > PHP Configuration: choose **PHP 8.4 or higher**; enable extensions
    `mbstring, xml, zip, gd, intl, bcmath, pdo_mysql, fileinfo, openssl, curl`.
-2. Databases > MySQL: create a database + user. Note the full names (they start with `u422645837_`).
+2. Databases > MySQL: create a database + user. Note the full names (they start with `<account-id>_`).
 3. Advanced > SSH Access: enable and note host/port/user.
 4. File Manager: back up or delete the old files inside `public_html`.
 
@@ -26,7 +26,7 @@ Then check: `ssh -T git@github.com`.
 
 ## 3. First install — once (SSH)
 ```
-cd ~/domains/steady-skyblue-mole-05.hostingersite.com
+cd ~/domains/<your-domain>
 git clone git@github.com:Vaheedbasha/vasavi-pipes-sms.git vasavi-sms
 cd vasavi-sms
 cp deploy/env.production.template .env
@@ -44,7 +44,7 @@ for `deploy.sh`, and call that binary directly for the artisan/composer commands
 
 ## 4. Scheduler (backups, recycle-bin purge)
 hPanel > Advanced > Cron Jobs, every minute:
-`cd /home/u422645837/domains/steady-skyblue-mole-05.hostingersite.com/vasavi-sms && /opt/alt/php84/usr/bin/php artisan schedule:run >> /dev/null 2>&1`
+`cd /home/<account-id>/domains/<your-domain>/vasavi-sms && /opt/alt/php84/usr/bin/php artisan schedule:run >> /dev/null 2>&1`
 
 Use the full PHP 8.4 path: a bare `php` in a cron job (and over SSH) is the server default, PHP 8.2, which this app refuses to run on. After saving, `/opt/alt/php84/usr/bin/php artisan schedule:list` shows the two jobs (`sms:backup` 02:00, `sms:recycle-purge` 03:00); the next morning `sms:backup` should have written a new backup.
 
@@ -59,7 +59,7 @@ git add -A && git commit -m "..." && git push
 ```
 On the server, after taking a backup if the release has migrations (Settings > Run backup now):
 ```
-cd ~/domains/steady-skyblue-mole-05.hostingersite.com/vasavi-sms && bash deploy/deploy.sh
+cd ~/domains/<your-domain>/vasavi-sms && bash deploy/deploy.sh
 ```
 `deploy.sh` puts the site in maintenance mode, pulls, installs PHP dependencies, migrates, copies assets
 to `public_html`, rebuilds caches and brings the site back up. `.env` and `storage/` are never touched.

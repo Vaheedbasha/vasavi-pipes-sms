@@ -2,9 +2,9 @@
 
 ## 1. Project identity
 
-You are working on **Vasavi Pipes Stores Management System (SMS)**, a private, browser-based internal business application for the stores and inventory operations of Vasavi Pipes Private Limited.
+You are working on **Vasavi Pipes Stores Management System (SMS)**, a private, browser-based internal business application for the stores and inventory operations of a pipe-manufacturing factory. It is a personal portfolio project; all demo data is fictional.
 
-This is a **web application**, not a public marketing website. Do not build public-facing pages, a customer portal, an employee self-service portal, or a mobile-native app unless the project owner explicitly requests one.
+This is a **web application**, not a public marketing website. Do not build public-facing pages, a customer portal, an employee self-service portal, or a mobile-native app unless the project author explicitly requests one.
 
 Before making changes, read these files in order:
 
@@ -24,7 +24,7 @@ Treat these files as the project's source of truth. If code, an old comment, a g
 
 - PHP 8.3 or later
 - Laravel 13
-- TallStackUI 4 for the application UI (approved by the project owner 2026-12-07, replacing Filament 5; see `docs/09_TALLSTACKUI_MIGRATION_PLAN.md`)
+- TallStackUI 4 for the application UI (approved by the project author 2026-12-07, replacing Filament 5; see `docs/09_TALLSTACKUI_MIGRATION_PLAN.md`)
 - Filament has been removed (Milestone 9). Do not reinstall it or add Filament screens; every screen is a Livewire component under `/app`.
 - Livewire 4
 - Alpine.js 3
@@ -53,7 +53,7 @@ Do not introduce Docker, Redis, microservices, a Node.js backend, or other infra
 - Item UOM is selected from the centrally maintained UOM Master; do not allow free-text UOM entry on transactions.
 - An Item has one fixed UOM. Do not implement automatic UOM conversion in V1.
 - Item current stock and WAC are calculated from the ledger; they are not ordinary manually editable item fields.
-- **Removed from the product (owner decision 2026-12-07, `docs/08`):** Department Returns, Supplier Returns and Stock Verification. Do not rebuild them. Stock changes only through Opening Stock, Inward and Outward (and Admin reversals of posted vouchers). Their old ledger rows were purged (2026-12-08); the ledger holds only Opening Stock, Inward, Outward and Reversal movements.
+- **Removed from the product (author decision 2026-12-07, `docs/08`):** Department Returns, Supplier Returns and Stock Verification. Do not rebuild them. Stock changes only through Opening Stock, Inward and Outward (and Admin reversals of posted vouchers). Their old ledger rows were purged (2026-12-08); the ledger holds only Opening Stock, Inward, Outward and Reversal movements.
 - Wrong posted Inward/Outward entries are corrected by an Admin reversal with a reason, then re-entry. Nothing posted is silently edited or deleted.
 - Department consumption value = posted Outward value (valued at the Outward WAC). Opening Stock and Inward are not consumption.
 - Cost Centre, analytics and the dashboard therefore read Outward only.
@@ -75,7 +75,7 @@ Do not introduce Docker, Redis, microservices, a Node.js backend, or other infra
 - Use database transactions for multi-line stock posting and valuation changes.
 - Never trust a submitted total, balance, role or ownership value from the browser; recalculate and authorize on the server.
 - Do not put secrets, credentials, private keys, real company records or production database details in source control or Markdown files.
-- Do not run destructive commands, reset databases, drop tables, delete uploads or rewrite Git history without asking the project owner first.
+- Do not run destructive commands, reset databases, drop tables, delete uploads or rewrite Git history without asking the project author first.
 - Do not use production/Hostinger data for local development. Local development must use a separate local database.
 - Never expose `.env`, `vendor`, `storage`, `bootstrap`, source code or private documents through the web root.
 
@@ -87,7 +87,7 @@ Use the approved design tokens. Do not invent a new color system or radically ch
 
 ## 6. Handling unresolved requirements
 
-Read `docs/08_CONFIRMATION_CHECKPOINTS.md`. If a feature depends on a checkpoint that is not confirmed, do not guess. Implement only the parts that do not depend on the open decision, and ask the owner a concise question before implementing the affected behavior.
+Read `docs/08_CONFIRMATION_CHECKPOINTS.md`. If a feature depends on a checkpoint that is not confirmed, do not guess. Implement only the parts that do not depend on the open decision, and ask the project author a concise question before implementing the affected behavior.
 
 Do not turn a confirmation checkpoint into a blocker for unrelated work. For example, the authentication foundation and basic master screens can be built while the final backdated-WAC policy is still being confirmed.
 
@@ -103,4 +103,4 @@ Before calling a task complete:
 
 ## 8. First instruction
 
-Start by inspecting the repository and installed package versions. Do not write application code until the project owner has reviewed the project plan and the local environment is confirmed. Then implement Phase 1 in `docs/07_IMPLEMENTATION_PLAN.md` in small steps.
+Start by inspecting the repository and installed package versions. Do not write application code until the project author has reviewed the project plan and the local environment is confirmed. Then implement Phase 1 in `docs/07_IMPLEMENTATION_PLAN.md` in small steps.
