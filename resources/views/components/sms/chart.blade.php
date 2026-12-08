@@ -7,6 +7,7 @@
     'horizontal' => false,
     'stacked' => false,
     'colors' => null,           // optional per-point colours: series numbers 1-8, theme tokens (success|warning|danger|accent|navy) or hex
+    'links' => null,            // optional URL per bar / slice / point; clicking it opens that page
     'summary' => null,          // screen-reader description of what the chart shows
 ])
 @php
@@ -19,6 +20,7 @@
         'horizontal' => (bool) $horizontal,
         'stacked' => (bool) $stacked,
         'colors' => $colors,
+        'links' => $links,
     ];
 @endphp
 

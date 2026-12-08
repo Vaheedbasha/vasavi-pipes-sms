@@ -73,6 +73,7 @@ abstract class AnalyticsReport
     public function build(User $user, array $filters): array
     {
         $f = AnalyticsFilters::fromArray($filters);
+        $this->scopeParts = AnalyticsContext::parts($filters);
 
         return [
             'title' => $this->title(),
@@ -81,6 +82,9 @@ abstract class AnalyticsReport
             'charts' => array_values(array_filter($this->charts($user, $f))),
         ];
     }
+
+    /** What the current filters pin (Period, Department, Item, ...): every chart is labelled with it. @var list<array{label: string, value: string}> */
+    protected array $scopeParts = [];
 
     /** One chart, or null when there is nothing honest to draw. @param list<string|int> $labels @param list<array<string, mixed>> $datasets @param array<string, mixed> $options */
     protected function chart(string $key, string $title, string $description, string $type, array $labels, array $datasets, array $options = []): ?array
@@ -93,25 +97,44 @@ abstract class AnalyticsReport
             return null;
         }
 
-        // A pie has eight distinguishable colours: keep the seven largest slices and fold the rest into "All others".
-        if (in_array($type, ['pie', 'doughnut'], true) && count($labels) > 8 && count($datasets) === 1) {
-            $values = array_map('floatval', array_values($datasets[0]['data']));
-            $order = collect($values)->sortDesc()->keys();
-            $keep = $order->take(7)->all();
-            $labels = array_merge(array_map(fn ($i) => $labels[$i], $keep), ['All others']);
-            $datasets[0]['data'] = array_merge(array_map(fn ($i) => $values[$i], $keep), [array_sum(array_map(fn ($i) => $values[$i], $order->slice(7)->all()))]);
-            unset($datasets[0]['colors']);
+        // A share chart only shows the slices that exist; a pie of one slice is not a chart.
+        if (in_array($type, ['pie', 'doughnut'], true) && count($datasets) === 1) {
+            $keep = array_keys(array_filter(array_values($datasets[0]['data']), fn ($v) => (float) $v > 0));
+            $labels = array_map(fn ($i) => array_values($labels)[$i], $keep);
+            foreach (['data', 'extra', 'colors'] as $field) {
+                if (isset($datasets[0][$field])) {
+                    $datasets[0][$field] = array_map(fn ($i) => array_values($datasets[0][$field])[$i], $keep);
+                }
+            }
+            if (isset($options['colors'])) {
+                $options['colors'] = array_map(fn ($i) => array_values($options['colors'])[$i], $keep);
+            }
         }
+
+        // A breakdown of one thing (a single bar or slice) says nothing a headline figure does not: drop it.
+        if (! ($options['single'] ?? false) && $type !== 'line' && count($labels) < 2 && count($datasets) < 2) {
+            return null;
+        }
+
+        // Every pinned filter names the chart's subject, so the chart says what it is about wherever it is shown (screen, PDF, Excel).
+        $pinned = array_values(array_filter($this->scopeParts, fn ($p) => ! in_array($p['label'], ['Period', 'Compared'], true)));
+        $subject = implode(' · ', array_map(fn ($p) => $p['value'], $pinned));
+        $scope = implode(' · ', array_map(fn ($p) => "{$p['label']}: {$p['value']}", $this->scopeParts));
+
+        // A long list of names is easier to read as horizontal bars.
+        $horizontal = $options['horizontal'] ?? ($type === 'bar' && count($labels) > 8 && ! ($options['vertical'] ?? false));
 
         return [
             'key' => $key,
-            'title' => $title,
+            'title' => $subject !== '' ? "{$title} — {$subject}" : $title,
             'description' => $description,
+            'scope' => $scope,
+            'links' => $options['links'] ?? null,
             'type' => $type,
             'labels' => array_map('strval', array_values($labels)),
             'datasets' => $datasets,
             'format' => $options['format'] ?? 'number',
-            'horizontal' => $options['horizontal'] ?? false,
+            'horizontal' => $horizontal,
             'colors' => $options['colors'] ?? null,
         ];
     }

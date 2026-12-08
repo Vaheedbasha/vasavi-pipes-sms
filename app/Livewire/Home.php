@@ -8,6 +8,7 @@ use App\Models\OutwardVoucher;
 use App\Models\StockMovement;
 use App\Services\Analytics\AnalyticsFilters;
 use App\Services\Analytics\ConsumptionAnalytics;
+use App\Services\AnalyticsExporter;
 use App\Services\DashboardData;
 use App\Support\FinancialYear;
 use Carbon\CarbonImmutable;
@@ -17,6 +18,7 @@ use Livewire\Attributes\Layout;
 use Livewire\Attributes\Title;
 use Livewire\Attributes\Url;
 use Livewire\Component;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
  * Dashboard: only what matters for the day. Admin sees stock value, items below minimum, pending approvals, this month's
@@ -31,7 +33,8 @@ class Home extends Component
     #[Url(as: 'period', history: true)]
     public string $period = 'month';
 
-    public function render(): View
+    /** The dashboard's charts and figures as plain data, for the screen and for the PDF. @return array<string, mixed> */
+    private function figures(): array
     {
         $user = Auth::user();
         $admin = $user->isAdmin();
@@ -51,7 +54,7 @@ class Home extends Component
             $filters = $filters->withUom($uomId);
         }
         $key = $admin ? 'net_value' : 'net_qty';
-        $departments = $consumption->grouped('department', $filters)->filter(fn ($r) => (float) $r[$key] != 0.0)->sortByDesc(fn ($r) => (float) $r[$key])->take(8)->values();
+        $departments = $consumption->grouped('department', $filters)->filter(fn ($r) => (float) $r[$key] != 0.0)->sortByDesc(fn ($r) => (float) $r[$key])->values();
 
         // Recent movements: an explicit column list for non-admins, so cost and value never leave the database.
         $movements = StockMovement::query()->with(['item:id,code,name', 'source'])
@@ -64,7 +67,11 @@ class Home extends Component
             ->orderByRaw('COALESCE((SELECT quantity FROM item_balances WHERE item_balances.item_id = items.id), 0) / items.min_stock ASC')
             ->limit(6)->get(['items.id', 'items.code', 'items.name', 'items.min_stock', 'items.uom_id']);
 
-        return view('livewire.home', [
+        // Every figure leads somewhere: the matching report, already filtered to what was clicked.
+        $range = ['from' => $from, 'to' => $to];
+        $monthRange = ['from' => $today->startOfMonth()->toDateString(), 'to' => $today->endOfMonth()->toDateString()];
+
+        return [
             'admin' => $admin,
             'itemCount' => DashboardData::itemCount(),
             'lowCount' => DashboardData::lowStockCount(),
@@ -80,11 +87,67 @@ class Home extends Component
             'periodLabel' => $period === 'fy' ? FinancialYear::label(FinancialYear::current()) : $today->format('F Y'),
             'deptLabels' => $departments->pluck('label')->all(),
             'deptData' => $departments->map(fn ($r) => (float) $r[$key])->all(),
+            'deptLinks' => $departments->map(fn ($r) => route('sms.reports.consumption', ['filters' => ['department' => $r['key']] + $range]))->all(),
+            'deptReport' => route('sms.reports.consumption', ['filters' => $range]),
+            'stockReport' => route('sms.reports.stock'),
+            'inwardReport' => route('sms.reports.inward', ['filters' => $monthRange]),
+            'outwardReport' => route('sms.reports.consumption', ['filters' => $monthRange]),
             'uomName' => $uomName,
             'movements' => $movements,
             'canInward' => $user->can('create', InwardTransaction::class),
             'canOutward' => $user->can('create', OutwardVoucher::class),
             'monthName' => $today->format('F'),
-        ]);
+        ];
+    }
+
+    public function render(): View
+    {
+        return view('livewire.home', $this->figures());
+    }
+
+    /**
+     * The dashboard as a PDF: the headline figures and both charts (pictures captured in the browser, with their data
+     * tables beneath). Built for the signed-in user, so a Stores Operator's file holds quantities and counts, never money.
+     *
+     * @param  array<string, string>  $images  chart title => PNG data URL
+     */
+    public function exportPdf(array $images = []): StreamedResponse
+    {
+        $user = Auth::user();
+        $d = $this->figures();
+        $admin = $d['admin'];
+        $period = $d['periodLabel'];
+        $money = fn ($v) => '₹'.number_format((float) $v, 2);
+        $noun = $admin ? 'value' : 'vouchers';
+
+        $kpis = [
+            $admin
+                ? ['label' => 'Stock value', 'value' => $money($d['stockValue']), 'note' => 'At weighted average cost']
+                : ['label' => 'Active items', 'value' => number_format($d['itemCount']), 'note' => 'Approved and in use'],
+            ['label' => 'Items below minimum', 'value' => number_format($d['lowCount']), 'note' => $d['lowCount'] > 0 ? 'Needs reordering' : 'All items are above minimum'],
+            ['label' => 'Inward in '.$d['monthName'], 'value' => $admin ? $money($d['flow']['inward_total']) : number_format($d['flow']['inward_total']).' vouchers', 'note' => 'Posted inward'],
+            ['label' => 'Outward in '.$d['monthName'], 'value' => $admin ? $money($d['flow']['outward_total']) : number_format($d['flow']['outward_total']).' vouchers', 'note' => 'Posted outward'],
+        ];
+
+        $charts = [[
+            'key' => 'flow', 'title' => 'Inward vs Outward, '.$d['monthName'], 'description' => ucfirst($noun).' by week of the month', 'scope' => 'Period: '.$d['monthName'],
+            'type' => 'bar', 'labels' => $d['flow']['weeks'], 'format' => $admin ? 'currency' : 'integer', 'horizontal' => false, 'colors' => null, 'links' => null,
+            'datasets' => [
+                ['label' => $admin ? 'Inward value' : 'Inward vouchers', 'data' => $d['flow']['inward'], 'color' => 3],
+                ['label' => $admin ? 'Outward value' : 'Outward vouchers', 'data' => $d['flow']['outward'], 'color' => 2],
+            ],
+        ]];
+        if ($d['deptLabels'] !== []) {
+            $charts[] = [
+                'key' => 'departments', 'title' => 'Consumption by department, '.$period,
+                'description' => $admin ? 'Value issued by every department' : 'Quantity issued by every department'.($d['uomName'] ? ' in '.$d['uomName'] : ''), 'scope' => 'Period: '.$period,
+                'type' => 'bar', 'labels' => $d['deptLabels'], 'format' => $admin ? 'currency' : 'number', 'horizontal' => true, 'colors' => null, 'links' => null,
+                'datasets' => [['label' => $admin ? 'Consumption value' : 'Quantity', 'data' => $d['deptData'], 'color' => 1]],
+            ];
+        }
+
+        $file = AnalyticsExporter::exportData(['title' => 'Dashboard', 'filters' => 'Stock position today · '.$d['monthName'].' movement · consumption for '.$period, 'kpis' => $kpis, 'charts' => $charts], $user, 'pdf', $images);
+
+        return response()->streamDownload(fn () => print ($file['content']), $file['filename'], ['Content-Type' => $file['mime']]);
     }
 }

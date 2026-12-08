@@ -222,8 +222,9 @@ class AnalyticsPagesTest extends TestCase
         }
 
         $filters = ['fy' => 'all', 'item' => $this->bearing->id];
-        $this->assertContains('Stock Level Over Time', $titles('stock', $filters));
-        $this->assertContains('Purchase Rate Over Time', $titles('inward', $filters));
+        // Each chart's title also names the item it is about.
+        $this->assertContains('Stock Level Over Time — '.$this->bearing->code.' – Bearing', $titles('stock', $filters));
+        $this->assertContains('Purchase Rate Over Time — '.$this->bearing->code.' – Bearing', $titles('inward', $filters));
     }
 
     public function test_the_reorder_chart_labels_out_of_stock_items_instead_of_a_blank_bar(): void

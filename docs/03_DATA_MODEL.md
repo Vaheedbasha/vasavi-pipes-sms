@@ -197,7 +197,7 @@ Do not use one generic status field to represent unrelated state machines if tha
 ## Phase 8E — Analytical Reports (Stage 2: Stock, Inward, Returns)
 
 - New pages under Reports: **Stock Analysis**, **Inward Analysis**, **Returns Analysis** (same shared filter bar; each page shows only the filters that apply to it). Services: `StockAnalytics`, `InwardAnalytics`, `ReturnsAnalytics` (next to `ConsumptionAnalytics`).
-- Stock: value from `item_balances` (ledger-maintained), category valuation, stock distribution (healthy/low/out), top items, reorder analysis (stock as % of minimum, unit-less so UOMs compare fairly), month-end valuation trend from cumulative `stock_movements.value_change` (Admin only).
+- Stock: value from `item_balances` (ledger-maintained), category valuation, stock distribution (healthy/low/out), stock by item (every item with stock), reorder analysis (stock as % of minimum, unit-less so UOMs compare fairly), month-end valuation trend from cumulative `stock_movements.value_change` (Admin only).
 - Inward: posted lines only; monthly trend, supplier, item, category and per-financial-year views (FY chart ignores the page period).
 - Returns: posted Department Returns split into accepted vs rejected (rejected restocks nothing and carries no value) and posted (dispatched) Supplier Returns; monthly trend. Supplier Returns are never counted as consumption.
 - Operators receive quantity views in one UOM and no money columns; value fields are replaced by a constant 0 in SQL. Supporting tables reuse the registered Reports so role limits live in one place.
@@ -205,7 +205,7 @@ Do not use one generic status field to represent unrelated state machines if tha
 ## Phase 8E — Analytical Reports (Stage 3: Verification and Financial Year Comparison)
 
 - **Stock Verification** page (`/admin/analytics/verification`): only POSTED (Admin-approved) verifications count, by count date. Shortage = counted < system quantity, excess = counted > system quantity. Value comes from the stored `adjustment_value` of each line (Admin only); Operators see quantities and line counts. Accuracy % = lines with no difference ÷ lines counted. Verification differences are adjustments, never Department Consumption.
-- **Financial Year Comparison** page (`/admin/analytics/financial-year`): defaults to the current and two previous financial years (Admin may pick up to four). Annual inward/issued/net consumption, Department × year bars, month-by-month lines aligned to the financial-year month order, top-10 items by year, and a Department × year table with % change. Each year's figures are the same `ConsumptionAnalytics`/`InwardAnalytics` results restricted to that year's date range. Operators see voucher counts and single-UOM quantities only.
+- **Financial Year Comparison** page (`/admin/analytics/financial-year`): defaults to the current and two previous financial years (Admin may pick up to four). Annual inward/issued/net consumption, Department × year bars, month-by-month lines aligned to the financial-year month order, item-wise consumption by year (every item issued), and a Department × year table with % change. Each year's figures are the same `ConsumptionAnalytics`/`InwardAnalytics` results restricted to that year's date range. Operators see voucher counts and single-UOM quantities only.
 
 ## Phase 8E — Analytical Reports (Stage 4: Exports)
 

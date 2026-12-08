@@ -79,20 +79,28 @@ class StockAnalytics
      *
      * @return Collection<int, array{label: string, uom: string, quantity: string, value?: string}>
      */
-    public function topItems(AnalyticsFilters $f, int $limit = 10): Collection
+    public function topItems(AnalyticsFilters $f, ?int $limit = null): Collection
     {
         $q = $this->items($f)->selectRaw("CONCAT(i.code, ' – ', i.name) AS label, u.name AS uom, COALESCE(b.quantity, 0) AS qty, ".$this->value().' AS v')
-            ->orderByRaw($this->isAdmin() ? 'v DESC' : 'qty DESC')->limit($limit);
+            ->orderByRaw($this->isAdmin() ? 'v DESC' : 'qty DESC');
+        if ($limit) {
+            $q->limit($limit);
+        }
 
         return $q->get()->map(fn ($r) => ['label' => $r->label, 'uom' => $r->uom, 'quantity' => bcadd((string) $r->qty, '0', 2)] + ($this->isAdmin() ? ['value' => bcadd((string) $r->v, '0', 2)] : []));
     }
 
     /** Items at or below minimum, most urgent first. Percentage is unit-less so items with different UOMs compare fairly. @return Collection<int, array<string, mixed>> */
-    public function lowStock(AnalyticsFilters $f, int $limit = 10): Collection
+    public function lowStock(AnalyticsFilters $f, ?int $limit = null): Collection
     {
-        return $this->items($f)->whereRaw('i.min_stock > 0 AND COALESCE(b.quantity, 0) <= i.min_stock')
+        $q = $this->items($f)->whereRaw('i.min_stock > 0 AND COALESCE(b.quantity, 0) <= i.min_stock')
             ->selectRaw("CONCAT(i.code, ' – ', i.name) AS label, u.name AS uom, COALESCE(b.quantity, 0) AS qty, i.min_stock AS min, ROUND(COALESCE(b.quantity, 0) / i.min_stock * 100, 1) AS pct")
-            ->orderByRaw('pct ASC, i.name ASC')->limit($limit)->get()
+            ->orderByRaw('pct ASC, i.name ASC');
+        if ($limit) {
+            $q->limit($limit);
+        }
+
+        return $q->get()
             ->map(fn ($r) => ['label' => $r->label, 'uom' => $r->uom, 'quantity' => bcadd((string) $r->qty, '0', 2), 'minimum' => bcadd((string) $r->min, '0', 2), 'pct' => (float) $r->pct]);
     }
 

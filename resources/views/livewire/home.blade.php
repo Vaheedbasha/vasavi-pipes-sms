@@ -7,11 +7,13 @@
         'suppliers' => ['label' => 'Suppliers', 'route' => 'sms.masters.suppliers'],
     ];
     $lowUrl = route('sms.masters.items', ['filters' => ['stock' => 'low']]);
+    $linkClass = 'block rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600';
 @endphp
 
 <div>
     <x-sms.page-header title="Dashboard" :description="now()->format('l, j F Y').' · '.($admin ? 'Stock, approvals and consumption at a glance.' : 'Stock and movement at a glance.')">
         <x-slot:actions>
+            <x-button text="Download PDF" icon="document-arrow-down" color="secondary" outline x-on:click="$wire.exportPdf(window.smsCharts ? window.smsCharts.snapshots() : {})" wire:loading.attr="disabled" wire:target="exportPdf" title="Headline figures and both charts, with their data, as a PDF" />
             @if ($canOutward) <x-button text="New outward" icon="arrow-up-tray" :href="route('sms.stock.outward.create')" wire:navigate /> @endif
             @if ($canInward) <x-button text="New inward" icon="arrow-down-tray" :href="route('sms.stock.inward.create')" wire:navigate color="secondary" outline /> @endif
         </x-slot:actions>
@@ -20,23 +22,35 @@
     {{-- Headline figures --}}
     <div class="mb-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         @if ($admin)
-            <x-sms.kpi label="Stock value" :value="$money($stockValue)" hint="At weighted average cost" />
+            <a href="{{ $stockReport }}" wire:navigate class="{{ $linkClass }}" aria-label="Stock value {{ $money($stockValue) }}. Open the Stock Analysis report.">
+                <x-sms.kpi label="Stock value" :value="$money($stockValue)" hint="At weighted average cost · open report" class="h-full transition-colors hover:bg-surface-2" />
+            </a>
         @else
-            <x-sms.kpi label="Active items" :value="$count($itemCount)" hint="Approved and in use" />
+            <a href="{{ route('sms.masters.items') }}" wire:navigate class="{{ $linkClass }}" aria-label="Active items {{ $count($itemCount) }}. Open the item list.">
+                <x-sms.kpi label="Active items" :value="$count($itemCount)" hint="Approved and in use · view list" class="h-full transition-colors hover:bg-surface-2" />
+            </a>
         @endif
 
-        <a href="{{ $lowUrl }}" wire:navigate class="block rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600" aria-label="Items below minimum: {{ $lowCount }}. Open the list.">
+        <a href="{{ $lowUrl }}" wire:navigate class="{{ $linkClass }}" aria-label="Items below minimum: {{ $lowCount }}. Open the list.">
             <x-sms.kpi label="Items below minimum" :value="$count($lowCount)" :hint="$lowCount > 0 ? 'Needs reordering · view list' : 'All items are above minimum'" :tone="$lowCount > 0 ? 'warning' : 'success'" class="h-full transition-colors hover:bg-surface-2" />
         </a>
 
-        <x-sms.kpi :label="'Inward in '.$monthName" :value="$admin ? $money($flow['inward_total']) : $count($flow['inward_total']).' '.\Illuminate\Support\Str::plural('voucher', (int) $flow['inward_total'])" :hint="$admin ? 'Value of posted inward' : 'Posted inward vouchers'" />
-        <x-sms.kpi :label="'Outward in '.$monthName" :value="$admin ? $money($flow['outward_total']) : $count($flow['outward_total']).' '.\Illuminate\Support\Str::plural('voucher', (int) $flow['outward_total'])" :hint="$admin ? 'Value issued to departments' : 'Posted outward vouchers'" />
+        <a href="{{ $inwardReport }}" wire:navigate class="{{ $linkClass }}" aria-label="Inward in {{ $monthName }}. Open the Inward Analysis report for the month.">
+            <x-sms.kpi :label="'Inward in '.$monthName" :value="$admin ? $money($flow['inward_total']) : $count($flow['inward_total']).' '.\Illuminate\Support\Str::plural('voucher', (int) $flow['inward_total'])" :hint="($admin ? 'Value of posted inward' : 'Posted inward vouchers').' · open report'" class="h-full transition-colors hover:bg-surface-2" />
+        </a>
+        <a href="{{ $outwardReport }}" wire:navigate class="{{ $linkClass }}" aria-label="Outward in {{ $monthName }}. Open the Consumption Analysis report for the month.">
+            <x-sms.kpi :label="'Outward in '.$monthName" :value="$admin ? $money($flow['outward_total']) : $count($flow['outward_total']).' '.\Illuminate\Support\Str::plural('voucher', (int) $flow['outward_total'])" :hint="($admin ? 'Value issued to departments' : 'Posted outward vouchers').' · open report'" class="h-full transition-colors hover:bg-surface-2" />
+        </a>
     </div>
 
     <div class="mb-4 grid gap-4 lg:grid-cols-3">
         {{-- This month: inward against outward --}}
         <x-sms.panel class="lg:col-span-2" :title="'Inward vs Outward, '.$monthName" :description="$admin ? 'Value by week of the month' : 'Vouchers by week of the month'">
-            <x-sms.chart type="bar" :labels="$flow['weeks']" :format="$admin ? 'currency' : 'integer'" height="" style="height:280px"
+            <x-slot:actions>
+                <a href="{{ $inwardReport }}" wire:navigate class="text-xs font-medium text-primary-600 hover:underline">Inward report</a>
+                <a href="{{ $outwardReport }}" wire:navigate class="ml-3 text-xs font-medium text-primary-600 hover:underline">Outward report</a>
+            </x-slot:actions>
+            <x-sms.chart type="bar" :labels="$flow['weeks']" :format="$admin ? 'currency' : 'integer'" height="" style="height:280px" :data-chart-title="'Inward vs Outward, '.$monthName"
                 :datasets="[['label' => $admin ? 'Inward value' : 'Inward vouchers', 'data' => $flow['inward'], 'color' => 3], ['label' => $admin ? 'Outward value' : 'Outward vouchers', 'data' => $flow['outward'], 'color' => 2]]"
                 :summary="'Inward against outward for each week of '.$monthName" />
         </x-sms.panel>
@@ -100,16 +114,19 @@
 
     <div class="grid gap-4 lg:grid-cols-2">
         {{-- Consumption by department --}}
-        <x-sms.panel title="Top consumption by department" :description="$periodLabel.($admin ? ' · value issued' : ($uomName ? ' · quantity in '.$uomName : ' · quantity'))">
+        <x-sms.panel title="Consumption by department" :description="$periodLabel.($admin ? ' · value issued' : ($uomName ? ' · quantity in '.$uomName : ' · quantity')).' · every department, click a bar to open its report'" class="{{ count($deptLabels) > 12 ? 'lg:col-span-2' : '' }}">
             <x-slot:actions>
                 <div class="inline-flex rounded-md border border-line p-0.5 text-xs" role="group" aria-label="Period">
                     <button type="button" wire:click="$set('period', 'month')" aria-pressed="{{ $period === 'month' ? 'true' : 'false' }}" @class(['rounded px-2.5 py-1 font-medium', 'bg-primary-600 text-white' => $period === 'month', 'text-muted hover:text-ink' => $period !== 'month'])>This month</button>
                     <button type="button" wire:click="$set('period', 'fy')" aria-pressed="{{ $period === 'fy' ? 'true' : 'false' }}" @class(['rounded px-2.5 py-1 font-medium', 'bg-primary-600 text-white' => $period === 'fy', 'text-muted hover:text-ink' => $period !== 'fy'])>This year</button>
                 </div>
+                <a href="{{ $deptReport }}" wire:navigate class="ml-3 text-xs font-medium text-primary-600 hover:underline">Open report</a>
             </x-slot:actions>
-            <x-sms.chart type="bar" :labels="$deptLabels" :datasets="[['label' => $admin ? 'Consumption value' : 'Quantity', 'data' => $deptData, 'color' => 1]]"
-                :format="$admin ? 'currency' : 'number'" :horizontal="true" height="" :style="'height:'.max(220, 60 + count($deptLabels) * 34).'px'"
-                :summary="'Consumption by department for '.$periodLabel" />
+            <div @class(['sms-scroll', 'max-h-[30rem] overflow-y-auto pr-1' => count($deptLabels) > 12])>
+                <x-sms.chart type="bar" :labels="$deptLabels" :datasets="[['label' => $admin ? 'Consumption value' : 'Quantity', 'data' => $deptData, 'color' => 1]]" :links="$deptLinks"
+                    :format="$admin ? 'currency' : 'number'" :horizontal="true" height="" :style="'height:'.max(220, 60 + count($deptLabels) * 34).'px'" :data-chart-title="'Consumption by department, '.$periodLabel"
+                    :summary="'Consumption by department for '.$periodLabel" />
+            </div>
         </x-sms.panel>
 
         {{-- Recent stock movements --}}

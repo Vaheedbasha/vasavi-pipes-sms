@@ -15,7 +15,7 @@
     .kpi .n { font-size: 7px; color: #6b7280; }
     .chart { page-break-inside: avoid; margin-top: 12px; }
     .chart .d { color: #6b7280; margin-bottom: 4px; }
-    img { width: 70%; height: auto; margin: 4px 0; }
+    img { margin: 4px 0; }
     table.data { width: 100%; border-collapse: collapse; margin-top: 4px; }
     table.data th { background: #2457C5; color: #fff; text-align: left; padding: 3px 5px; font-size: 8px; }
     table.data td { padding: 2px 5px; border-bottom: 1px solid #e5e7eb; }
@@ -42,8 +42,22 @@
     <div class="chart">
         <h2>{{ $c['title'] }}</h2>
         @if ($c['description'])<div class="d">{{ $c['description'] }}</div>@endif
-        @if (isset($images[$c['title']]))
-            <img src="{{ $images[$c['title']] }}" alt="{{ $c['title'] }}">
+        @if (! empty($c['scope']))<div class="d"><strong>For:</strong> {{ $c['scope'] }} &middot; all {{ count($c['labels']) }} shown</div>@endif
+        @php
+            // The picture keeps its proportions and fits the page; a very long list is left to the table below, which holds every row.
+            $png = $images[$c['title']] ?? null;
+            $size = $png ? @unpack('N2', substr((string) base64_decode(substr($png, 22, 64)), 16, 8)) : null;
+            $w = 540;
+            $h = $size && ! empty($size[1]) ? (int) round($w * $size[2] / $size[1]) : 0;
+            if ($h > 400) {
+                $w = (int) round($w * 400 / $h);
+                $h = 400;
+            }
+        @endphp
+        @if ($png && count($c['labels']) <= 45 && $h > 0)
+            <img src="{{ $png }}" alt="{{ $c['title'] }}" style="width: {{ $w }}pt; height: {{ $h }}pt;">
+        @elseif ($png)
+            <div class="d">The chart has {{ count($c['labels']) }} rows: see the table below for every one.</div>
         @endif
         <table class="data">
             <thead><tr><th>Name</th>@foreach ($c['datasets'] as $ds)<th class="r">{{ $ds['label'] }}</th>@endforeach</tr></thead>

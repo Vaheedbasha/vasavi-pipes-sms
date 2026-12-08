@@ -74,11 +74,11 @@ class StockAnalysisReport extends AnalyticsReport
                 ['format' => $admin ? 'currency' : 'number']);
         }
 
-        // Bars: top items and reorder risk.
+        // Bars: every item with stock, and the reorder risk.
         if (! $f->itemId) {
-            $top = $stock->topItems($admin ? $f : $quantityFilters);
-            $charts[] = $this->chart('top-items', $admin ? 'Top Items by Stock Value' : 'Top Items by Stock Quantity',
-                $admin ? 'Current stock value, top 10 items' : "Quantity on hand, top 10 items in {$uom}", 'bar',
+            $top = $stock->topItems($admin ? $f : $quantityFilters)->filter(fn ($r) => (float) ($admin ? $r['value'] : $r['quantity']) > 0)->values();
+            $charts[] = $this->chart('top-items', $admin ? 'Stock Value by Item' : 'Stock Quantity by Item',
+                $admin ? 'Current stock value of every item with stock' : "Quantity on hand of every item with stock, in {$uom}", 'bar',
                 $top->pluck('label')->all(),
                 [['label' => $admin ? 'Stock value' : 'Quantity', 'data' => $top->map(fn ($r) => (float) ($admin ? $r['value'] : $r['quantity']))->all(), 'extra' => $top->map(fn ($r) => 'On hand: '.$r['quantity'].' '.$r['uom'])->all()]],
                 ['format' => $admin ? 'currency' : 'number', 'horizontal' => true]);
@@ -88,7 +88,7 @@ class StockAnalysisReport extends AnalyticsReport
                 $low->map(fn ($r) => $r['label'].($r['pct'] <= 0 ? ' (out of stock)' : ''))->all(),
                 [['label' => '% of minimum', 'data' => $low->pluck('pct')->all(), 'colors' => $low->map(fn ($r) => $r['pct'] <= 0 ? 'danger' : 'warning')->all(),
                     'extra' => $low->map(fn ($r) => 'Stock '.$r['quantity'].' '.$r['uom'].' · Minimum '.$r['minimum'].' '.$r['uom'])->all()]],
-                ['format' => 'percent', 'horizontal' => true, 'keepZero' => true]);
+                ['format' => 'percent', 'horizontal' => true, 'keepZero' => true, 'single' => true]);
         }
 
         // Lines: received vs issued each month (quantity in one UOM), and for Admin the stock value over time.

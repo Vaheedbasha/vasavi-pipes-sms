@@ -126,7 +126,7 @@ class FinancialYearReport extends AnalyticsReport
         if ($byDepartment) {
             $charts[] = $this->chart('annual', 'Annual Issues',
                 $admin ? 'Value issued per financial year to the selected department or machine. Receipts and stock balances are store-wide and not shown for this selection.' : 'Outward vouchers per financial year for the selected department or machine',
-                'bar', $labels, [['label' => $admin ? 'Issued (Outward) value' : 'Outward vouchers', 'data' => $out, 'color' => 2]], ['format' => $admin ? 'currency' : 'number']);
+                'bar', $labels, [['label' => $admin ? 'Issued (Outward) value' : 'Outward vouchers', 'data' => $out, 'color' => 2]], ['format' => $admin ? 'currency' : 'number', 'single' => true]);
         } else {
             $charts[] = $this->chart('annual', 'Annual Inward and Outward Trend',
                 $admin ? 'Opening stock, value received, issued to departments and closing stock per financial year. Outward can exceed inward when it draws on opening stock.' : 'Posted vouchers per financial year',
@@ -156,14 +156,7 @@ class FinancialYearReport extends AnalyticsReport
             // Pie: latest year's department share.
             $latest = $series[end($years)] ?? collect();
             $share = $latest->filter(fn ($r) => (float) $r[$key] > 0)->sortByDesc(fn ($r) => (float) $r[$key])->values();
-            $top = $share->take(6);
-            $shareLabels = $top->pluck('label')->all();
-            $shareData = $top->map(fn ($r) => (float) $r[$key])->all();
-            if ($share->count() > 6) {
-                $shareLabels[] = 'All others';
-                $shareData[] = (float) $share->slice(6)->sum(fn ($r) => (float) $r[$key]);
-            }
-            $charts[] = $this->chart('department-share', 'Department Share, '.FinancialYear::label(end($years)), "Share of net {$noun}{$suffix}", 'pie', $shareLabels, [['label' => ucfirst($noun), 'data' => $shareData]], ['format' => $format]);
+            $charts[] = $this->chart('department-share', 'Department Share, '.FinancialYear::label(end($years)), "Share of net {$noun}{$suffix}", 'pie', $share->pluck('label')->all(), [['label' => ucfirst($noun), 'data' => $share->map(fn ($r) => (float) $r[$key])->all()]], ['format' => $format]);
         }
 
         // Line: same financial-year month across years.
@@ -192,8 +185,8 @@ class FinancialYearReport extends AnalyticsReport
                 $series[$fy] = $svc->grouped('item', $this->forYear($mf, $fy))->keyBy('label');
             }
             $names = collect($series)->flatMap(fn ($rows) => $rows->map(fn ($r, $n) => [$n, (float) $r[$key]]))->groupBy(0)->map(fn ($g) => $g->sum(1))
-                ->filter(fn ($v) => $v != 0.0)->sortDesc()->take(10)->keys()->values();
-            $charts[] = $this->chart('items', 'Item-wise Consumption by Financial Year', "Top 10 items across the compared years{$suffix}", 'bar', $names->all(),
+                ->filter(fn ($v) => $v != 0.0)->sortDesc()->keys()->values();
+            $charts[] = $this->chart('items', 'Item-wise Consumption by Financial Year', "Every item issued across the compared years{$suffix}", 'bar', $names->all(),
                 collect($years)->map(fn ($fy, $i) => ['label' => FinancialYear::label($fy), 'data' => $names->map(fn ($n) => (float) ($series[$fy][$n][$key] ?? 0))->all(), 'color' => $i + 1])->all(),
                 ['format' => $format, 'horizontal' => true]);
         }

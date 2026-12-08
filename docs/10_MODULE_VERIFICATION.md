@@ -183,7 +183,7 @@ Each page is defined once in `app/Reports/Analytics/*` (headline figures, charts
 | Visual: 4 pages x 5 viewports x light and dark as Admin (40 captures) plus 4 pages x 5 viewports x light and dark as Operator (40); scrolled captures of the lower sections | Passed: no overflow or console errors; screenshots inspected (both roles, desktop, tablet, phone) |
 
 ### Defects found and fixed during M7
-1. Pies with more than eight slices repeated colours; the seven largest slices are now kept and the rest folded into "All others".
+1. Pies with more than eight slices repeated colours; the first fix folded the small slices into "All others". Superseded (2026-12-08): nothing is folded or cut to a Top N any more, every slice is shown and the palette repeats lighter/darker after the eighth colour.
 2. Out-of-stock items drew an invisible (0%) bar in the reorder chart; they are now labelled "(out of stock)".
 3. PDF charts would have carried dark-theme (light-on-white) text when exported from dark mode; they are now redrawn off screen in the light palette.
 
@@ -193,7 +193,7 @@ Each page is defined once in `app/Reports/Analytics/*` (headline figures, charts
 
 ## Milestone 8: Dashboard (`/app`)
 
-Only what matters for the day. **Admin:** stock value, items below minimum (links to the filtered list), this month's Inward against Outward (value, by week), pending approvals for Items, Categories and Suppliers (each links to its list filtered to Pending Approval, with the newest names), top consumption by Department (this month or this financial year) and the latest stock movements. **Stores Operator:** the same without any money: voucher counts instead of values, quantity in one UOM for the department chart, a "Running low" list instead of the approval queue, and their own pending submissions. Quick actions: New outward, New inward.
+Only what matters for the day. **Admin:** stock value, items below minimum (links to the filtered list), this month's Inward against Outward (value, by week), pending approvals for Items, Categories and Suppliers (each links to its list filtered to Pending Approval, with the newest names), consumption by Department (every department; this month or this financial year; each bar opens that department in Consumption Analysis) and the latest stock movements. KPI cards open their reports, and "Download PDF" exports the figures and both charts. **Stores Operator:** the same without any money: voucher counts instead of values, quantity in one UOM for the department chart, a "Running low" list instead of the approval queue, and their own pending submissions. Quick actions: New outward, New inward.
 
 Operator figures are counts or quantities in SQL (no value column is selected for them), and the movements list uses an explicit column list.
 
@@ -287,3 +287,9 @@ npm run visual -- /app/style-guide /app/other-page
 `npm run` is not needed for the interaction checks: `node tests/Visual/shell-interactions.mjs` (same env variables, optional `SMS_EXPECT=operator`) exercises the shell controls and prints PASS/FAIL per check.
 
 Output goes to `tests/Visual/output/` (git-ignored). In Git Bash prefix the command with `MSYS_NO_PATHCONV=1` so `/app/...` is not rewritten.
+
+## Charts follow the filters (2026-12-08)
+
+Owner request: charts must show only what the filters ask for, say what they are about, show all the data (no Top N) and the dashboard must lead somewhere. Implemented in `AnalyticsReport::chart()` (subject/scope labelling, degenerate single-bar/pie charts dropped, zero slices removed, long bar lists horizontal, no folding), the Top-N limits removed from every report and from the dashboard, `sms-charts.js` (extended palette, per-point links, taller export snapshots), `<x-sms.chart :links>`, dashboard KPI/bar links and `Home::exportPdf()` (via `AnalyticsExporter::exportData`).
+
+Verified: `tests/Feature/Reports/ChartFiltersTest.php` (15 items/departments/suppliers: nothing truncated; each filter narrows each report and the series total equals the posted data; titles/scope name the subject; Operator payloads hold no money; dashboard lists every department, links and PDF); the full suite; and a Playwright sweep of all four reports for Admin and Operator across every filter (department, machine, category, item, supplier) plus the dashboard at 1440 and 390 wide (chart count = canvases = scope chips, no "Top 10"/"All others", every title names the pinned subject, no `₹` for the Operator, no console errors, KPI cards are links, PDF downloads, department bar click opens the filtered report).

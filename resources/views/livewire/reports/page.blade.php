@@ -128,11 +128,24 @@
                         $isPie => 340,
                         default => 320,
                     };
-                    $wide = ! $isPie || $pies === 1;
+                    $wide = ! $isPie || $pies === 1 || count($c['labels']) > 12;
+                    if ($isPie && count($c['labels']) > 8) {
+                        $height = 340 + (int) ceil((count($c['labels']) - 8) / 3) * 24;
+                    }
+                    $tall = $c['horizontal'] && $height > 560;
                 @endphp
                 <x-sms.panel wire:key="chart-{{ $c['key'] }}" :title="$c['title']" :description="$c['description']" class="{{ $wide ? 'lg:col-span-2' : '' }}">
-                    <x-sms.chart :type="$c['type']" :labels="$c['labels']" :datasets="$c['datasets']" :format="$c['format']" :horizontal="$c['horizontal']"
-                                 :colors="$c['colors']" height="" class="{{ $isPie ? 'mx-auto max-w-xl' : '' }}" :style="'height:'.$height.'px'" :data-chart-title="$c['title']" :summary="$c['title'].'. '.$c['description']" />
+                    <p class="-mt-1 mb-2 flex flex-wrap gap-1.5 text-[11px]" aria-label="What this chart covers">
+                        @foreach (explode(' · ', $c['scope']) as $chip)
+                            <span class="rounded-full border border-line bg-surface-2 px-2 py-0.5 text-muted">{{ $chip }}</span>
+                        @endforeach
+                        <span class="rounded-full border border-line bg-surface-2 px-2 py-0.5 text-muted">All {{ count($c['labels']) }} shown</span>
+                    </p>
+                    {{-- A long list keeps the page short: the chart scrolls inside its panel, and the PDF/Excel export holds every row. --}}
+                    <div @class(['sms-scroll', 'max-h-[34rem] overflow-y-auto pr-1' => $tall])>
+                        <x-sms.chart :type="$c['type']" :labels="$c['labels']" :datasets="$c['datasets']" :format="$c['format']" :horizontal="$c['horizontal']" :links="$c['links']"
+                                     :colors="$c['colors']" height="" class="{{ $isPie ? 'mx-auto max-w-xl' : '' }}" :style="'height:'.$height.'px'" :data-chart-title="$c['title']" :summary="$c['title'].'. '.$c['description']" />
+                    </div>
                 </x-sms.panel>
             @endforeach
         </div>

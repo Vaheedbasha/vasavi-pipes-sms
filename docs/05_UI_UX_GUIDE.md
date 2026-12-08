@@ -82,7 +82,14 @@ Use consistent labels and visual treatments for Draft, Pending Approval, Approve
 - Admin dashboard may show valuation and approval/alert counts.
 - Stores Operator dashboard is quantity-focused.
 - Detailed chart comparisons belong in Reports.
+- Every dashboard figure leads somewhere: KPI cards open the matching report (month or financial-year range applied), the Items-below-minimum card opens the low-stock list, and each department bar opens Consumption Analysis filtered to that department and period. The "Download PDF" button exports the headline figures and both charts (picture plus data table); an Operator's file never contains money.
 
+## 8a. Chart rules (dashboard and Reports)
+
+- **Charts follow the filters.** A chart that would break the data down by a dimension the user has already pinned (for example a department breakdown when one department is chosen) is not drawn; a breakdown of a single thing, or a pie with a single slice, is dropped because a headline figure already says it.
+- **Every chart names its subject.** The title carries the pinned filters ("Monthly Consumption Trend — Extrusion · ITM-0007 – Ball Bearing") and a chip row under it states the period, the filters and "All N shown". The same title is used in PDF/Excel exports.
+- **Show what the data has.** No "Top 10", no `take(N)` and no folding into "All others": every department, machine, item, supplier or category with data is drawn. Long lists run as horizontal bars inside a scrollable panel (the PDF/Excel export holds every row); pies keep every slice with a palette that repeats lighter/darker after the eighth colour.
+- Bars and slices may carry a link (`links`) that opens the page holding those records.
 ## 9. Light/dark mode
 
 - Support both themes.

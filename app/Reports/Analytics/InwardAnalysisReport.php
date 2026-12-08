@@ -71,14 +71,14 @@ class InwardAnalysisReport extends AnalyticsReport
 
         // Bars: suppliers and items.
         if (! $f->supplierId) {
-            $top = $svc->grouped('supplier', $mf, 10)->filter(fn ($r) => (float) $r[$key] != 0.0);
-            $charts[] = $this->chart('suppliers', "Supplier-wise Inward {$noun}", 'Top 10 suppliers'.$suffix, 'bar', $top->pluck('label')->all(),
+            $top = $svc->grouped('supplier', $mf)->filter(fn ($r) => (float) $r[$key] != 0.0);
+            $charts[] = $this->chart('suppliers', "Supplier-wise Inward {$noun}", 'Every supplier with inward in the period'.$suffix, 'bar', $top->pluck('label')->all(),
                 [['label' => $series, 'data' => $top->map(fn ($r) => (float) $r[$key])->all(), 'extra' => $top->map(fn ($r) => $r['vouchers'].' voucher(s)')->all(), 'color' => 3]],
                 ['format' => $format, 'horizontal' => true]);
         }
         if (! $f->itemId) {
-            $top = $svc->grouped('item', $mf, 10)->filter(fn ($r) => (float) $r[$key] != 0.0);
-            $charts[] = $this->chart('items', "Item-wise Inward {$noun}", 'Top 10 items'.$suffix, 'bar', $top->pluck('label')->all(),
+            $top = $svc->grouped('item', $mf)->filter(fn ($r) => (float) $r[$key] != 0.0);
+            $charts[] = $this->chart('items', "Item-wise Inward {$noun}", 'Every item received in the period'.$suffix, 'bar', $top->pluck('label')->all(),
                 [['label' => $series, 'data' => $top->map(fn ($r) => (float) $r[$key])->all(), 'extra' => $top->map(fn ($r) => 'Received '.$r['quantity'].' '.$r['uom'])->all(), 'color' => 3]],
                 ['format' => $format, 'horizontal' => true]);
         }

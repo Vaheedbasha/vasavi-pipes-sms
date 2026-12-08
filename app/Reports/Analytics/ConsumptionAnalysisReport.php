@@ -84,14 +84,14 @@ class ConsumptionAnalysisReport extends AnalyticsReport
         }
 
         if ($f->machine === null) {
-            $rows = $svc->grouped('machine', $mf, 10)->filter(fn ($r) => (float) $r[$key] != 0.0);
-            $charts[] = $this->chart('machines', "Machine-wise Consumption {$noun}", 'Top 10 Department / Machine combinations'.$suffix, 'bar',
+            $rows = $svc->grouped('machine', $mf)->filter(fn ($r) => (float) $r[$key] != 0.0);
+            $charts[] = $this->chart('machines', "Machine-wise Consumption {$noun}", 'Every Department / Machine combination with consumption'.$suffix, 'bar',
                 $rows->pluck('label')->all(), [['label' => $label, 'data' => $rows->map(fn ($r) => (float) $r[$key])->all(), 'color' => 1]], ['format' => $format, 'horizontal' => true]);
         }
 
         if (! $f->itemId) {
-            $rows = $svc->grouped('item', $mf, 10)->filter(fn ($r) => (float) $r[$key] != 0.0);
-            $charts[] = $this->chart('items', 'Highest-consuming Items', 'Top 10 items by net '.($admin ? 'consumption value' : 'quantity').$suffix, 'bar',
+            $rows = $svc->grouped('item', $mf)->filter(fn ($r) => (float) $r[$key] != 0.0);
+            $charts[] = $this->chart('items', 'Item-wise Consumption', 'Net '.($admin ? 'consumption value' : 'quantity').' of every item issued'.$suffix, 'bar',
                 $rows->pluck('label')->all(), [['label' => $label, 'data' => $rows->map(fn ($r) => (float) $r[$key])->all(), 'extra' => $rows->map(fn ($r) => 'Unit of measure: '.$r['uom'])->all(), 'color' => 1]],
                 ['format' => $format, 'horizontal' => true]);
         }

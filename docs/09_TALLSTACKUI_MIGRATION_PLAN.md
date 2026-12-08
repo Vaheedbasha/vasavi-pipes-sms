@@ -120,7 +120,7 @@ Per module: relevant tests green → functional browser pass → visual pass at 
 | 5 | Stock Management | Stock Ledger first (read-only table), then Opening Stock (+import), Inward, Outward; establishes `LineItems` pattern. (Returns and Stock Verification removed 2026-12-07.) | Per document type |
 | 6 | Cost Centre | Consumption screen | — |
 | 7 | Analytical Reports | `<x-sms.chart>` system (bar, line, pie), 4 analytics pages: Stock, Inward, Consumption, Financial Year Comparison, Excel/PDF exports on `ChartDefinition`s. (Overview, Returns, Verification and Detailed Reports dropped 2026-12-07.) | Per page + export checks |
-| 8 | Dashboard | Operational summary: stock value, low stock, pending approvals (Items, Categories, Suppliers) with links, month Inward vs Outward, top consumption by Department, recent movements; Operator view has no money | — |
+| 8 | Dashboard | Operational summary: stock value, low stock, pending approvals (Items, Categories, Suppliers) with links, month Inward vs Outward, consumption by Department (all departments), recent movements; every figure links to its report and the page exports to PDF; Operator view has no money | — |
 | 9 | Integration, security, cutover | Full regression, security tests, remove Filament (code, assets, deploy steps), amend CLAUDE.md/docs, deploy | Owner sign-off |
 
 Deployment: new UI is not deployed to the live site until you approve a milestone; the live Filament system keeps working meanwhile.

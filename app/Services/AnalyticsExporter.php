@@ -45,6 +45,18 @@ class AnalyticsExporter
     }
 
     /**
+     * Exports a page that is not an analytics report (the dashboard) through the same PDF / Excel writers.
+     *
+     * @param  array{title: string, filters: string, kpis: array<int, array<string, mixed>>, charts: array<int, array<string, mixed>>}  $data
+     * @param  array<string, string>  $images
+     * @return array{filename: string, content: string, mime: string}
+     */
+    public static function exportData(array $data, User $user, string $format, array $images = []): array
+    {
+        return self::render($data, $user, $format, [], 'filtered', $images);
+    }
+
+    /**
      * @param  array{title: string, filters: string, kpis: array<int, array<string, mixed>>, charts: array<int, array<string, mixed>>}  $data
      * @return array{filename: string, content: string, mime: string}
      */

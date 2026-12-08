@@ -18,6 +18,23 @@ const isNarrow = () => !forceWide && window.matchMedia('(max-width: 639px)').mat
 const css = (name) => override?.[name] ?? getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 const palette = () => Array.from({ length: 8 }, (_, i) => css(`--sms-chart-${i + 1}`));
 
+// Charts show every row the data has, so a series can need more than the eight theme colours: after the eighth the
+// palette repeats, each round lightened (then darkened) so neighbouring slices stay distinguishable.
+function mix(hex, other, t) {
+    const m = /^#([0-9a-f]{6})$/i.exec(hex ?? '');
+    if (!m) return hex;
+    const a = parseInt(m[1], 16);
+    const ch = (shift) => Math.round(((a >> shift) & 255) * (1 - t) + other * t);
+
+    return '#' + [16, 8, 0].map((s) => ch(s).toString(16).padStart(2, '0')).join('');
+}
+const seriesColor = (colors, i) => {
+    const base = colors[i % colors.length];
+    const round = Math.floor(i / colors.length);
+
+    return round === 0 ? base : round % 2 === 1 ? mix(base, 255, 0.4) : mix(base, 0, 0.3);
+};
+
 const formats = {
     number: (v) => Number(v).toLocaleString('en-IN', { maximumFractionDigits: 2 }),
     integer: (v) => Number(v).toLocaleString('en-IN', { maximumFractionDigits: 0 }),
@@ -143,6 +160,14 @@ function scales(config, horizontal, line, muted) {
         };
 }
 
+// A chart can carry one link per bar / slice / point (config.links); clicking it opens the page that holds those records.
+function open(config, elements) {
+    const url = elements.length ? config.links?.[elements[0].index] : null;
+    if (!url) return;
+    if (window.Livewire?.navigate) window.Livewire.navigate(url);
+    else window.location.href = url;
+}
+
 function build(config) {
     const colors = palette();
     const ink = css('--sms-ink');
@@ -157,7 +182,7 @@ function build(config) {
         const base = d.color ? css(`--sms-chart-${d.color}`) || d.color : colors[i % colors.length];
         const picked = (config.colors ?? d.colors)?.map(resolve);
         if (round) {
-            return { ...d, data: d.data, backgroundColor: config.labels.map((_, k) => (picked ?? colors)[k % (picked ?? colors).length]), borderColor: surface, borderWidth: 2, hoverOffset: 6 };
+            return { ...d, data: d.data, backgroundColor: config.labels.map((_, k) => seriesColor(picked ?? colors, k)), borderColor: surface, borderWidth: 2, hoverOffset: 6 };
         }
         const isLine = (d.type ?? config.type) === 'line';
         const max = Math.max(...d.data.map((v) => Number(v) || 0));
@@ -198,7 +223,7 @@ function build(config) {
 
     const horizontal = !!config.horizontal;
     const cartesian = !round;
-    const showValues = cartesian && single && config.type === 'bar' && config.labels.length <= 12 && (config.horizontal || !isNarrow() || config.labels.length <= 5);
+    const showValues = cartesian && single && config.type === 'bar' && config.labels.length <= (config.horizontal ? 60 : 12) && (config.horizontal || !isNarrow() || config.labels.length <= 5);
     const total = round ? config.datasets[0].data.reduce((x, y) => x + (Number(y) || 0), 0) : 0;
 
     return {
@@ -212,6 +237,8 @@ function build(config) {
             indexAxis: horizontal ? 'y' : 'x',
             animation: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? false : { duration: 350 },
             interaction: { mode: round ? 'nearest' : 'index', intersect: round },
+            onClick: (_event, elements) => open(config, elements),
+            onHover: (event, elements) => { if (config.links) event.native.target.style.cursor = elements.length && config.links[elements[0].index] ? 'pointer' : 'default'; },
             plugins: {
                 smsLabels: {
                     ink, muted, danger: css('--sms-danger'), format: config.format, values: showValues, horizontal,
@@ -246,8 +273,17 @@ function build(config) {
     };
 }
 
+// Tall enough that a list of every item stays readable on paper.
+function snapshotHeight(config) {
+    const n = config.labels.length;
+    if (config.horizontal) return Math.max(420, 90 + n * 26);
+    if (config.type === 'pie' || config.type === 'doughnut') return Math.max(420, 300 + Math.ceil(n / 3) * 24);
+
+    return 420;
+}
+
 /** A light-themed PNG of a chart, drawn off screen. */
-function snapshot(config, width = 900, height = 420) {
+function snapshot(config, width = 900, height = snapshotHeight(config)) {
     override = LIGHT;
     forceWide = true;
     const canvas = document.createElement('canvas');

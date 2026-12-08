@@ -28,7 +28,7 @@
     "src": "_instrument-sans-600-normal-B9e8oLYv.woff"
   },
   "resources/css/sms.css": {
-    "file": "assets/sms-Ci1HBiVh.css",
+    "file": "assets/sms-DK9OmyMD.css",
     "name": "sms",
     "names": [
       "sms.css"
@@ -49,7 +49,7 @@
     "src": "resources/fonts/inter/inter-latin.woff2"
   },
   "resources/js/sms-charts.js": {
-    "file": "assets/sms-charts-Dvw4d81q.js",
+    "file": "assets/sms-charts-BD959WmY.js",
     "name": "sms-charts",
     "src": "resources/js/sms-charts.js",
     "isEntry": true

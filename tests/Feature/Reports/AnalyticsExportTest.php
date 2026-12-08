@@ -127,9 +127,10 @@ class AnalyticsExportTest extends TestCase
         // Ledger: issued 10 Nos at WAC 100 = 1000, and every Admin value chart that sums consumption agrees.
         $ledger = (string) DB::table('stock_movements')->where('movement_type', 'outward')->sum('value_change');
         $this->assertSame('1000.00', bcmul(ltrim($ledger, '-'), '1', 2));
-        $byDepartment = collect($data['charts'])->first(fn ($c) => $c['type'] !== 'line' && str_contains(strtolower($c['title']), 'department'));
-        $this->assertNotNull($byDepartment);
-        $this->assertEquals(1000.0, array_sum($byDepartment['datasets'][0]['data']));
+        // One department only here, so its one-bar breakdown is (rightly) not drawn; the monthly series carries the same total.
+        $monthly = collect($data['charts'])->firstWhere('key', 'monthly');
+        $this->assertNotNull($monthly);
+        $this->assertEquals(1000.0, array_sum($monthly['datasets'][0]['data']));
     }
 
     public function test_an_operator_build_carries_no_money(): void

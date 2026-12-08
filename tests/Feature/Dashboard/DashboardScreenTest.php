@@ -74,7 +74,7 @@ class DashboardScreenTest extends TestCase
             ->assertSee('Items below minimum')
             ->assertSee('Pending approvals')
             ->assertSee('Inward vs Outward')
-            ->assertSee('Top consumption by department')
+            ->assertSee('Consumption by department')
             ->assertSee('Recent stock movements')
             ->assertSee('<canvas', false)
             ->assertSee(route('sms.masters.categories', ['filters' => ['status' => 'pending_approval']]), false);
@@ -85,7 +85,7 @@ class DashboardScreenTest extends TestCase
         $page = $this->actingAs($this->operator)->get(route('sms.home'))->assertOk();
 
         $page->assertDontSee('₹')->assertDontSee('Stock value')->assertDontSee('Pending approvals')
-            ->assertSee('Items below minimum')->assertSee('Inward vs Outward')->assertSee('Top consumption by department')->assertSee('Recent stock movements')
+            ->assertSee('Items below minimum')->assertSee('Inward vs Outward')->assertSee('Consumption by department')->assertSee('Recent stock movements')
             ->assertSee('Running low')->assertSee('<canvas', false);
     }
 
