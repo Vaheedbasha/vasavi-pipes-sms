@@ -36,7 +36,7 @@ class CurrentStockReport extends Report
             'uom' => ['label' => 'UOM', 'expr' => 'u.name'],
             'quantity' => ['label' => 'In stock', 'expr' => 'COALESCE(b.quantity, 0)', 'type' => 'qty'],
             'min_stock' => ['label' => 'Minimum', 'expr' => 'i.min_stock', 'type' => 'qty'],
-            'stock_status' => ['label' => 'Status', 'expr' => "CASE WHEN i.min_stock > 0 AND COALESCE(b.quantity, 0) <= i.min_stock THEN 'Low' ELSE 'OK' END"],
+            'stock_status' => ['label' => 'Status', 'expr' => "CASE WHEN i.min_stock > 0 AND COALESCE(b.quantity, 0) <= 0 THEN 'Out of stock' WHEN i.min_stock > 0 AND COALESCE(b.quantity, 0) <= i.min_stock THEN 'Low' ELSE 'OK' END"],
             'wac' => ['label' => 'Avg cost', 'expr' => 'COALESCE(b.wac, 0)', 'type' => 'money', 'admin' => true],
             'stock_value' => ['label' => 'Stock value', 'expr' => 'COALESCE(b.stock_value, 0)', 'type' => 'money', 'admin' => true],
         ];

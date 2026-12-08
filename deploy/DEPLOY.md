@@ -44,7 +44,9 @@ for `deploy.sh`, and call that binary directly for the artisan/composer commands
 
 ## 4. Scheduler (backups, recycle-bin purge)
 hPanel > Advanced > Cron Jobs, every minute:
-`cd /home/u422645837/domains/steady-skyblue-mole-05.hostingersite.com/vasavi-sms && php artisan schedule:run`
+`cd /home/u422645837/domains/steady-skyblue-mole-05.hostingersite.com/vasavi-sms && /opt/alt/php84/usr/bin/php artisan schedule:run >> /dev/null 2>&1`
+
+Use the full PHP 8.4 path: a bare `php` in a cron job (and over SSH) is the server default, PHP 8.2, which this app refuses to run on. After saving, `/opt/alt/php84/usr/bin/php artisan schedule:list` shows the two jobs (`sms:backup` 02:00, `sms:recycle-purge` 03:00); the next morning `sms:backup` should have written a new backup.
 
 ## 5. Check
 Open the site URL, sign in as the Admin, then Settings > "Run backup now". Demo data: use Settings > "Load demo data" only on an empty system, and "Delete demo data" before real use (it is refused once any real record exists). Never load it after real data is entered.

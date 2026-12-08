@@ -75,6 +75,18 @@ class ReportsTest extends TestCase
         $this->assertSame(1, $search->total());
     }
 
+    public function test_current_stock_status_separates_out_of_stock_from_low_and_ok(): void
+    {
+        Item::create(['name' => 'Gasket', 'category_id' => $this->bearing->category_id, 'uom_id' => $this->bearing->uom_id, 'min_stock' => 5]);
+
+        $rows = ReportRegistry::find('current-stock')->paginate($this->admin, [], null, null, 'asc', 1, 25)->items();
+        $status = collect($rows)->pluck('stock_status', 'name');
+
+        $this->assertSame('Low', $status['Bearing']);          // 40 on hand, minimum 50
+        $this->assertSame('OK', $status['Oil']);               // no minimum set
+        $this->assertSame('Out of stock', $status['Gasket']);  // minimum 5, nothing on hand
+    }
+
     public function test_operator_never_receives_money_columns(): void
     {
         foreach (ReportRegistry::availableTo($this->operator) as $report) {
