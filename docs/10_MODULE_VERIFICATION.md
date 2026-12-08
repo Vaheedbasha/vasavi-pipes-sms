@@ -260,6 +260,10 @@ Cost Centre Consumption and Consumption Analysis computed the same Outward-value
 
 Overlaps reviewed and deliberately kept: Stock "Received and Issued by Month" (the only combined flow chart Operators see); per-measure category pies and top-item bars (different measures); Items master stock columns vs Stock Analysis; Inward Analysis table vs Inward Register export.
 
+### Legacy ledger rows (2026-12-08)
+
+The live Stock Ledger still showed Department Return / Supplier Return / Stock Adjustment rows posted before those modules were removed. The ledger Type filter now offers a removed type only while rows of it exist, and `php artisan sms:purge-legacy-ledger` (dry run by default; see docs/06) removes the rows and rebuilds stock, WAC and Outward values. Tested on unit tests (rebuild, refusal, drop-uncovered, dry run) and on a copy of the dev database: 81 rows removed, result identical to the manual clean-up (917 Inward, 26 Opening, 1,867 Outward, 1 Reversal; every item balance equals its ledger, nothing negative).
+
 ### Before deploying
 - The migration `2026_12_07_000002_drop_returns_and_verification_tables` drops the Returns, Supplier Returns and Stock Verification source tables on the live database (ledger rows stay). Take a backup first.
 - Run `composer install --no-dev` on the server so the removed packages are removed there too; the deploy script already does this.

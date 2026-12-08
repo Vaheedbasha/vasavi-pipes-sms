@@ -101,7 +101,7 @@ class StockLedger extends Component
             'rows' => $this->rows(),
             'chips' => $chips,
             'items' => $items,
-            'types' => MovementType::cases(),
+            'types' => MovementType::filterable(),
             'admin' => Auth::user()?->isAdmin() ?? false,
         ]);
     }

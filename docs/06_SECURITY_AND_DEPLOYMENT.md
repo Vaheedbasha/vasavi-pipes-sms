@@ -106,3 +106,17 @@ Email is optional. In-app (bell) notifications always work. To also send email, 
 ## Cloudflare R2 backups
 
 In the server `.env`: `BACKUP_DISK=r2`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET`, `R2_ENDPOINT` (`https://<account-id>.r2.cloudflarestorage.com`), then `php artisan config:cache`. Create the bucket private, with an API token limited to Object Read & Write on that bucket. `php artisan sms:backup` prints the disk it wrote to; it must say `r2`. Environment values are read through `config/` only (`env()` outside config files returns nothing once the configuration is cached). On shared hosting set `BACKUP_VERIFY_DATABASE` to a pre-created empty scratch database for `sms:backup-verify`.
+
+## One-off: remove legacy Returns / Stock Adjustment ledger rows
+
+Department Returns, Supplier Returns and Stock Verification were removed (docs/08, 2026-12-07), but a database that was used before then still holds the ledger rows they posted (they show in the Stock Ledger as "Department Return", "Supplier Return" and "Stock Adjustment"). To remove them and rebuild stock, WAC and Outward values:
+
+```
+php artisan sms:purge-legacy-ledger                      # dry run: reports what would happen, changes nothing
+php artisan sms:purge-legacy-ledger --force              # takes a backup first, asks to confirm, then applies
+php artisan sms:purge-legacy-ledger --force --drop-uncovered
+```
+
+- Run it only from the server shell by an Admin/owner, after checking the dry-run report. It is not scheduled and no screen runs it.
+- If an Outward can no longer be covered once the returns/adjustments are gone (it was only possible because of them), the command stops and lists those lines. `--drop-uncovered` removes exactly those Outward lines (and a voucher whose last line goes); attachment files stay on disk and are listed. Review the list before using it.
+- It runs in one database transaction, never leaves negative stock, and writes an audit entry `ledger.legacy_purged`.
