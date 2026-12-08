@@ -15,7 +15,11 @@ class OutwardAttachment extends Model
 
     public const DISK = 'local';
 
+    /** Largest PDF, in KB. */
     public const MAX_KB = 5120;
+
+    /** Largest JPG/PNG upload, in KB. Pictures are shrunk and stored as a small PDF (see AttachmentCompressor). */
+    public const MAX_IMAGE_KB = 10240;
 
     public const MAX_FILES = 5;
 

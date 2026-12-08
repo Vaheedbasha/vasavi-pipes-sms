@@ -43,7 +43,7 @@
             <div class="mt-3"><x-button text="Add item" icon="plus" color="secondary" outline sm wire:click="addLine" /></div>
         </x-sms.panel>
 
-        <x-sms.panel title="Voucher attachment" description="Mandatory to post. PDF, JPG or PNG, up to 5 MB each, up to 5 files.">
+        <x-sms.panel title="Voucher attachment" description="Mandatory to post. PDF up to 5 MB, or a JPG/PNG photo up to 10 MB (photos are shrunk and saved as a small PDF). Up to 5 files.">
             @if ($attachments->isNotEmpty())
                 <ul class="mb-3 divide-y divide-line rounded-md border border-line text-sm">
                     @foreach ($attachments as $a)
@@ -60,12 +60,15 @@
                  (a failed upload used to leave the draft saved without the evidence the user thought was attached). --}}
             <div x-data="{
                     error: null,
-                    maxBytes: {{ \App\Models\OutwardAttachment::MAX_KB * 1024 }},
+                    pdfBytes: {{ \App\Models\OutwardAttachment::MAX_KB * 1024 }},
+                    imageBytes: {{ \App\Models\OutwardAttachment::MAX_IMAGE_KB * 1024 }},
                     pick(e) {
                         if (e.target.type !== 'file') return;
                         for (const f of e.target.files) {
                             if (!/\.(pdf|jpe?g|png)$/i.test(f.name)) { return this.refuse(e, '“' + f.name + '” is not allowed. Only PDF, JPG or PNG files can be attached.'); }
-                            if (f.size > this.maxBytes) { return this.refuse(e, '“' + f.name + '” is larger than {{ \App\Models\OutwardAttachment::MAX_KB / 1024 }} MB and was not attached.'); }
+                            const isPdf = /\.pdf$/i.test(f.name);
+                            const limit = isPdf ? this.pdfBytes : this.imageBytes;
+                            if (f.size > limit) { return this.refuse(e, '“' + f.name + '” is larger than ' + (limit / 1048576) + ' MB and was not attached.'); }
                         }
                         this.error = null;
                     },
@@ -73,7 +76,7 @@
                  }"
                  x-on:change.capture="pick($event)"
                  x-on:livewire-upload-start="error = null"
-                 x-on:livewire-upload-error="error = 'The file could not be uploaded (it may be too large for the server). It was not attached. Try a smaller file, up to {{ \App\Models\OutwardAttachment::MAX_KB / 1024 }} MB.'">
+                 x-on:livewire-upload-error="error = 'The file could not be uploaded (it may be too large for the server). It was not attached. Try a smaller file (PDF up to {{ \App\Models\OutwardAttachment::MAX_KB / 1024 }} MB, picture up to {{ \App\Models\OutwardAttachment::MAX_IMAGE_KB / 1024 }} MB).'">
                 <input type="file" wire:model="newFiles" multiple accept=".pdf,.jpg,.jpeg,.png" aria-label="Attach files"
                        class="block w-full rounded-md border border-line bg-canvas text-sm text-ink file:mr-3 file:border-0 file:bg-surface-2 file:px-3 file:py-2 file:text-sm file:font-medium">
                 <p x-show="error" x-text="error" x-cloak role="alert" class="mt-1 text-sm text-danger"></p>

@@ -15,6 +15,7 @@ use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 
 class OutwardService
 {
@@ -40,8 +41,11 @@ class OutwardService
                 throw new StockException('Only PDF, JPG or PNG attachments are allowed.');
             }
 
-            if ($size > OutwardAttachment::MAX_KB * 1024) {
-                throw new StockException('An attachment may not exceed 5 MB.');
+            $isImage = $mime !== 'application/pdf';
+            $limitKb = $isImage ? OutwardAttachment::MAX_IMAGE_KB : OutwardAttachment::MAX_KB;
+
+            if ($size > $limitKb * 1024) {
+                throw new StockException($isImage ? 'A picture may not exceed '.($limitKb / 1024).' MB.' : 'A PDF may not exceed '.($limitKb / 1024).' MB.');
             }
 
             if ($voucher->attachments()->count() >= OutwardAttachment::MAX_FILES) {
@@ -54,6 +58,27 @@ class OutwardService
 
         // Never trust the browser's file name: keep only a sanitised display copy.
         $display = mb_substr(preg_replace('/[^\w .()\-]/u', '_', basename($originalName)) ?: 'attachment', 0, 180);
+
+        // A JPG/PNG is shrunk and stored as a one-page PDF (a phone photo of several MB becomes a few hundred KB).
+        // If it cannot be converted the original is kept, provided it is within the normal 5 MB limit.
+        if ($isImage) {
+            $pdf = AttachmentCompressor::imageToPdf($disk->get($path));
+
+            if ($pdf !== null) {
+                $newPath = 'outward-attachments/'.Str::random(40).'.pdf';
+                $disk->put($newPath, $pdf);
+                $disk->delete($path);
+
+                $path = $newPath;
+                $mime = 'application/pdf';
+                $size = strlen($pdf);
+                $display = mb_substr((pathinfo($display, PATHINFO_FILENAME) ?: 'attachment').'.pdf', 0, 180);
+            } elseif ($size > OutwardAttachment::MAX_KB * 1024) {
+                $disk->delete($path);
+
+                throw new StockException('This picture could not be reduced below '.(OutwardAttachment::MAX_KB / 1024).' MB. Use a smaller picture or a PDF.');
+            }
+        }
 
         return $voucher->attachments()->create([
             'original_name' => $display,

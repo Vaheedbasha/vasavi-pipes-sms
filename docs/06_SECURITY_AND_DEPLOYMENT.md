@@ -123,4 +123,6 @@ Proxy trust: `bootstrap/app.php` still trusts every proxy (`trustProxies(at: '*'
 
 ## Attachments
 
-An Outward attachment is checked in the browser as soon as it is chosen (type PDF/JPG/PNG, size up to 5 MB) and an upload the server rejects shows a message; the server re-validates on save. Nothing is silently dropped.
+An Outward attachment is checked in the browser as soon as it is chosen (type PDF/JPG/PNG; a PDF up to 5 MB, a picture up to 10 MB) and an upload the server rejects shows a message; the server re-validates on save. Nothing is silently dropped.
+
+A JPG/PNG is not stored as uploaded: `App\Services\AttachmentCompressor` (PHP GD, no extra package) turns it upright using its EXIF orientation, flattens transparency onto white, scales the longest side to at most 1600 px, recompresses it as JPEG (quality 80) and embeds it in a one-page PDF. A multi-MB phone photo typically becomes a few hundred KB. The original picture is not kept. If conversion is impossible (GD missing, unreadable image, too many pixels for PHP's memory limit) the original is stored when it is within 5 MB, otherwise the upload is refused with a message. Uploaded PDFs are stored untouched. Server needs PHP's `gd` extension (already in the Hostinger list) and `upload_max_filesize`/`post_max_size` of at least 12 MB.

@@ -45,8 +45,9 @@ class AttachmentGuardTest extends TestCase
 
         Livewire::actingAs($operator)->test(OutwardForm::class)
             ->assertSeeHtml('x-on:livewire-upload-error')
-            ->assertSeeHtml('maxBytes: '.(OutwardAttachment::MAX_KB * 1024))
-            ->assertSee('is larger than 5 MB', false);
+            ->assertSeeHtml('pdfBytes: '.(OutwardAttachment::MAX_KB * 1024))
+            ->assertSeeHtml('imageBytes: '.(OutwardAttachment::MAX_IMAGE_KB * 1024))
+            ->assertSee('is larger than', false);
     }
 
     public function test_a_tiny_attachment_reads_less_than_one_kb(): void

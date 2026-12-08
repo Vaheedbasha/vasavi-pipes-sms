@@ -130,14 +130,22 @@ class OutwardForm extends Component
             'lines.*.quantity' => ['required', 'numeric', 'min:0.01', 'max:9999999999999.99'],
             'lines.*.machine_id' => ['nullable', 'integer', $this->machineRule()],
             'newFiles' => ['array', 'max:'.max(0, OutwardAttachment::MAX_FILES - $existing)],
-            'newFiles.*' => ['file', 'max:'.OutwardAttachment::MAX_KB, 'mimetypes:'.implode(',', OutwardAttachment::MIMES), 'extensions:pdf,jpg,jpeg,png'],
+            'newFiles.*' => [
+                'file', 'max:'.OutwardAttachment::MAX_IMAGE_KB, 'mimetypes:'.implode(',', OutwardAttachment::MIMES), 'extensions:pdf,jpg,jpeg,png',
+                // Pictures may be up to MAX_IMAGE_KB (they are shrunk); a PDF is stored as uploaded, so it keeps the lower limit.
+                function (string $attribute, mixed $value, Closure $fail): void {
+                    if ($value->getMimeType() === 'application/pdf' && $value->getSize() > OutwardAttachment::MAX_KB * 1024) {
+                        $fail('A PDF may not exceed '.(OutwardAttachment::MAX_KB / 1024).' MB.');
+                    }
+                },
+            ],
         ], [
             'lines.*.item_id.required' => 'Choose an item.',
             'lines.*.quantity.required' => 'Enter the quantity.',
             'newFiles.max' => 'A voucher may have at most '.OutwardAttachment::MAX_FILES.' attachments.',
             'newFiles.*.mimetypes' => 'Only PDF, JPG or PNG attachments are allowed.',
             'newFiles.*.extensions' => 'Only PDF, JPG or PNG attachments are allowed.',
-            'newFiles.*.max' => 'An attachment may not exceed 5 MB.',
+            'newFiles.*.max' => 'A picture may not exceed '.(OutwardAttachment::MAX_IMAGE_KB / 1024).' MB.',
         ], ['department_id' => 'department', 'requested_by' => 'requested by', 'transaction_date' => 'issue date']);
 
         $header = [

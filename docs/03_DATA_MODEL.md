@@ -118,7 +118,7 @@ Do not use one generic status field to represent unrelated state machines if tha
 - `outward_lines.department_id` is a server-set copy of the voucher's Department. A composite foreign key `(department_id, machine_id)` → `department_machine` makes the database itself refuse a Machine not associated with the Department. A Machine association with Outward history cannot be removed.
 - Posting issues each line at the current WAC via `StockLedger::issue()`, in one transaction (item id order). The per-line `unit_cost`, `issue_value` and `stock_movement_id` snapshot is written once and never recalculated (C3 interim: entry-order WAC, owner-accepted).
 - Reversal (Admin, reason mandatory) returns the quantity at exactly the original issue value through a `Reversal` ledger row; the original voucher stays visible.
-- Attachments: PDF/JPG/PNG, max 5 MB, max 5 files, on the private `local` disk, type re-checked from file content, served only by `outward-attachments.show` for active signed-in users. Required to post (drafts may be saved without).
+- Attachments: PDF (max 5 MB) or JPG/PNG (max 10 MB; a picture is shrunk to at most 1600 px, recompressed and stored as a one-page PDF, the original picture is not kept, see `AttachmentCompressor`), max 5 files, on the private `local` disk, type re-checked from file content, served only by `outward-attachments.show` for active signed-in users. Required to post (drafts may be saved without).
 - Operators never receive `unit_cost` / `issue_value` (Admin-only columns, excluded from the Operator view query).
 
 ### Phase 6A — Department Returns (implemented)

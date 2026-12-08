@@ -21,7 +21,7 @@ Factory stores are a classic place where spreadsheets break down: stock goes neg
 ## Features
 
 **Stock management**
-- Opening Stock (with Excel bulk import), Inward (supplier receipts with invoice details), Outward (issues to a department and optional machine, with a mandatory voucher attachment) and a full Stock Ledger.
+- Opening Stock (with Excel bulk import), Inward (supplier receipts with invoice details), Outward (issues to a department and optional machine, with a mandatory voucher attachment; photos are automatically shrunk and stored as small PDFs) and a full Stock Ledger.
 - Draft → Post workflow: drafts never touch stock; posting is transactional and concurrency-safe (two people posting the same voucher produce exactly one ledger entry).
 - Negative stock is impossible; over-issuing is refused with a clear message.
 - Admin-only reversal of a posted voucher, with a reason, which writes a counter-entry instead of deleting anything.
