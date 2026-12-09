@@ -19,7 +19,7 @@
         <div class="flex min-w-0 flex-1 flex-col">
             <x-sms.topbar :crumbs="$crumbs ?? []" :user="$user" />
 
-            <main id="main" class="flex-1 overflow-y-auto" tabindex="-1">
+            <main id="main" class="relative flex-1 overflow-y-auto" tabindex="-1">
                 <div class="mx-auto w-full max-w-[1400px] p-4 sm:p-6">
                     {{ $slot }}
                 </div>
