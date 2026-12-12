@@ -15,6 +15,7 @@ Each environment has its own `.env`, database, application key, mail configurati
 - Use Laravel's secure authentication mechanisms (session guard) with the application's own sign-in screen, forced password change and active-account check (`EnsureActiveUser`).
 - Hash passwords using Laravel's supported secure password hashing.
 - Apply login rate limiting and secure password reset flow. Sign-in is limited **per account, not per address** (a forwarded-for header can be spoofed): 5 failures per minute and 20 per 15 minutes for one email, plus 30 failures per 5 minutes from one address. A correct password clears the account counters.
+- **Sign-in help (added 2026-12-12):** "Forgot password?" emails a single-use link that works for 30 minutes, only to active accounts, with the same answer for any address (3 requests per email and 10 per address in 15 minutes). The link is built from `APP_URL`. A reset signs the user out on every device; an Admin can still reset passwords. "Keep me signed in" lasts 30 days and ends on sign-out, disable or password reset. Needs working mail.
 - Use HTTPS on hosted environments.
 - Use secure, HTTP-only and appropriate SameSite session cookies.
 - Disabling an account must revoke active sessions.

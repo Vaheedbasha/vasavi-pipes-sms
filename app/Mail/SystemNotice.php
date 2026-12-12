@@ -29,6 +29,7 @@ class SystemNotice extends Mailable
         public ?string $path = null,
         public string $tone = 'primary',
         public array $facts = [],
+        public string $action = 'Open in Vasavi SMS',
     ) {}
 
     public function envelope(): Envelope

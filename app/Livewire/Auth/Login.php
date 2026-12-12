@@ -21,6 +21,8 @@ class Login extends Component
 
     public string $password = '';
 
+    public bool $remember = false;
+
     public ?string $error = null;
 
     public function authenticate(): ?RedirectResponse
@@ -47,13 +49,15 @@ class Login extends Component
         }
 
         if ($wait > 0) {
-            $this->error = 'Too many attempts. Try again in '.$wait.' seconds.';
+            $this->error = 'Too many attempts. Try again in '.($wait > 60 ? (int) ceil($wait / 60).' minutes.' : $wait.' seconds.');
 
             return null;
         }
 
         // `is_active` in the credentials makes a disabled account indistinguishable from a wrong password.
-        $ok = Auth::guard('web')->attempt(['email' => $this->email, 'password' => $this->password, 'is_active' => true]);
+        // "Keep me signed in" lasts 30 days. Signing out, disabling the account or changing the password ends it.
+        Auth::guard('web')->setRememberDuration(60 * 24 * 30);
+        $ok = Auth::guard('web')->attempt(['email' => $this->email, 'password' => $this->password, 'is_active' => true], $this->remember);
 
         if ($ok && ! (Auth::user()->role instanceof Role)) {
             Auth::guard('web')->logout();

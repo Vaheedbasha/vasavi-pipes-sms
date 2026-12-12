@@ -7,7 +7,9 @@ use App\Livewire\Admin\RecycleBinPage;
 use App\Livewire\Admin\Settings;
 use App\Livewire\Admin\Users;
 use App\Livewire\Auth\ChangePassword;
+use App\Livewire\Auth\ForgotPassword;
 use App\Livewire\Auth\Login;
+use App\Livewire\Auth\ResetPassword;
 use App\Livewire\Home;
 use App\Livewire\Masters\Categories;
 use App\Livewire\Masters\Departments;
@@ -38,6 +40,8 @@ use Illuminate\Support\Facades\Route;
  */
 Route::prefix('app')->name('sms.')->group(function () {
     Route::get('/login', Login::class)->middleware('guest')->name('login');
+    Route::get('/forgot-password', ForgotPassword::class)->middleware('guest')->name('forgot-password');
+    Route::get('/reset-password/{token}', ResetPassword::class)->middleware('guest')->name('reset-password');
 
     // Signed in and active. A pending temporary password confines the user to /app/password and sign-out.
     Route::middleware(['auth', 'active'])->group(function () {

@@ -30,7 +30,7 @@ class RouteAccessMatrixTest extends TestCase
                 && in_array('GET', $r->methods(), true)
                 && ! str_contains($r->uri(), '{')
                 && ! str_contains($r->getActionName(), 'RedirectController')
-                && ! in_array($r->getName(), ['sms.login'], true))
+                && ! in_array($r->getName(), ['sms.login', 'sms.forgot-password'], true))
             ->values()->all();
     }
 

@@ -25,7 +25,8 @@ class AuthAndShellTest extends TestCase
 
     public function test_sign_in_page_is_public_and_signed_in_users_are_sent_home(): void
     {
-        $this->get(route('sms.login'))->assertOk()->assertSee('Sign in')->assertSee('Ask an Admin to reset it');
+        $this->get(route('sms.login'))->assertOk()->assertSee('Sign in')->assertSee('Forgot password?')->assertSee('Keep me signed in');
+        $this->get(route('sms.forgot-password'))->assertOk()->assertSee('Send reset link');
 
         $this->actingAs(User::factory()->create())->get(route('sms.login'))->assertRedirect(route('sms.home'));
     }

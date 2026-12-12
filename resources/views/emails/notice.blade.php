@@ -56,7 +56,7 @@
                             <table role="presentation" cellpadding="0" cellspacing="0" border="0">
                                 <tr>
                                     <td style="background-color:#1e40af;border-radius:6px;">
-                                        <a href="{{ $link }}" style="display:inline-block;padding:8px 16px;font-size:13px;font-weight:600;color:#ffffff;text-decoration:none;">Open in Vasavi SMS</a>
+                                        <a href="{{ $link }}" style="display:inline-block;padding:8px 16px;font-size:13px;font-weight:600;color:#ffffff;text-decoration:none;">{{ $action }}</a>
                                     </td>
                                 </tr>
                             </table>

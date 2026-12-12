@@ -6,6 +6,7 @@ use App\Enums\Role;
 use App\Models\User;
 use App\Services\AuditLogger;
 use Illuminate\Console\Command;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rules\Password;
@@ -39,10 +40,12 @@ class ResetUserPassword extends Command
 
         $before = ['role' => $user->role?->value, 'is_active' => $user->is_active];
         $user->password = Hash::make($password);
+        $user->forceFill(['remember_token' => null]);
         if ($this->option('admin')) {
             $user->forceFill(['role' => Role::Admin, 'is_active' => true]);
         }
         $user->save();
+        DB::table(config('session.table', 'sessions'))->where('user_id', $user->getKey())->delete();
 
         AuditLogger::record('user.password_reset_cli', $user, before: $before, after: ['role' => $user->role?->value, 'is_active' => $user->is_active, 'via' => 'sms:reset-password'], actor: $user);
 
