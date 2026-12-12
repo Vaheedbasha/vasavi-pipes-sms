@@ -1,5 +1,5 @@
 <div>
-    <x-sms.page-header title="Import opening stock" description="Fill one row per item (Item Code, Quantity, Total Value). Valid rows become a draft; stock changes only when you post the draft.">
+    <x-sms.page-header title="Import opening stock" :back="route('sms.stock.opening')" back-label="Opening Stock" description="Fill one row per item (Item Code, Quantity, Total Value). Valid rows become a draft; stock changes only when you post the draft.">
         <x-slot:actions>
             <x-button text="Download template" icon="arrow-down-tray" color="secondary" outline wire:click="downloadTemplate" />
         </x-slot:actions>

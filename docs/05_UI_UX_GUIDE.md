@@ -9,10 +9,12 @@ This is a desktop-first operational application that must remain usable on table
 ## 2. Application shell
 
 - Persistent left sidebar, collapsible where appropriate.
-- Sidebar groups for the six primary modules.
+- Sidebar groups for the six primary modules. One group is open at a time, and the group of the current page opens on load. On desktop the menu button sits in the top-left corner of the sidebar; on narrower screens it sits in the top bar.
 - Compact top navigation with global search where useful, notifications, theme control and current-user menu.
 - Clear page title and optional short description.
 - Breadcrumbs for deeper resource pages.
+- Entry forms have a back link above the title and warn before unsaved input is lost.
+- On phones, list rows show as labelled cards (no sideways scrolling) and filters sit behind a "Filters" button.
 - Keep primary actions easy to discover and secondary actions in menus.
 - Keep filters and key table actions close to the data they affect.
 

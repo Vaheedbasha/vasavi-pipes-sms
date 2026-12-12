@@ -1,6 +1,76 @@
 {{-- Registered before Alpine starts (this partial renders ahead of the Livewire scripts). --}}
 <script>
+    // Registered ahead of the page router so an unsaved form can stop back/forward before the router acts on it.
+    if (! window.smsPopBound) {
+        window.smsPopBound = true;
+        window.addEventListener('popstate', (e) => window.smsGuardPop && window.smsGuardPop(e), true);
+    }
+
     document.addEventListener('alpine:init', () => {
+        // Entry forms: ask before leaving with unsaved input (links, menu, back/forward, reload and tab close).
+        Alpine.data('smsGuard', (watched = []) => ({
+            dirty: false,
+            saving: false,
+
+            init() {
+                const form = this.$el;
+                const typed = () => { this.dirty = true; this.saving = false; };
+                form.addEventListener('input', typed);
+                form.addEventListener('change', typed);
+                form.addEventListener('submit', () => { this.saving = true; });
+                // Searchable pickers and add/remove line change the component without a native input event.
+                watched.forEach((name) => this.$wire.$watch(name, () => { this.dirty = true; }));
+
+                // A save that succeeds redirects; one that fails validation stays here with errors and is still unsaved.
+                const unsaved = () => form.isConnected && this.dirty
+                    && ! (this.saving && ! Object.keys(this.$wire.__instance.snapshot.memo.errors || {}).length);
+
+                // Kept outside the reactive data: history.state must stay a plain, cloneable object.
+                let entry = null;
+                setTimeout(() => { entry = { url: window.location.href, state: window.history.state }; });
+
+                // Shows the dialog; `leave` runs only if the person chooses to lose the input.
+                const ask = (leave) => {
+                    const dialog = document.getElementById('sms-unsaved');
+                    if (dialog.open) return;
+                    dialog.returnValue = '';
+                    dialog.addEventListener('close', () => {
+                        if (dialog.returnValue !== 'leave') return;
+                        this.dirty = false;
+                        leave();
+                    }, { once: true });
+                    dialog.showModal();
+                };
+
+                this.leave = (e) => {
+                    if (e.detail?.history || ! unsaved()) return;
+                    e.preventDefault();
+                    const url = String(e.detail.url);
+                    ask(() => window.Livewire.navigate(url));
+                };
+                // Back/forward must be stopped before the router sees it: cancelling later would let the router save this
+                // form under the other page's history entry.
+                this.pop = (e) => {
+                    if (! unsaved()) return;
+                    e.stopImmediatePropagation();
+                    if (entry) window.history.pushState(entry.state, '', entry.url);
+                    ask(() => window.history.back());
+                };
+                this.unload = (e) => {
+                    if (unsaved()) { e.preventDefault(); e.returnValue = ''; }
+                };
+                document.addEventListener('livewire:navigate', this.leave);
+                window.addEventListener('beforeunload', this.unload);
+                window.smsGuardPop = this.pop;
+            },
+
+            destroy() {
+                document.removeEventListener('livewire:navigate', this.leave);
+                window.removeEventListener('beforeunload', this.unload);
+                if (window.smsGuardPop === this.pop) window.smsGuardPop = null;
+            },
+        }));
+
         Alpine.data('smsShell', (activeGroups, items) => ({
             collapsed: localStorage.getItem('sms-sidebar') === '1',
             drawer: false,
@@ -10,10 +80,11 @@
             q: '',
             idx: 0,
 
+            // One sidebar section is open at a time. A page load opens the section of the current page.
             init() {
                 let stored = [];
                 try { stored = JSON.parse(localStorage.getItem('sms-groups') || '[]'); } catch (e) {}
-                this.groups = [...new Set([...stored, ...activeGroups])];
+                this.groups = (activeGroups.length ? activeGroups : stored).slice(-1);
             },
 
             isOpen(group) { return this.groups.includes(group); },
@@ -21,9 +92,9 @@
             toggleGroup(group) {
                 if (this.collapsed && window.innerWidth >= 1024) {
                     this.setCollapsed(false);
-                    if (!this.isOpen(group)) this.groups.push(group);
+                    this.groups = [group];
                 } else {
-                    this.groups = this.isOpen(group) ? this.groups.filter((g) => g !== group) : [...this.groups, group];
+                    this.groups = this.isOpen(group) ? [] : [group];
                 }
                 localStorage.setItem('sms-groups', JSON.stringify(this.groups));
             },

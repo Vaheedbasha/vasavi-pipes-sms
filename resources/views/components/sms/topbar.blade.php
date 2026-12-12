@@ -5,7 +5,7 @@
 @endphp
 
 <header class="flex h-14 shrink-0 items-center gap-2 border-b border-line bg-surface px-2 sm:px-4">
-    <button type="button" x-on:click="toggleMenu()" class="flex size-9 shrink-0 items-center justify-center rounded-md text-muted hover:bg-surface-2 hover:text-ink focus-visible:outline-2 focus-visible:outline-primary-600" aria-label="Toggle menu">
+    <button type="button" x-on:click="toggleMenu()" class="flex size-9 shrink-0 items-center justify-center rounded-md text-muted hover:bg-surface-2 hover:text-ink focus-visible:outline-2 focus-visible:outline-primary-600 lg:hidden" aria-label="Toggle menu">
         <x-icon name="bars-3" />
     </button>
 

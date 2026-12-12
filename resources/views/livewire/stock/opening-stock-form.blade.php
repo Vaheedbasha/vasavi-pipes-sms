@@ -1,8 +1,10 @@
 <div>
     <x-sms.page-header :title="$voucherId ? 'Edit opening stock draft' : 'New opening stock'"
+        :back="$voucherId ? route('sms.stock.opening.show', $voucherId) : route('sms.stock.opening')"
+        :back-label="$voucherId ? 'Back to draft' : 'Opening Stock'"
         description="Saving creates a draft only. Stock changes when you post it from the next screen." />
 
-    <form wire:submit="save" class="space-y-5">
+    <form wire:submit="save" class="space-y-5" x-data="smsGuard(['lines'])">
         <x-sms.panel title="Voucher">
             <div class="grid gap-4 sm:grid-cols-2">
                 <x-input wire:model="transaction_date" type="date" label="Date *" hint="May be backdated. The actual entry time is recorded automatically." />

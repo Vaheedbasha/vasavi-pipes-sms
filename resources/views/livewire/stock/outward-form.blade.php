@@ -1,8 +1,10 @@
 <div>
     <x-sms.page-header :title="$voucherId ? 'Edit outward draft' : 'New outward'"
+        :back="$voucherId ? route('sms.stock.outward.show', $voucherId) : route('sms.stock.outward')"
+        :back-label="$voucherId ? 'Back to draft' : 'Outward'"
         description="Saving creates a draft only. Stock changes when you post it from the next screen, and posting needs at least one attachment." />
 
-    <form wire:submit="save" class="space-y-5">
+    <form wire:submit="save" class="space-y-5" x-data="smsGuard(['lines'])">
         <x-sms.panel title="Issue details">
             <div class="grid gap-4 sm:grid-cols-2">
                 <x-select.native wire:model.live="department_id" label="Department *">

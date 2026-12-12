@@ -164,6 +164,16 @@
         -webkit-font-smoothing: antialiased;
     }
 
+    /* Tailwind 4 leaves the arrow on buttons; everything clickable shows the hand. */
+    button:not(:disabled),
+    [role='button']:not([aria-disabled='true']),
+    select:not(:disabled),
+    summary,
+    input:is([type='checkbox'], [type='radio'], [type='file'], [type='date']):not(:disabled),
+    input[type='file']::file-selector-button {
+        cursor: pointer;
+    }
+
     /* Tabular figures wherever numbers are compared: quantities, values, dates. */
     .tnum,
     table {
@@ -182,6 +192,7 @@
         width: 4rem;
     }
 
+    html[data-sidebar='collapsed'] .sms-sidebar .sb-logo,
     html[data-sidebar='collapsed'] .sms-sidebar .sb-label,
     html[data-sidebar='collapsed'] .sms-sidebar .sb-items {
         display: none !important;
@@ -195,6 +206,50 @@
     }
 }
 
+
+/* Phones: list rows become cards, one "label: value" line per column. Labels come from the table component. */
+@media (max-width: 639px) {
+    table.sms-stack,
+    table.sms-stack thead,
+    table.sms-stack tbody,
+    table.sms-stack tbody tr {
+        display: block;
+        min-width: 0;
+        width: 100%;
+    }
+
+    /* Only the sortable headings stay, as a row of sort buttons. */
+    table.sms-stack thead:not(:has(button)) { display: none; }
+    table.sms-stack thead tr { display: flex; flex-wrap: wrap; }
+    table.sms-stack thead th { display: none; }
+    table.sms-stack thead th:has(button) { display: block; }
+
+    table.sms-stack tbody tr { padding-block: 0.5rem; }
+
+    table.sms-stack tbody td {
+        display: block;
+        position: relative;
+        min-height: 1.5rem;
+        padding: 0.2rem 0.75rem 0.2rem 8rem;
+        text-align: left;
+        white-space: normal;
+        overflow-wrap: anywhere;
+        box-shadow: none;
+        background: transparent;
+    }
+
+    table.sms-stack tbody td:empty { display: none; }
+
+    table.sms-stack tbody td::before {
+        position: absolute;
+        left: 0.75rem;
+        top: 0.3rem;
+        font-size: 0.75rem;
+        color: var(--color-muted);
+        font-family: var(--font-sans);
+        font-weight: 400;
+    }
+}
 
 /* Table scroll container: soft shadows on the edges that still have content to scroll to (a cue on phones). */
 .sms-scroll {

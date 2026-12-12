@@ -38,7 +38,11 @@
 
     {{-- Filters --}}
     <x-sms.panel class="mb-3">
-        <div class="flex flex-wrap items-end gap-x-4 gap-y-3">
+        <div x-data="{ filtersOpen: false }">
+        <button type="button" x-on:click="filtersOpen = ! filtersOpen" x-bind:aria-expanded="filtersOpen" class="flex h-9 items-center gap-1.5 rounded-md border border-line px-3 text-sm text-ink hover:bg-surface-2 sm:hidden">
+            <x-icon name="funnel" class="size-4" /> Filters
+        </button>
+        <div class="flex flex-wrap items-end gap-x-4 gap-y-3 max-sm:hidden max-sm:pt-3" x-bind:class="{ 'max-sm:hidden': ! filtersOpen }">
             @if ($show('fy'))
                 <x-sms.filter-select label="Financial year" wire:model.live="filters.fy">
                     <option value="all">All time</option>
@@ -99,6 +103,7 @@
                 @endforeach
             </fieldset>
         @endif
+        </div>
     </x-sms.panel>
 
     <p class="mb-4 text-xs text-muted">Showing: {{ $context }}</p>

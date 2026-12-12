@@ -1,8 +1,10 @@
 <div>
     <x-sms.page-header :title="$voucherId ? 'Edit inward draft' : 'New inward'"
+        :back="$voucherId ? route('sms.stock.inward.show', $voucherId) : route('sms.stock.inward')"
+        :back-label="$voucherId ? 'Back to draft' : 'Inward'"
         description="Saving creates a draft only. Stock and average cost change when you post it from the next screen." />
 
-    <form wire:submit="save" class="space-y-5">
+    <form wire:submit="save" class="space-y-5" x-data="smsGuard(['lines', 'supplier_id'])">
         <x-sms.panel title="Supplier and invoice">
             <div class="grid gap-4 sm:grid-cols-2">
                 <div class="sm:col-span-2">

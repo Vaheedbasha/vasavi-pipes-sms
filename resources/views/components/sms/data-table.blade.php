@@ -15,10 +15,17 @@
     'emptyIcon' => 'inbox',
 ])
 
+@php
+    // On phones each row becomes a labelled card (see .sms-stack). Screens that already build their own phone layout
+    // (compact tables, or columns hidden below md) are left alone.
+    $stack = ! $compact && ! collect($columns)->contains(fn ($c) => str_contains($c['class'] ?? '', 'md:table-cell'));
+    $stackClass = 'sms-stack-'.substr(md5(json_encode($columns)), 0, 8);
+@endphp
+
 {{-- The one list pattern: toolbar (search, filters, actions), active-filter chips, a table that scrolls inside its own
      container, and a footer with the count, page size and pages. Rows are supplied by the screen as the default slot. --}}
 <x-sms.panel flush>
-    <div class="flex flex-wrap items-center gap-2 border-b border-line px-3 py-3">
+    <div class="flex flex-wrap items-center gap-2 border-b border-line px-3 py-3" x-data="{ filtersOpen: false }">
         @if ($search)
             <div class="relative min-w-0 grow sm:max-w-xs">
                 <x-icon name="magnifying-glass" class="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted" />
@@ -27,7 +34,10 @@
             </div>
         @endif
         @isset($filters)
-            <div class="flex flex-wrap items-center gap-2">{{ $filters }}</div>
+            <button type="button" x-on:click="filtersOpen = ! filtersOpen" x-bind:aria-expanded="filtersOpen" class="flex h-9 items-center gap-1.5 rounded-md border border-line px-3 text-sm text-ink hover:bg-surface-2 sm:hidden">
+                <x-icon name="funnel" class="size-4" /> Filters @if (count($chips)) <span class="rounded-full bg-primary-700 px-1.5 text-xs text-white">{{ count($chips) }}</span> @endif
+            </button>
+            <div class="flex flex-wrap items-center gap-2 max-sm:hidden max-sm:w-full" x-bind:class="{ 'max-sm:hidden': ! filtersOpen }">{{ $filters }}</div>
         @endisset
         @isset($actions)
             <div class="ml-auto flex items-center gap-2">{{ $actions }}</div>
@@ -50,7 +60,18 @@
     @endif
 
     <div class="sms-scroll overflow-x-auto" wire:loading.class="opacity-60" wire:target="search,filters,sort,perPage,gotoPage,previousPage,nextPage">
-        <table @class(['w-full text-sm', 'min-w-[40rem]' => ! $compact])>
+        @if ($stack)
+            <style>
+                @media (max-width: 639px) {
+                    @foreach (array_values($columns) as $n => $col)
+                        @if (trim((string) ($col['label'] ?? '')) !== '' && ($col['key'] ?? '') !== 'actions')
+                            .{{ $stackClass }} tbody td:nth-child({{ $n + 1 }})::before { content: {!! json_encode((string) $col['label'], JSON_HEX_TAG | JSON_UNESCAPED_UNICODE) !!}; }
+                        @endif
+                    @endforeach
+                }
+            </style>
+        @endif
+        <table @class(['w-full text-sm', 'min-w-[40rem]' => ! $compact, 'sms-stack '.$stackClass => $stack])>
             <thead class="border-b border-line bg-surface-2/60 text-xs uppercase tracking-wide text-muted">
                 <tr>
                     @foreach ($columns as $col)

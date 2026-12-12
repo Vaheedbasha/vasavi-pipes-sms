@@ -8,7 +8,7 @@
     <x-sms.data-table
         :columns="array_values(array_filter([
             ['key' => 'date', 'label' => 'Date', 'sortable' => true],
-            ['key' => 'entered', 'label' => 'Entered at', 'sortable' => true],
+            ['key' => 'entered', 'label' => 'Entered', 'sortable' => true],
             ['key' => 'item', 'label' => 'Item'],
             ['key' => 'type', 'label' => 'Type'],
             ['key' => 'ref', 'label' => 'Reference'],
@@ -18,7 +18,6 @@
             $admin ? ['key' => 'cost', 'label' => 'Unit cost', 'align' => 'right'] : null,
             $admin ? ['key' => 'change', 'label' => 'Value change', 'align' => 'right'] : null,
             $admin ? ['key' => 'value', 'label' => 'Stock value', 'align' => 'right'] : null,
-            ['key' => 'by', 'label' => 'By'],
         ]))"
         :rows="$rows" :sort-by="$sortBy" :sort-dir="$sortDir" :term="$search" :chips="$chips" :per-page="$perPage"
         :per-page-options="[25, 50, 100]" placeholder="Search item code or name" empty-icon="book-open" empty-title="No stock movements yet"
@@ -39,20 +38,19 @@
 
         @foreach ($rows as $m)
             <tr wire:key="mv-{{ $m->id }}">
-                <td class="whitespace-nowrap px-3 py-2.5">{{ $m->transaction_date?->format('d M Y') }}</td>
-                <td class="whitespace-nowrap px-3 py-2.5 text-muted">{{ $m->entered_at?->format('d M Y H:i') }}</td>
-                <td class="px-3 py-2.5"><span class="font-medium">{{ $m->item?->name }}</span><span class="block font-mono text-xs text-muted">{{ $m->item?->code }}</span></td>
-                <td class="whitespace-nowrap px-3 py-2.5"><x-sms.status-badge :status="$m->movement_type->value" /></td>
-                <td class="whitespace-nowrap px-3 py-2.5 font-mono text-xs text-muted">{{ $m->source?->code ?? '—' }}</td>
-                <td class="px-3 py-2.5 text-right tabular-nums">{{ (float) $m->quantity_in > 0 ? number_format((float) $m->quantity_in, 2) : '' }}</td>
-                <td class="px-3 py-2.5 text-right tabular-nums">{{ (float) $m->quantity_out > 0 ? number_format((float) $m->quantity_out, 2) : '' }}</td>
-                <td class="px-3 py-2.5 text-right tabular-nums font-medium">{{ number_format((float) $m->balance_after, 2) }}</td>
+                <td class="whitespace-nowrap px-2 py-2.5">{{ $m->transaction_date?->format('d M Y') }}</td>
+                <td class="px-2 py-2.5 text-muted"><span class="whitespace-nowrap">{{ $m->entered_at?->format('d M Y') }}</span><span class="block text-xs">{{ $m->entered_at?->format('H:i') }} · {{ $m->user?->name }}</span></td>
+                <td class="px-2 py-2.5"><span class="font-medium">{{ $m->item?->name }}</span><span class="block font-mono text-xs text-muted">{{ $m->item?->code }}</span></td>
+                <td class="whitespace-nowrap px-2 py-2.5"><x-sms.status-badge :status="$m->movement_type->value" /></td>
+                <td class="whitespace-nowrap px-2 py-2.5 font-mono text-xs text-muted">{{ $m->source?->code ?? '—' }}</td>
+                <td class="px-2 py-2.5 text-right tabular-nums">{{ (float) $m->quantity_in > 0 ? number_format((float) $m->quantity_in, 2) : '' }}</td>
+                <td class="px-2 py-2.5 text-right tabular-nums">{{ (float) $m->quantity_out > 0 ? number_format((float) $m->quantity_out, 2) : '' }}</td>
+                <td class="px-2 py-2.5 text-right tabular-nums font-medium">{{ number_format((float) $m->balance_after, 2) }}</td>
                 @if ($admin)
-                    <td class="px-3 py-2.5 text-right tabular-nums">₹{{ number_format((float) $m->unit_cost, 2) }}</td>
-                    <td class="px-3 py-2.5 text-right tabular-nums">{{ (float) $m->value_change < 0 ? '−' : '' }}₹{{ number_format(abs((float) $m->value_change), 2) }}</td>
-                    <td class="px-3 py-2.5 text-right tabular-nums">₹{{ number_format((float) $m->value_after, 2) }}</td>
+                    <td class="px-2 py-2.5 text-right tabular-nums">₹{{ number_format((float) $m->unit_cost, 2) }}</td>
+                    <td class="px-2 py-2.5 text-right tabular-nums">{{ (float) $m->value_change < 0 ? '−' : '' }}₹{{ number_format(abs((float) $m->value_change), 2) }}</td>
+                    <td class="px-2 py-2.5 text-right tabular-nums">₹{{ number_format((float) $m->value_after, 2) }}</td>
                 @endif
-                <td class="whitespace-nowrap px-3 py-2.5 text-muted">{{ $m->user?->name }}</td>
             </tr>
         @endforeach
     </x-sms.data-table>

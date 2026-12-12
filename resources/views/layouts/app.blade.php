@@ -27,5 +27,6 @@
         </div>
 
         <x-sms.palette />
+        <x-sms.unsaved-dialog />
     </div>
 </x-sms.document>
