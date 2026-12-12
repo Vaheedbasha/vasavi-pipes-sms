@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Admin;
 
+use App\Mail\SystemNotice;
 use App\Models\Setting;
 use App\Services\AuditLogger;
 use App\Services\BackupService;
@@ -101,7 +102,13 @@ class Settings extends Component
         }
 
         try {
-            Mail::raw('This is a test message from Vasavi Pipes SMS. If you can read it, email notifications will reach this address.', fn ($m) => $m->to($to)->subject('[Vasavi SMS] Test email'));
+            Mail::to($to)->send(new SystemNotice(
+                'Test email',
+                'If you can read this, email notifications will reach this address.',
+                route('sms.admin.settings', absolute: false),
+                'success',
+                ['Sent to' => $to, 'Sent by' => auth()->user()->name, 'Sent on' => now()->format('d M Y H:i')],
+            ));
         } catch (Throwable $e) {
             AuditLogger::record('settings.test_email_failed', null, after: ['to' => $to]);
             $this->toast()->error('The test email could not be sent', $e->getMessage())->send();

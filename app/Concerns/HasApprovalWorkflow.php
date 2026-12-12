@@ -88,7 +88,12 @@ trait HasApprovalWorkflow
             'rejection_reason' => null,
         ])->save();
 
-        Notifier::admins('Awaiting approval: '.class_basename($this), ($this->name ?? $this->getKey()).' was submitted by '.$actor->name.'.', null, 'inbox-arrow-down', 'warning');
+        Notifier::admins('Awaiting approval: '.class_basename($this), ($this->name ?? $this->getKey()).' was submitted by '.$actor->name.'.', null, 'inbox-arrow-down', 'warning', [
+            'Record type' => class_basename($this),
+            'Name' => (string) ($this->name ?? $this->getKey()),
+            'Submitted by' => $actor->name,
+            'Submitted on' => now()->format('d M Y H:i'),
+        ]);
     }
 
     public function approve(User $actor): void
