@@ -13,6 +13,7 @@ return Application::configure(basePath: dirname(__DIR__))
         commands: __DIR__.'/../routes/console.php',
         health: '/up',
     )
+    ->withEvents(discover: false)
     ->withMiddleware(function (Middleware $middleware): void {
         // Hostinger terminates HTTPS at its proxy; trust it so URLs, cookies and redirects use https.
         $middleware->trustProxies(at: '*');

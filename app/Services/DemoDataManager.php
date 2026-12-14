@@ -184,6 +184,15 @@ class DemoDataManager
         AuditLogger::record('demo_data.deleted', null, actor: $by);
     }
 
+    /** Command-line clear-out (sms:reset-data): same tables as the demo delete, without the "demo only" guard. */
+    public static function reset(): void
+    {
+        self::wipeEverything();
+        DB::table('notifications')->delete();
+        Setting::remove(self::STARTED_AT, self::LOADED_AT);
+        AuditLogger::record('data.reset', null);
+    }
+
     private static function wipeEverything(): void
     {
         foreach (['outward_attachments'] as $table) {

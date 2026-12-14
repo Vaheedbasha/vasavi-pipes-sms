@@ -22,6 +22,7 @@ class AppServiceProvider extends ServiceProvider
     {
         Gate::define('admin-only', fn (User $user): bool => $user->isAdmin());
 
+        // Registered here only; automatic discovery is off (bootstrap/app.php), or each event would be recorded twice.
         Event::listen(Login::class, [RecordAuthEvents::class, 'handleLogin']);
         Event::listen(Logout::class, [RecordAuthEvents::class, 'handleLogout']);
         Event::listen(Failed::class, [RecordAuthEvents::class, 'handleFailed']);

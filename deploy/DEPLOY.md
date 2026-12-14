@@ -51,6 +51,8 @@ Use the full PHP 8.4 path: a bare `php` in a cron job (and over SSH) is the serv
 ## 5. Check
 Open the site URL, sign in as the Admin, then Settings > "Run backup now". Demo data: use Settings > "Load demo data" only on an empty system, and "Delete demo data" before real use (it is refused once any real record exists). Never load it after real data is entered.
 
+If demo records can no longer be deleted from Settings, clear the system once before real use with `php artisan sms:reset-data`. It backs up first, asks you to type `DELETE ALL DATA`, then removes all masters, stock and vouchers (users, units, settings and the Audit Trail stay). Never run it on real data.
+
 ## Updating later (every release)
 On your PC (the build output `public/build` is committed, the server has no Node):
 ```
