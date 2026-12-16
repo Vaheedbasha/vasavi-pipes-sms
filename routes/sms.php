@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Auth\LogoutController;
+use App\Http\Controllers\ItemPhotoController;
 use App\Http\Controllers\ThemePreferenceController;
 use App\Livewire\Admin\AuditTrail;
 use App\Livewire\Admin\RecycleBinPage;
@@ -16,6 +17,7 @@ use App\Livewire\Masters\Departments;
 use App\Livewire\Masters\Items;
 use App\Livewire\Masters\Machines;
 use App\Livewire\Masters\Suppliers;
+use App\Livewire\Masters\SupplierShow;
 use App\Livewire\Masters\Uoms;
 use App\Livewire\Reports\ConsumptionAnalysis;
 use App\Livewire\Reports\FinancialYearComparison;
@@ -24,6 +26,7 @@ use App\Livewire\Reports\StockAnalysis;
 use App\Livewire\Stock\InwardForm;
 use App\Livewire\Stock\InwardIndex;
 use App\Livewire\Stock\InwardShow;
+use App\Livewire\Stock\ItemDetails;
 use App\Livewire\Stock\OpeningStockForm;
 use App\Livewire\Stock\OpeningStockImport;
 use App\Livewire\Stock\OpeningStockIndex;
@@ -50,6 +53,9 @@ Route::prefix('app')->name('sms.')->group(function () {
         Route::get('/password', ChangePassword::class)->name('password');
 
         Route::get('/', Home::class)->name('home');
+        Route::get('/stock/item-details', ItemDetails::class)->name('stock.item-details');
+        Route::get('/masters/suppliers/{id}', SupplierShow::class)->whereNumber('id')->name('masters.suppliers.show');
+        Route::get('/item-photos/{item}', ItemPhotoController::class)->whereNumber('item')->name('item-photo');
 
         // Stock Management. Detail and edit routes take a numeric id; each screen authorises through the voucher policy.
         Route::prefix('stock')->name('stock.')->group(function () {

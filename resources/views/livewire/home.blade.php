@@ -87,7 +87,7 @@
                         @foreach ($lowStock as $i)
                             @php $qty = (float) ($i->balance?->quantity ?? 0); @endphp
                             <li class="flex items-center justify-between gap-3 py-2 first:pt-0 last:pb-0">
-                                <span class="min-w-0 truncate text-sm text-ink">{{ $i->code }} – {{ $i->name }}</span>
+                                <a href="{{ route('sms.stock.item-details', ['item' => $i->id]) }}" wire:navigate class="min-w-0 truncate text-sm text-ink hover:text-primary-600 hover:underline">{{ $i->code }} – {{ $i->name }}</a>
                                 <span @class(['shrink-0 text-xs tabular-nums', 'font-semibold text-danger' => $qty <= 0, 'text-warning' => $qty > 0])>{{ number_format($qty, 2) }} / {{ number_format((float) $i->min_stock, 2) }} {{ $i->uom?->name }}</span>
                             </li>
                         @endforeach
@@ -149,7 +149,7 @@
                             <tr wire:key="mv-{{ $m->id }}">
                                 <td class="whitespace-nowrap px-3 py-2.5 text-muted">{{ $m->transaction_date?->format('d M') }}</td>
                                 <td class="px-3 py-2.5">
-                                    <div class="max-w-[16rem] truncate">{{ $m->item?->name }}</div>
+                                    <a href="{{ route('sms.stock.item-details', ['item' => $m->item_id]) }}" wire:navigate class="block max-w-[16rem] truncate hover:text-primary-600 hover:underline">{{ $m->item?->name }}</a>
                                     <div class="font-mono text-xs text-muted">{{ $m->source?->code ?? '—' }}</div>
                                 </td>
                                 <td class="whitespace-nowrap px-3 py-2.5"><x-sms.status-badge :status="$m->movement_type->value" /></td>

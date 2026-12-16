@@ -1,0 +1,168 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Enums\MovementType;
+use App\Livewire\Masters\Items;
+use App\Livewire\Stock\InwardForm;
+use App\Livewire\Stock\ItemDetails;
+use App\Models\Category;
+use App\Models\Item;
+use App\Models\OpeningStock;
+use App\Models\Uom;
+use App\Models\User;
+use App\Services\ItemPhoto;
+use App\Services\StockLedger;
+use Carbon\Carbon;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Livewire\Livewire;
+use Tests\TestCase;
+
+class ItemDetailsTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private User $admin;
+
+    private Item $item;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        Carbon::setTestNow('2026-12-16 10:00');
+        $this->admin = User::factory()->admin()->create();
+        $this->actingAs($this->admin);
+        $this->item = Item::create(['name' => 'Bearing', 'description' => '25 mm bore', 'category_id' => Category::create(['name' => 'Mech'])->id, 'uom_id' => Uom::create(['name' => 'Nos'])->id, 'min_stock' => 50]);
+    }
+
+    private function move(string $date, int $in, int $out): void
+    {
+        $source = OpeningStock::create(['transaction_date' => $date, 'created_by' => $this->admin->id]);
+        DB::transaction(fn () => $in
+            ? StockLedger::receive($this->item, MovementType::OpeningStock, $source, $date, (string) $in, (string) ($in * 10), $this->admin)
+            : StockLedger::issue($this->item, MovementType::Outward, $source, $date, (string) $out, $this->admin));
+    }
+
+    public function test_it_lists_all_items_until_one_is_chosen_and_the_category_narrows_them(): void
+    {
+        $other = Category::create(['name' => 'Electrical']);
+        Item::create(['name' => 'Fuse', 'category_id' => $other->id, 'uom_id' => $this->item->uom_id, 'min_stock' => 0]);
+
+        Livewire::test(ItemDetails::class)->assertSee('Bearing')->assertSee('Fuse')
+            ->set('category', (string) $other->id)->assertSee('Fuse')->assertDontSee('Bearing');
+    }
+
+    public function test_the_stock_card_has_one_row_per_movement_with_running_balances_for_the_range(): void
+    {
+        $this->move('2026-03-10', 40, 0); // before the financial year: only counts towards the opening
+        $this->move('2026-04-05', 100, 0);
+        $this->move('2026-04-12', 0, 60);
+        $this->move('2026-04-12', 0, 48);
+
+        $page = Livewire::test(ItemDetails::class)->set('item', (string) $this->item->id);
+        $rows = $page->viewData('rows')->values();
+
+        $this->assertSame([[80.0, 0.0, 48.0, 32.0], [140.0, 0.0, 60.0, 80.0], [40.0, 100.0, 0.0, 140.0]],
+            $rows->map(fn ($r) => [$r['opening'], $r['in'], $r['out'], $r['closing']])->all());
+        $page->assertSee('Below minimum')->assertSee('25 mm bore');
+
+        $this->assertCount(1, $page->set('from', '2026-03-01')->set('to', '2026-03-31')->viewData('rows'));
+    }
+
+    public function test_graphs_read_posted_vouchers_by_month_and_by_year(): void
+    {
+        $dept = DB::table('departments')->insertGetId(['code' => 'DEP-1', 'name' => 'Extrusion']);
+        $supplier = DB::table('suppliers')->insertGetId(['code' => 'SUP-1', 'name' => 'Acme', 'contact_person' => 'Ravi', 'phone' => '9000000000', 'address' => 'Kadapa']);
+        foreach ([['posted', '2026-04-12', 30], ['posted', '2026-06-02', 20], ['draft', '2026-06-03', 999]] as [$status, $date, $qty]) {
+            $v = DB::table('outward_vouchers')->insertGetId(['department_id' => $dept, 'transaction_date' => $date, 'requested_by' => 'Ravi', 'status' => $status, 'created_by' => $this->admin->id]);
+            DB::table('outward_lines')->insert(['outward_voucher_id' => $v, 'department_id' => $dept, 'item_id' => $this->item->id, 'uom_id' => $this->item->uom_id, 'quantity' => $qty]);
+        }
+        $t = DB::table('inward_transactions')->insertGetId(['supplier_id' => $supplier, 'invoice_number' => 'A1', 'invoice_date' => '2026-05-01', 'transaction_date' => '2026-05-01', 'status' => 'posted', 'created_by' => $this->admin->id]);
+        DB::table('inward_lines')->insert(['inward_transaction_id' => $t, 'item_id' => $this->item->id, 'uom_id' => $this->item->uom_id, 'quantity' => 4, 'line_total' => 500]);
+
+        $page = Livewire::test(ItemDetails::class)->set('item', (string) $this->item->id);
+        $month = $page->viewData('consumption');
+        $this->assertSame('Apr 2026', $month['labels'][0]);
+        $this->assertSame([30.0, 0.0, 20.0], array_slice($month['data'], 0, 3));
+        $this->assertSame('Extrusion', $page->viewData('department')['datasets'][0]['label']);
+        $this->assertSame(['labels' => ['May 2026'], 'data' => [125.0]], $page->viewData('price'));
+
+        $this->assertSame(['labels' => ['FY 2026-27'], 'data' => [50.0]], $page->set('consumptionBy', 'year')->viewData('consumption'));
+    }
+
+    public function test_a_stores_operator_never_gets_the_purchase_rate(): void
+    {
+        $this->actingAs(User::factory()->create());
+        $this->item->forceFill(['status' => 'approved'])->save();
+
+        $page = Livewire::test(ItemDetails::class)->set('item', (string) $this->item->id);
+        $this->assertNull($page->viewData('price'));
+        $page->assertSee('Consumption over time')->assertDontSee('Purchase rate');
+    }
+
+    public function test_description_and_photo_are_saved_from_the_items_master_and_the_photo_is_private(): void
+    {
+        Storage::fake('local');
+
+        Livewire::test(Items::class)->call('openEdit', $this->item->id)
+            ->set('description', 'Deep groove')->set('photo', UploadedFile::fake()->image('bearing.png', 1600, 1200))
+            ->call('save')->assertHasNoErrors();
+
+        $item = $this->item->fresh();
+        $this->assertSame('Deep groove', $item->description);
+        Storage::disk('local')->assertExists($item->photo_path);
+        $this->assertSame(800, getimagesizefromstring(Storage::disk('local')->get($item->photo_path))[0]);
+
+        $url = ItemPhoto::url($item);
+        $this->get($url)->assertOk()->assertHeader('Content-Type', 'image/jpeg');
+
+        Livewire::test(Items::class)->call('openEdit', $item->id)->set('removePhoto', true)->call('save')->assertHasNoErrors();
+        $this->assertNull($item->fresh()->photo_path);
+        Storage::disk('local')->assertMissing($item->photo_path);
+
+        auth()->logout();
+        $this->get($url)->assertRedirect();
+    }
+
+    public function test_clearing_the_dropdowns_goes_back_to_the_list(): void
+    {
+        Livewire::test(ItemDetails::class)->set('item', (string) $this->item->id)
+            ->set('item', null)->assertSet('item', '')->assertSee('1 item')
+            ->set('supplier', null)->assertSet('supplier', '')->assertSee('1 item');
+
+        Livewire::test(InwardForm::class)->set('supplier_id', null)->assertOk();
+    }
+
+    public function test_reset_shows_all_data_and_custom_takes_any_dates(): void
+    {
+        $this->move('2024-06-10', 40, 0);
+        $this->move('2026-04-05', 100, 0);
+
+        $page = Livewire::test(ItemDetails::class)->set('item', (string) $this->item->id);
+        $this->assertCount(1, $page->viewData('rows'));
+        $this->assertCount(2, $page->call('setRange', 'all')->viewData('rows'));
+        $this->assertSame('2024-06-10', $page->viewData('rangeFrom'));
+        $this->assertCount(1, $page->call('setRange', 'custom')->set('to', '2025-01-01')->viewData('rows'));
+    }
+
+    public function test_suppliers_are_listed_filter_the_items_and_have_a_details_page(): void
+    {
+        $supplier = DB::table('suppliers')->insertGetId(['code' => 'SUP-1', 'name' => 'Acme Traders', 'contact_person' => 'Ravi', 'phone' => '9000000000', 'address' => 'Kadapa', 'status' => 'approved']);
+        $t = DB::table('inward_transactions')->insertGetId(['supplier_id' => $supplier, 'invoice_number' => 'INV-77', 'invoice_date' => '2026-05-01', 'transaction_date' => '2026-05-01', 'status' => 'posted', 'created_by' => $this->admin->id]);
+        DB::table('inward_lines')->insert(['inward_transaction_id' => $t, 'item_id' => $this->item->id, 'uom_id' => $this->item->uom_id, 'quantity' => 4, 'line_total' => 500]);
+        Item::create(['name' => 'Fuse', 'category_id' => $this->item->category_id, 'uom_id' => $this->item->uom_id, 'min_stock' => 0]);
+
+        Livewire::test(ItemDetails::class)->set('supplier', (string) $supplier)->assertSee('1 item');
+        Livewire::test(ItemDetails::class)->set('item', (string) $this->item->id)->assertSee('Acme Traders')->assertSee('avg. rate')->assertSee('Current stock value');
+        $url = route('sms.masters.suppliers.show', $supplier);
+        $this->get($url)->assertOk()->assertSee('INV-77')->assertSee('Bearing')->assertSee('125.00');
+
+        $this->actingAs(User::factory()->create());
+        $this->item->forceFill(['status' => 'approved'])->save();
+        Livewire::test(ItemDetails::class)->set('item', (string) $this->item->id)->assertSee('Acme Traders')->assertDontSee('avg. rate')->assertDontSee('Current stock value');
+        $this->get($url)->assertOk()->assertSee('INV-77')->assertDontSee('125.00')->assertDontSee('500.00');
+    }
+}

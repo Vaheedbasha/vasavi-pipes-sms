@@ -87,6 +87,7 @@ class Navigation
                 ['label' => 'Dashboard', 'icon' => 'home', 'route' => 'sms.home'],
             ]],
             ['label' => 'Stock Management', 'icon' => 'archive-box', 'items' => [
+                ['label' => 'Item Details', 'icon' => 'magnifying-glass', 'route' => 'sms.stock.item-details', 'can' => ['viewAny', Item::class]],
                 ['label' => 'Opening Stock', 'icon' => 'flag', 'route' => 'sms.stock.opening', 'can' => ['viewAny', OpeningStock::class]],
                 ['label' => 'Inward', 'icon' => 'arrow-down-tray', 'route' => 'sms.stock.inward', 'can' => ['viewAny', InwardTransaction::class]],
                 ['label' => 'Outward', 'icon' => 'arrow-up-tray', 'route' => 'sms.stock.outward', 'can' => ['viewAny', OutwardVoucher::class]],

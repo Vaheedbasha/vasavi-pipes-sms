@@ -40,7 +40,7 @@
             <tr wire:key="mv-{{ $m->id }}">
                 <td class="whitespace-nowrap px-2 py-2.5">{{ $m->transaction_date?->format('d M Y') }}</td>
                 <td class="px-2 py-2.5 text-muted"><span class="whitespace-nowrap">{{ $m->entered_at?->format('d M Y') }}</span><span class="block text-xs">{{ $m->entered_at?->format('H:i') }} · {{ $m->user?->name }}</span></td>
-                <td class="px-2 py-2.5"><span class="font-medium">{{ $m->item?->name }}</span><span class="block font-mono text-xs text-muted">{{ $m->item?->code }}</span></td>
+                <td class="px-2 py-2.5"><a href="{{ route('sms.stock.item-details', ['item' => $m->item_id]) }}" wire:navigate class="font-medium hover:text-primary-600 hover:underline">{{ $m->item?->name }}</a><span class="block font-mono text-xs text-muted">{{ $m->item?->code }}</span></td>
                 <td class="whitespace-nowrap px-2 py-2.5"><x-sms.status-badge :status="$m->movement_type->value" /></td>
                 <td class="whitespace-nowrap px-2 py-2.5 font-mono text-xs text-muted">{{ $m->source?->code ?? '—' }}</td>
                 <td class="px-2 py-2.5 text-right tabular-nums">{{ (float) $m->quantity_in > 0 ? number_format((float) $m->quantity_in, 2) : '' }}</td>

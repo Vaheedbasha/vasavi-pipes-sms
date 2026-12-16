@@ -12,7 +12,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 use LogicException;
 
 // Current stock and WAC are NOT item fields: they are derived from the ledger (Phase 3).
-#[Fillable(['name', 'category_id', 'uom_id', 'min_stock'])]
+#[Fillable(['name', 'description', 'photo_path', 'category_id', 'uom_id', 'min_stock'])]
 class Item extends Model
 {
     use Auditable, GeneratesCode, HasApprovalWorkflow;

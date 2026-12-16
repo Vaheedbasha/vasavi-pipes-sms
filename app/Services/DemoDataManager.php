@@ -201,6 +201,10 @@ class DemoDataManager
             }
         }
 
+        foreach (DB::table('items')->whereNotNull('photo_path')->pluck('photo_path') as $path) {
+            ItemPhoto::delete($path);
+        }
+
         Schema::disableForeignKeyConstraints();
         try {
             foreach (self::WIPE_TABLES as $table) {

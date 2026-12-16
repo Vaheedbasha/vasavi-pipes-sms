@@ -26,7 +26,8 @@ class InwardForm extends Component
     #[Locked]
     public ?int $voucherId = null;
 
-    public string $supplier_id = '';
+    // Nullable: clearing the searchable dropdown sends null.
+    public ?string $supplier_id = '';
 
     public string $invoice_number = '';
 
@@ -47,6 +48,12 @@ class InwardForm extends Component
             Gate::authorize('create', InwardTransaction::class);
             $this->invoice_date = $this->transaction_date = now()->toDateString();
             $this->lines = [$this->blankLine()];
+
+            // "Inward" / "Outward" on Item Details: start the first line with that item, if it can be used.
+            $item = (string) request()->query('item');
+            if (ctype_digit($item) && Item::selectable()->whereKey((int) $item)->exists()) {
+                $this->lines[0]['item_id'] = $item;
+            }
 
             return;
         }

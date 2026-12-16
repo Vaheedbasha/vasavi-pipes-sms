@@ -29,7 +29,7 @@
         @foreach ($rows as $row)
             <tr wire:key="sup-{{ $row->id }}">
                 <td class="px-2 py-2.5 sm:px-3">
-                    <span class="font-medium">{{ $row->name }}</span>
+                    <a href="{{ route('sms.masters.suppliers.show', $row->id) }}" wire:navigate class="font-medium hover:text-primary-600 hover:underline">{{ $row->name }}</a>
                     <span class="mt-0.5 block text-xs text-muted"><span class="font-mono">{{ $row->code }}</span>@if ($row->gstin) · GSTIN <span class="font-mono">{{ $row->gstin }}</span>@endif</span>
                     @if ($row->status === \App\Enums\ApprovalStatus::Rejected && $row->rejection_reason)
                         <span class="mt-0.5 block text-xs text-danger">Rejected: {{ $row->rejection_reason }}</span>

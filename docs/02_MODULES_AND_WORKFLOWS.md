@@ -330,3 +330,10 @@ Admin configures the preferred notification email in System Settings; do not har
 - The file is validated row by row and previewed. Valid rows become ONE draft voucher; rejected rows are listed with the reason and are never imported. Nothing posts: stock changes only when the draft is posted.
 - Rules per row: item exists, is approved/active and has no existing stock; no duplicate item in the file; quantity > 0 and total value >= 0, both plain numbers with at most 2 decimals. Formulas are never evaluated and are rejected.
 - The draft is created from a fresh server-side re-read and re-validation of the uploaded file, not from the on-screen preview.
+
+
+## Item Details (added 2026-12-16)
+
+Stock Management > Item Details. Lists all items until one is picked through the Category and Item dropdowns (both roles). For the chosen item it shows the photo, category, UOM, description and min stock against current stock (red at or below minimum), a stock card for a date range (default: current financial year) with one row per ledger movement linking to its voucher, and graphs by month or financial year: quantity issued, quantity issued per department, and the average purchase rate (Admin only). Items have an optional description and one optional photo, maintained in the Items master and stored privately. The dashboard, Items list and Stock Ledger link item names to this page.
+
+Item Details can also be narrowed by Supplier, offers All data / This FY / Last FY / Custom date ranges, shows the current stock value (Admin only) and the suppliers the item was received from, and links to Edit item, New inward and New outward. Each supplier has a details page (contact details, items supplied, posted inward vouchers; rates and values Admin only).
