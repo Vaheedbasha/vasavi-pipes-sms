@@ -8,7 +8,7 @@
 <div>
     @unless ($embedded)
     <x-sms.page-header title="Item Details" description="Pick an item to see its stock, every receipt and issue, and how it is used."
-        :back="$record ? route('sms.stock.item-details', array_filter(['category' => $category, 'supplier' => $supplier])) : null" back-label="All items">
+        :back="$record ? route('sms.stock.item-details') : null" back-label="All items">
         <x-slot:actions>
             @if (! $record)
                 @can('create', \App\Models\Item::class)

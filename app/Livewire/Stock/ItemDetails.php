@@ -177,6 +177,15 @@ class ItemDetails extends Component
     public function updatedItem(): void
     {
         $this->item ??= '';
+
+        // Closing the item returns to the plain list: the category and supplier were only set by opening it.
+        if ($this->item === '') {
+            $this->reset('category', 'supplier');
+            $this->resetPage();
+
+            return;
+        }
+
         $this->syncFromItem();
     }
 

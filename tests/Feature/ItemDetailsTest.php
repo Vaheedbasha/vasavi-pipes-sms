@@ -253,4 +253,17 @@ class ItemDetailsTest extends TestCase
         $page->set('item', (string) $this->item->id)->assertDontSee('All categories')->assertDontSee('All suppliers');
         $this->assertCount(2, $page->viewData('itemOptions'));
     }
+
+    public function test_clearing_the_item_returns_to_the_plain_list_with_no_category_left_over(): void
+    {
+        $this->actingAs($this->admin);
+
+        Livewire::test(ItemDetails::class)
+            ->set('item', (string) $this->item->id)
+            ->assertSet('category', (string) $this->item->category_id)
+            ->set('item', null)
+            ->assertSet('item', '')
+            ->assertSet('category', '')
+            ->assertSet('supplier', '');
+    }
 }
