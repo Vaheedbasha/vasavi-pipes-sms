@@ -18,7 +18,6 @@
             $admin ? ['key' => 'value', 'label' => 'Total value', 'align' => 'right'] : null,
             ['key' => 'by', 'label' => 'Entered by'],
             ['key' => 'entered', 'label' => 'Entered at', 'sortable' => true],
-            ['key' => 'actions', 'label' => 'Actions', 'align' => 'right', 'class' => 'sms-sticky-end'],
         ]))"
         :rows="$rows" :sort-by="$sortBy" :sort-dir="$sortDir" :term="$search" :chips="$chips" :per-page="$perPage"
         placeholder="Search voucher or notes" empty-icon="flag" empty-title="No opening stock yet" empty-description="Enter the opening quantity and value of each item, then post it.">
@@ -33,21 +32,15 @@
         </x-slot:filters>
 
         @foreach ($rows as $row)
-            <tr wire:key="os-{{ $row->id }}">
-                <td class="whitespace-nowrap px-3 py-2.5 font-mono text-xs font-medium">{{ $row->code }}</td>
+            <x-sms.row wire:key="os-{{ $row->id }}">
+                <td class="whitespace-nowrap px-3 py-2.5 font-mono text-xs font-medium"><a data-row-open href="{{ route('sms.stock.opening.show', $row->id) }}" wire:navigate class="hover:text-primary-600 hover:underline">{{ $row->code }}</a></td>
                 <td class="whitespace-nowrap px-3 py-2.5">{{ $row->transaction_date?->format('d M Y') }}</td>
                 <td class="px-3 py-2.5"><x-sms.status-badge :status="$row->status" /></td>
                 <td class="px-3 py-2.5 text-right tabular-nums">{{ $row->lines_count }}</td>
                 @if ($admin) <td class="px-3 py-2.5 text-right tabular-nums">₹{{ number_format((float) $row->lines_sum_total_value, 2) }}</td> @endif
                 <td class="whitespace-nowrap px-3 py-2.5 text-muted">{{ $row->creator?->name }}</td>
                 <td class="whitespace-nowrap px-3 py-2.5 text-muted">{{ $row->created_at?->format('d M Y H:i') }}</td>
-                <td class="sms-sticky-end whitespace-nowrap px-3 py-2.5 text-right">
-                    <x-sms.row-action :href="route('sms.stock.opening.show', $row->id)" wire:navigate>View</x-sms.row-action>
-                    @can('update', $row)
-                        <x-sms.row-action :href="route('sms.stock.opening.edit', $row->id)" wire:navigate>Edit</x-sms.row-action>
-                    @endcan
-                </td>
-            </tr>
+            </x-sms.row>
         @endforeach
     </x-sms.data-table>
 </div>

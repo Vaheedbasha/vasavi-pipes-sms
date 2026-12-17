@@ -12,7 +12,6 @@
             ['key' => 'name', 'label' => 'Category', 'sortable' => true],
             ['key' => 'items', 'label' => 'Items', 'sortable' => true, 'align' => 'right'],
             ['key' => 'status', 'label' => 'Status', 'sortable' => true, 'class' => 'hidden md:table-cell'],
-            ['key' => 'actions', 'label' => 'Actions', 'align' => 'right', 'class' => 'hidden md:table-cell'],
         ]"
         :rows="$rows" :sort-by="$sortBy" :sort-dir="$sortDir" :term="$search" :chips="$chips" :per-page="$perPage"
         placeholder="Search code or name" empty-icon="tag" empty-title="No categories yet" empty-description="Add the first category, for example Bearings or Electrical.">
@@ -27,24 +26,32 @@
         </x-slot:filters>
 
         @foreach ($rows as $row)
-            <tr wire:key="cat-{{ $row->id }}">
+            <x-sms.row wire:key="cat-{{ $row->id }}">
                 <td class="px-2 py-2.5 sm:px-3">
-                    <span class="font-medium">{{ $row->name }}</span>
+                    <button type="button" data-row-open wire:click="openView({{ $row->id }})" class="text-left font-medium hover:text-primary-600 hover:underline">{{ $row->name }}</button>
                     <span class="mt-0.5 block text-xs text-muted"><span class="font-mono">{{ $row->code }}</span>@if ($row->description) · {{ $row->description }}@endif</span>
                     @if ($row->status === \App\Enums\ApprovalStatus::Rejected && $row->rejection_reason)
                         <span class="mt-0.5 block text-xs text-danger">Rejected: {{ $row->rejection_reason }}</span>
                     @endif
                     <div class="mt-1.5 space-y-1 md:hidden">
                         <x-sms.master-status :row="$row" />
-                        <x-sms.master-actions :row="$row" approval align="start" />
+                        <x-sms.master-quick :row="$row" />
                     </div>
                 </td>
                 <td class="px-2 py-2.5 sm:px-3 text-right tabular-nums text-muted">{{ $row->items_count }}</td>
-                <td class="hidden px-2 py-2.5 sm:px-3 md:table-cell"><x-sms.master-status :row="$row" /></td>
-                <td class="sms-sticky-end hidden px-2 py-2.5 sm:px-3 md:table-cell"><x-sms.master-actions :row="$row" approval /></td>
-            </tr>
+                <td class="hidden px-2 py-2.5 sm:px-3 md:table-cell"><x-sms.master-status :row="$row" /><x-sms.master-quick :row="$row" /></td>
+            </x-sms.row>
         @endforeach
     </x-sms.data-table>
+
+    @php $v = $this->viewing; $v?->loadCount('items'); @endphp
+    <x-sms.master-view :row="$v" title="Category" approval>
+        @if ($v)
+        <div><dt class="text-xs text-muted">Items in this category</dt><dd class="mt-0.5 text-ink">{{ $v->items_count }}</dd></div>
+        <div><dt class="text-xs text-muted">Description</dt><dd class="mt-0.5 text-ink">{{ $v->description ?: '—' }}</dd></div>
+
+        @endif
+    </x-sms.master-view>
 
     <x-modal wire="formOpen" :title="$editingId ? 'Edit category' : 'Add category'" size="md">
         <form wire:submit="save" id="master-form" class="space-y-3">

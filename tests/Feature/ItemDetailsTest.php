@@ -243,4 +243,14 @@ class ItemDetailsTest extends TestCase
 
         return $supplier;
     }
+
+    public function test_with_an_item_open_only_the_item_picker_shows_and_it_offers_every_item(): void
+    {
+        $other = Category::create(['name' => 'Other']);
+        Item::create(['name' => 'Fuse', 'category_id' => $other->id, 'uom_id' => $this->item->uom_id, 'min_stock' => 0]);
+
+        $page = Livewire::test(ItemDetails::class)->assertSee('All categories')->assertSee('All suppliers');
+        $page->set('item', (string) $this->item->id)->assertDontSee('All categories')->assertDontSee('All suppliers');
+        $this->assertCount(2, $page->viewData('itemOptions'));
+    }
 }

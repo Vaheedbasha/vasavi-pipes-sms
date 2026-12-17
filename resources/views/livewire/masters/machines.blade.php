@@ -13,7 +13,6 @@
             ['key' => 'name', 'label' => 'Machine', 'sortable' => true],
             ['key' => 'departments', 'label' => 'Departments'],
             ['key' => 'status', 'label' => 'Status', 'sortable' => true],
-            ['key' => 'actions', 'label' => 'Actions', 'align' => 'right', 'class' => 'sms-sticky-end'],
         ]"
         :rows="$rows" :sort-by="$sortBy" :sort-dir="$sortDir" :term="$search" :chips="$chips" :per-page="$perPage"
         placeholder="Search code, machine or department" empty-icon="cog-8-tooth" empty-title="No machines yet" empty-description="Add a machine and link it to the departments that use it.">
@@ -33,9 +32,9 @@
         </x-slot:filters>
 
         @foreach ($rows as $row)
-            <tr wire:key="mac-{{ $row->id }}">
+            <x-sms.row wire:key="mac-{{ $row->id }}">
                 <td class="whitespace-nowrap px-3 py-2.5 font-mono text-xs text-muted">{{ $row->code }}</td>
-                <td class="px-3 py-2.5 font-medium">{{ $row->name }}</td>
+                <td class="px-3 py-2.5"><button type="button" data-row-open wire:click="openView({{ $row->id }})" class="text-left font-medium hover:text-primary-600 hover:underline">{{ $row->name }}</button></td>
                 <td class="px-3 py-2.5">
                     <div class="flex flex-wrap gap-1">
                         @foreach ($row->departments->sortBy('name') as $d)
@@ -44,10 +43,17 @@
                     </div>
                 </td>
                 <td class="px-3 py-2.5"><x-sms.status-badge :status="$row->is_active ? 'active' : 'disabled'" /></td>
-                <td class="sms-sticky-end whitespace-nowrap px-3 py-2.5 text-right"><x-sms.master-actions :row="$row" /></td>
-            </tr>
+            </x-sms.row>
         @endforeach
     </x-sms.data-table>
+
+    @php $v = $this->viewing; $v?->load('departments:id,name'); @endphp
+    <x-sms.master-view :row="$v" title="Machine">
+        @if ($v)
+        <div class="sm:col-span-2"><dt class="text-xs text-muted">Departments that use it</dt><dd class="mt-0.5 text-ink">@forelse ($v->departments->sortBy('name') as $d) <span class="mr-1 inline-block rounded-full border border-line bg-surface-2 px-2 py-0.5 text-xs">{{ $d->name }}</span> @empty — @endforelse</dd></div>
+
+        @endif
+    </x-sms.master-view>
 
     <x-modal wire="formOpen" :title="$editingId ? 'Edit machine' : 'Add machine'" size="lg">
         <form wire:submit="save" id="master-form" class="space-y-4">

@@ -13,7 +13,6 @@
             ['key' => 'name', 'label' => 'Department', 'sortable' => true],
             ['key' => 'machines', 'label' => 'Machines', 'sortable' => true, 'align' => 'right'],
             ['key' => 'status', 'label' => 'Status', 'sortable' => true],
-            ['key' => 'actions', 'label' => 'Actions', 'align' => 'right', 'class' => 'sms-sticky-end'],
         ]"
         :rows="$rows" :sort-by="$sortBy" :sort-dir="$sortDir" :term="$search" :chips="$chips" :per-page="$perPage"
         placeholder="Search code or name" empty-icon="building-office" empty-title="No departments yet" empty-description="Add the first department, for example Production or Maintenance.">
@@ -27,15 +26,22 @@
         </x-slot:filters>
 
         @foreach ($rows as $row)
-            <tr wire:key="dep-{{ $row->id }}">
+            <x-sms.row wire:key="dep-{{ $row->id }}">
                 <td class="whitespace-nowrap px-3 py-2.5 font-mono text-xs text-muted">{{ $row->code }}</td>
-                <td class="px-3 py-2.5 font-medium">{{ $row->name }}</td>
+                <td class="px-3 py-2.5"><button type="button" data-row-open wire:click="openView({{ $row->id }})" class="text-left font-medium hover:text-primary-600 hover:underline">{{ $row->name }}</button></td>
                 <td class="px-3 py-2.5 text-right tabular-nums text-muted">{{ $row->machines_count }}</td>
                 <td class="px-3 py-2.5"><x-sms.status-badge :status="$row->is_active ? 'active' : 'disabled'" /></td>
-                <td class="sms-sticky-end whitespace-nowrap px-3 py-2.5 text-right"><x-sms.master-actions :row="$row" /></td>
-            </tr>
+            </x-sms.row>
         @endforeach
     </x-sms.data-table>
+
+    @php $v = $this->viewing; $v?->load('machines:id,name'); @endphp
+    <x-sms.master-view :row="$v" title="Department">
+        @if ($v)
+        <div class="sm:col-span-2"><dt class="text-xs text-muted">Machines used here</dt><dd class="mt-0.5 text-ink">@forelse ($v->machines->sortBy('name') as $m) <span class="mr-1 inline-block rounded-full border border-line bg-surface-2 px-2 py-0.5 text-xs">{{ $m->name }}</span> @empty — @endforelse</dd></div>
+
+        @endif
+    </x-sms.master-view>
 
     <x-modal wire="formOpen" :title="$editingId ? 'Edit department' : 'Add department'" size="md">
         <form wire:submit="save" id="master-form" class="space-y-3">

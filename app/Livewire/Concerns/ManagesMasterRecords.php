@@ -7,6 +7,8 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
 use InvalidArgumentException;
+use Livewire\Attributes\Computed;
+use Livewire\Attributes\Locked;
 use LogicException;
 
 /**
@@ -16,6 +18,12 @@ use LogicException;
  */
 trait ManagesMasterRecords
 {
+    /** The record pop-up a list row opens: details plus every action the user may take. */
+    public bool $viewOpen = false;
+
+    #[Locked]
+    public ?int $viewId = null;
+
     public bool $formOpen = false;
 
     public ?int $editingId = null;
@@ -43,6 +51,19 @@ trait ManagesMasterRecords
         return $this->baseQuery()->findOrFail($id);
     }
 
+    public function openView(int $id): void
+    {
+        Gate::authorize('viewAny', $this->modelClass());
+        $this->viewId = $this->record($id)->getKey();
+        $this->viewOpen = true;
+    }
+
+    #[Computed]
+    public function viewing(): ?Model
+    {
+        return $this->viewId === null ? null : $this->baseQuery()->find($this->viewId);
+    }
+
     public function openCreate(): void
     {
         Gate::authorize('create', $this->modelClass());
@@ -56,6 +77,7 @@ trait ManagesMasterRecords
     {
         $record = $this->record($id);
         Gate::authorize('update', $record);
+        $this->viewOpen = false;
         $this->editingId = $record->getKey();
         $this->fillForm($record);
         $this->resetValidation();
@@ -157,6 +179,7 @@ trait ManagesMasterRecords
         $record = $this->record($id);
         Gate::authorize('reject', $record);
 
+        $this->viewOpen = false;
         $this->rejectId = $record->getKey();
         $this->rejectReason = '';
         $this->resetValidation();

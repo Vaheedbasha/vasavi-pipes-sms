@@ -10,7 +10,9 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
+use Livewire\Attributes\Computed;
 use Livewire\Attributes\Layout;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\Title;
 use Livewire\Component;
 use TallStackUi\Traits\Interactions;
@@ -23,9 +25,28 @@ class RecycleBinPage extends Component
     use HasDataTable;
     use Interactions;
 
+    /** The pop-up a row opens: what was deleted, with Restore and Delete permanently. */
+    public bool $viewOpen = false;
+
+    #[Locked]
+    public ?int $viewId = null;
+
     public function mount(): void
     {
         Gate::authorize('viewAny', RecycleBinItem::class);
+    }
+
+    public function openView(int $id): void
+    {
+        Gate::authorize('viewAny', RecycleBinItem::class);
+        $this->viewId = RecycleBinItem::findOrFail($id)->id;
+        $this->viewOpen = true;
+    }
+
+    #[Computed]
+    public function viewing(): ?RecycleBinItem
+    {
+        return $this->viewId === null ? null : RecycleBinItem::query()->with('deleter:id,name')->find($this->viewId);
     }
 
     protected function tableQuery(): Builder
@@ -67,6 +88,7 @@ class RecycleBinPage extends Component
 
         try {
             RecycleBin::restore($item, Auth::user());
+            $this->viewOpen = false;
             $this->toast()->success('Restored', "{$item->label} is back as a draft.")->send();
         } catch (StockException $e) {
             $this->toast()->error('Cannot restore', $e->getMessage())->send();
@@ -91,6 +113,7 @@ class RecycleBinPage extends Component
         Gate::authorize('delete', $item);
 
         RecycleBin::destroy($item, Auth::user());
+        $this->viewOpen = false;
         $this->toast()->success('Deleted permanently', "{$item->label} was removed.")->send();
     }
 

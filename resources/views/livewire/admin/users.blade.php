@@ -26,7 +26,6 @@
             ['key' => 'role', 'label' => 'Role', 'sortable' => true],
             ['key' => 'status', 'label' => 'Status', 'sortable' => true],
             ['key' => 'created', 'label' => 'Created', 'sortable' => true],
-            ['key' => 'actions', 'label' => 'Actions', 'align' => 'right'],
         ]"
         :rows="$rows" :sort-by="$sortBy" :sort-dir="$sortDir" :term="$search" :chips="$chips" :per-page="$perPage"
         placeholder="Search name or email" empty-icon="users" empty-title="No users yet" empty-description="Create the first account to get started.">
@@ -46,28 +45,45 @@
         </x-slot:filters>
 
         @foreach ($rows as $user)
-            <tr wire:key="user-{{ $user->id }}">
-                <td class="whitespace-nowrap px-3 py-2.5 font-medium">{{ $user->name }} @if ($user->id === $me) <span class="ml-1 text-xs font-normal text-muted">(you)</span> @endif</td>
+            <x-sms.row wire:key="user-{{ $user->id }}">
+                <td class="whitespace-nowrap px-3 py-2.5"><button type="button" data-row-open wire:click="openView({{ $user->id }})" class="font-medium hover:text-primary-600 hover:underline">{{ $user->name }}</button> @if ($user->id === $me) <span class="ml-1 text-xs font-normal text-muted">(you)</span> @endif</td>
                 <td class="px-3 py-2.5 text-muted">{{ $user->email }}</td>
                 <td class="px-3 py-2.5">{{ $user->role->label() }}</td>
                 <td class="px-3 py-2.5"><x-sms.status-badge :status="$user->is_active ? 'active' : 'disabled'" /></td>
                 <td class="whitespace-nowrap px-3 py-2.5 text-muted">{{ $user->created_at?->format('d M Y') }}</td>
-                <td class="whitespace-nowrap px-3 py-2.5 text-right">
-                    @if ($user->id !== $me)
-                        <button type="button" wire:click="openRole({{ $user->id }})" class="rounded px-1.5 py-1 text-xs font-medium text-primary-600 hover:bg-surface-2">Change role</button>
-                        <button type="button" wire:click="askResetPassword({{ $user->id }})" class="rounded px-1.5 py-1 text-xs font-medium text-primary-600 hover:bg-surface-2">Reset password</button>
-                        @if ($user->is_active)
-                            <button type="button" wire:click="askDisable({{ $user->id }})" class="rounded px-1.5 py-1 text-xs font-medium text-danger hover:bg-surface-2">Disable</button>
-                        @else
-                            <button type="button" wire:click="enable({{ $user->id }})" class="rounded px-1.5 py-1 text-xs font-medium text-success hover:bg-surface-2">Enable</button>
-                        @endif
-                    @else
-                        <span class="text-xs text-muted">Manage in account menu</span>
-                    @endif
-                </td>
-            </tr>
+            </x-sms.row>
         @endforeach
     </x-sms.data-table>
+
+    @php $u = $this->viewing; @endphp
+    <x-modal wire="viewOpen" title="User" size="lg">
+        @if ($u)
+            <div class="flex flex-wrap items-start justify-between gap-2">
+                <div class="min-w-0">
+                    <h2 class="text-lg font-semibold leading-tight text-ink">{{ $u->name }} @if ($u->id === $me) <span class="text-xs font-normal text-muted">(you)</span> @endif</h2>
+                    <p class="mt-0.5 text-sm text-muted">{{ $u->email }}</p>
+                </div>
+                <x-sms.status-badge :status="$u->is_active ? 'active' : 'disabled'" />
+            </div>
+            <dl class="mt-4 grid gap-4 text-sm sm:grid-cols-2">
+                <div><dt class="text-xs text-muted">Role</dt><dd class="mt-0.5 text-ink">{{ $u->role->label() }}</dd></div>
+                <div><dt class="text-xs text-muted">Created</dt><dd class="mt-0.5 text-ink">{{ $u->created_at?->format('d M Y') }}</dd></div>
+            </dl>
+            <div class="mt-5 flex flex-wrap items-center gap-2 border-t border-line pt-4">
+                @if ($u->id !== $me)
+                    <x-sms.row-action button wire:click="openRole({{ $u->id }})">Change role</x-sms.row-action>
+                    <x-sms.row-action button wire:click="askResetPassword({{ $u->id }})">Reset password</x-sms.row-action>
+                    @if ($u->is_active)
+                        <x-sms.row-action button tone="danger" wire:click="askDisable({{ $u->id }})">Disable</x-sms.row-action>
+                    @else
+                        <x-sms.row-action button tone="success" wire:click="enable({{ $u->id }})">Enable</x-sms.row-action>
+                    @endif
+                @else
+                    <span class="text-sm text-muted">You manage your own account from the account menu.</span>
+                @endif
+            </div>
+        @endif
+    </x-modal>
 
     <x-modal wire="createOpen" title="Create user" size="lg">
         <form wire:submit="create" id="create-user" class="space-y-4">

@@ -454,7 +454,8 @@ class ItemDetails extends Component
                 'supplier' => route('sms.masters.suppliers.show', $this->modalId ?? 0),
                 default => null,
             },
-            'itemOptions' => $this->items()->orderBy('name')->get(['id', 'code', 'name'])
+            // With an item open the other filters are hidden, so the picker offers every item.
+            'itemOptions' => ($record ? Item::query()->visibleTo($user) : $this->items())->orderBy('name')->get(['id', 'code', 'name'])
                 ->map(fn (Item $i) => ['label' => "{$i->code} – {$i->name}", 'value' => (string) $i->id])->all(),
         ];
 

@@ -13,7 +13,6 @@
             ['key' => 'stock', 'label' => 'In stock', 'align' => 'right'],
             $admin ? ['key' => 'value', 'label' => 'Stock value', 'align' => 'right', 'class' => 'hidden md:table-cell'] : null,
             ['key' => 'status', 'label' => 'Status', 'sortable' => true, 'class' => 'hidden md:table-cell'],
-            ['key' => 'actions', 'label' => 'Actions', 'align' => 'right', 'class' => 'hidden md:table-cell'],
         ]))"
         :rows="$rows" :sort-by="$sortBy" :sort-dir="$sortDir" :term="$search" :chips="$chips" :per-page="$perPage"
         placeholder="Search item, code or category" empty-icon="cube" empty-title="No items yet" empty-description="Add the first item with its category, unit and minimum stock.">
@@ -42,9 +41,9 @@
                 $qty = (float) ($row->balance?->quantity ?? 0);
                 $low = $row->status === \App\Enums\ApprovalStatus::Approved && $qty <= (float) $row->min_stock;
             @endphp
-            <tr wire:key="item-{{ $row->id }}">
+            <x-sms.row wire:key="item-{{ $row->id }}">
                 <td class="px-2 py-2.5 sm:px-3">
-                    <a href="{{ route('sms.stock.item-details', ['item' => $row->id]) }}" wire:navigate class="font-medium hover:text-primary-600 hover:underline">{{ $row->name }}</a>
+                    <button type="button" data-row-open wire:click="openView({{ $row->id }})" class="text-left font-medium hover:text-primary-600 hover:underline">{{ $row->name }}</button>
                     <span class="mt-0.5 block text-xs text-muted"><span class="font-mono">{{ $row->code }}</span> · {{ $row->category?->name }}</span>
                     @if ($row->status === \App\Enums\ApprovalStatus::Rejected && $row->rejection_reason)
                         <span class="mt-0.5 block text-xs text-danger">Rejected: {{ $row->rejection_reason }}</span>
@@ -55,7 +54,7 @@
                             <span class="block text-xs text-muted tabular-nums">Value ₹{{ number_format((float) ($row->balance?->stock_value ?? 0), 2) }} · WAC ₹{{ number_format((float) ($row->balance?->wac ?? 0), 2) }}</span>
                         @endif
                         <x-sms.master-status :row="$row" />
-                        <x-sms.master-actions :row="$row" approval align="start" />
+                        <x-sms.master-quick :row="$row" />
                     </div>
                 </td>
                 <td class="whitespace-nowrap px-2 py-2.5 sm:px-3 text-right tabular-nums">
@@ -70,11 +69,31 @@
                         <span class="mt-0.5 block text-xs text-muted">WAC ₹{{ number_format((float) ($row->balance?->wac ?? 0), 2) }}</span>
                     </td>
                 @endif
-                <td class="hidden px-2 py-2.5 sm:px-3 md:table-cell"><x-sms.master-status :row="$row" /></td>
-                <td class="sms-sticky-end hidden px-2 py-2.5 sm:px-3 md:table-cell"><x-sms.master-actions :row="$row" approval /></td>
-            </tr>
+                <td class="hidden px-2 py-2.5 sm:px-3 md:table-cell"><x-sms.master-status :row="$row" /><x-sms.master-quick :row="$row" /></td>
+            </x-sms.row>
         @endforeach
     </x-sms.data-table>
+
+    @php $v = $this->viewing; $v?->load(['category:id,name', 'uom:id,name', 'balance' => fn ($q) => $admin ? $q : $q->select('item_id', 'quantity')]); @endphp
+    <x-sms.master-view :row="$v" title="Item" approval>
+        @if ($v)
+        <div><dt class="text-xs text-muted">Category</dt><dd class="mt-0.5 text-ink">{{ $v->category?->name }}</dd></div>
+        <div><dt class="text-xs text-muted">Unit of measure</dt><dd class="mt-0.5 text-ink">{{ $v->uom?->name }}</dd></div>
+        <div><dt class="text-xs text-muted">In stock</dt><dd class="mt-0.5 text-ink">{{ number_format((float) ($v->balance?->quantity ?? 0), 2) }} {{ $v->uom?->name }}</dd></div>
+        <div><dt class="text-xs text-muted">Minimum stock</dt><dd class="mt-0.5 text-ink">{{ number_format((float) $v->min_stock, 2) }} {{ $v->uom?->name }}</dd></div>
+        @if ($admin)
+        <div><dt class="text-xs text-muted">Stock value</dt><dd class="mt-0.5 text-ink">₹{{ number_format((float) ($v->balance?->stock_value ?? 0), 2) }}</dd></div>
+        <div><dt class="text-xs text-muted">Average cost (WAC)</dt><dd class="mt-0.5 text-ink">₹{{ number_format((float) ($v->balance?->wac ?? 0), 2) }}</dd></div>
+        @endif
+        <div class="sm:col-span-2"><dt class="text-xs text-muted">Description</dt><dd class="mt-0.5 text-ink">{{ $v->description ?: 'No description added.' }}</dd></div>
+
+        @endif
+        <x-slot:extra>
+            @if ($v)
+            <x-button text="Open Item Details" icon="magnifying-glass" color="secondary" outline :href="route('sms.stock.item-details', ['item' => $v->id])" wire:navigate />
+            @endif
+        </x-slot:extra>
+    </x-sms.master-view>
 
     <x-modal wire="formOpen" :title="$editingId ? 'Edit item' : 'Add item'" size="xl">
         <form wire:submit="save" id="master-form" class="grid gap-4 sm:grid-cols-2">

@@ -17,14 +17,17 @@
         </x-slot:actions>
     </x-sms.page-header>
 
-    <div class="mb-4 grid gap-3 sm:grid-cols-3">
-        <x-select.native wire:model.live="category" label="Category">
-            <option value="">All categories</option>
-            @foreach ($categories as $c)
-                <option value="{{ $c->id }}">{{ $c->name }}</option>
-            @endforeach
-        </x-select.native>
-        <x-select.styled wire:model.live="supplier" label="Supplier" searchable :options="$supplierOptions" select="label:label|value:value" placeholder="All suppliers" />
+    {{-- Category and Supplier only help to find an item; once one is open its card already shows both. --}}
+    <div @class(['mb-4 grid gap-3', 'sm:grid-cols-3' => ! $record, 'sm:max-w-xl' => $record])>
+        @unless ($record)
+            <x-select.native wire:model.live="category" label="Category">
+                <option value="">All categories</option>
+                @foreach ($categories as $c)
+                    <option value="{{ $c->id }}">{{ $c->name }}</option>
+                @endforeach
+            </x-select.native>
+            <x-select.styled wire:model.live="supplier" label="Supplier" searchable :options="$supplierOptions" select="label:label|value:value" placeholder="All suppliers" />
+        @endunless
         <div wire:key="item-picker-{{ $category }}-{{ $supplier }}">
             <x-select.styled wire:model.live="item" label="Item" searchable :options="$itemOptions" select="label:label|value:value" placeholder="Search by name or code" />
         </div>

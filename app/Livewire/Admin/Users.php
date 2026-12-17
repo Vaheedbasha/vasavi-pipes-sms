@@ -10,7 +10,9 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
+use Livewire\Attributes\Computed;
 use Livewire\Attributes\Layout;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\Title;
 use Livewire\Component;
 use TallStackUi\Traits\Interactions;
@@ -30,6 +32,12 @@ class Users extends Component
     public string $email = '';
 
     public string $role = '';
+
+    /** The user pop-up a row opens: details plus the actions an Admin may take. */
+    public bool $viewOpen = false;
+
+    #[Locked]
+    public ?int $viewId = null;
 
     public bool $roleOpen = false;
 
@@ -93,11 +101,25 @@ class Users extends Component
         $this->announce($user, $password, 'User created');
     }
 
+    public function openView(int $id): void
+    {
+        Gate::authorize('viewAny', User::class);
+        $this->viewId = User::findOrFail($id)->id;
+        $this->viewOpen = true;
+    }
+
+    #[Computed]
+    public function viewing(): ?User
+    {
+        return $this->viewId === null ? null : User::query()->find($this->viewId);
+    }
+
     public function openRole(int $id): void
     {
         $user = User::findOrFail($id);
         Gate::authorize('update', $user);
 
+        $this->viewOpen = false;
         $this->roleUserId = $user->id;
         $this->newRole = $user->role->value;
         $this->resetValidation();

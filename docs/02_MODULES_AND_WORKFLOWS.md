@@ -339,3 +339,13 @@ Stock Management > Item Details. Lists all items until one is picked through the
 Item Details can also be narrowed by Supplier, offers All data / This FY / Last FY / Custom date ranges, shows the current stock value (Admin only) and the suppliers the item was received from, and links to Edit item, New inward and New outward. Each supplier has a details page (contact details, items supplied, posted inward vouchers; rates and values Admin only).
 
 On Item Details the Category, Supplier and Item dropdowns follow each other (choosing an item sets its category and offers only its suppliers). Adding or editing an item, creating Inward / Outward drafts, viewing a voucher and viewing a supplier all open as pop-ups on the same page, so the person never loses their place; each pop-up has an "Open full page" link, and saving a draft shows the voucher with its Post button.
+
+## Clickable rows instead of Actions columns (2026-12-17)
+
+List screens no longer have an Actions column. A row is clickable: the name (or voucher number) is the real link or button, and clicking anywhere else on the row does the same.
+
+- **Master screens** (Items, Suppliers, Categories, Departments, Machines, Units of Measure): the row opens a pop-up with the record's details and every action the user's role allows (Edit, Submit for approval, Approve, Reject, Deactivate/Activate). Items and Suppliers also offer "Open Item Details" / "Open supplier page". Records waiting on a person keep a small Submit / Approve / Reject link on the row.
+- **Users** (Admin): the pop-up holds Change role, Reset password, Disable/Enable.
+- **Recycle Bin** (Admin): the pop-up lists the deleted voucher's lines with Restore as draft and Delete permanently.
+- **Inward, Outward and Opening Stock registers**: the row opens the voucher page; Edit and the other actions are on that page.
+- Permissions are unchanged (still decided by the policies), and the Item pop-up shows stock value and average cost to Admin only.

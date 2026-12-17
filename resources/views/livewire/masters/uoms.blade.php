@@ -12,7 +12,6 @@
             ['key' => 'name', 'label' => 'Unit', 'sortable' => true],
             ['key' => 'items', 'label' => 'Items using it', 'sortable' => true, 'align' => 'right'],
             ['key' => 'status', 'label' => 'Status', 'sortable' => true],
-            ['key' => 'actions', 'label' => 'Actions', 'align' => 'right', 'class' => 'sms-sticky-end'],
         ]"
         :rows="$rows" :sort-by="$sortBy" :sort-dir="$sortDir" :term="$search" :chips="$chips" :per-page="$perPage"
         placeholder="Search units" empty-icon="scale" empty-title="No units yet" empty-description="Add the first unit of measure (for example Nos, Kg, Mtr).">
@@ -26,14 +25,21 @@
         </x-slot:filters>
 
         @foreach ($rows as $row)
-            <tr wire:key="uom-{{ $row->id }}">
-                <td class="whitespace-nowrap px-3 py-2.5 font-medium">{{ $row->name }}</td>
+            <x-sms.row wire:key="uom-{{ $row->id }}">
+                <td class="whitespace-nowrap px-3 py-2.5"><button type="button" data-row-open wire:click="openView({{ $row->id }})" class="text-left font-medium hover:text-primary-600 hover:underline">{{ $row->name }}</button></td>
                 <td class="px-3 py-2.5 text-right tabular-nums text-muted">{{ $row->items_count }}</td>
                 <td class="px-3 py-2.5"><x-sms.status-badge :status="$row->is_active ? 'active' : 'disabled'" /></td>
-                <td class="sms-sticky-end whitespace-nowrap px-3 py-2.5 text-right"><x-sms.master-actions :row="$row" /></td>
-            </tr>
+            </x-sms.row>
         @endforeach
     </x-sms.data-table>
+
+    @php $v = $this->viewing; $v?->loadCount('items'); @endphp
+    <x-sms.master-view :row="$v" title="Unit of measure">
+        @if ($v)
+        <div><dt class="text-xs text-muted">Items using this unit</dt><dd class="mt-0.5 text-ink">{{ $v->items_count }}</dd></div>
+
+        @endif
+    </x-sms.master-view>
 
     <x-modal wire="formOpen" :title="$editingId ? 'Edit unit' : 'Add unit'" size="md">
         <form wire:submit="save" id="master-form" class="space-y-3">
