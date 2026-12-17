@@ -18,6 +18,8 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Livewire\Attributes\Layout;
+use Livewire\Attributes\Locked;
+use Livewire\Attributes\On;
 use Livewire\Attributes\Title;
 use Livewire\Attributes\Url;
 use Livewire\Component;
@@ -59,11 +61,104 @@ class ItemDetails extends Component
 
     public string $priceBy = 'month';
 
+    /** What the pop-up is showing. The pop-up's own component checks permissions; these only choose which one to mount. */
+    public bool $showModal = false;
+
+    #[Locked]
+    public string $modal = '';
+
+    #[Locked]
+    public ?int $modalId = null;
+
+    /** Pop-ups opened from inside another pop-up, so "Back" can return to them. @var list<array{0: string, 1: int|null}> */
+    #[Locked]
+    public array $trail = [];
+
+    #[Locked]
+    public int $nonce = 0;
+
+    private const MODALS = ['item-form', 'inward-form', 'outward-form', 'inward-show', 'outward-show', 'supplier'];
+
     public function mount(): void
     {
         Gate::authorize('viewAny', Item::class);
         Gate::authorize('viewAny', StockMovement::class);
+        $this->item ??= '';
+        $this->syncFromItem();
     }
+
+    public function open(string $modal, ?int $id = null): void
+    {
+        $this->openModal($modal, $id);
+    }
+
+    #[On('modal-open')]
+    public function openModal(string $modal, ?int $id = null, bool $push = false): void
+    {
+        if (! in_array($modal, self::MODALS, true)) {
+            return;
+        }
+
+        $this->trail = $push && $this->showModal && $this->modal !== '' ? [...$this->trail, [$this->modal, $this->modalId]] : [];
+        $this->modal = $modal;
+        $this->modalId = $id;
+        $this->nonce++;
+        $this->showModal = true;
+    }
+
+    #[On('modal-close')]
+    public function closeModal(): void
+    {
+        $this->showModal = false;
+        $this->trail = [];
+    }
+
+    public function backModal(): void
+    {
+        [$modal, $id] = array_pop($this->trail) ?? [null, null];
+        if ($modal === null) {
+            $this->closeModal();
+
+            return;
+        }
+        $this->modal = $modal;
+        $this->modalId = $id;
+        $this->nonce++;
+    }
+
+    /** A new or edited voucher draft was saved: show it, with its Post button. */
+    #[On('voucher-saved')]
+    public function voucherSaved(string $kind, int $id): void
+    {
+        $this->modal = $kind === 'outward' ? 'outward-show' : 'inward-show';
+        $this->modalId = $id;
+        $this->nonce++;
+    }
+
+    #[On('item-saved')]
+    public function itemSaved(int $id, bool $created = false): void
+    {
+        $this->closeModal();
+        if ($created) {
+            $this->item = (string) $id;
+            $this->syncFromItem();
+            $this->resetPage();
+        }
+    }
+
+    /** An item was picked inside a pop-up (for example from a supplier's list). */
+    #[On('item-pick')]
+    public function pickItem(int $id): void
+    {
+        $this->closeModal();
+        $this->item = (string) $id;
+        $this->syncFromItem();
+        $this->resetPage();
+    }
+
+    /** Stock changed inside a pop-up; hearing the event is enough, the page redraws itself. */
+    #[On('stock-changed')]
+    public function stockChanged(): void {}
 
     public function updatedCategory(): void
     {
@@ -76,6 +171,37 @@ class ItemDetails extends Component
     public function updatedItem(): void
     {
         $this->item ??= '';
+        $this->syncFromItem();
+    }
+
+    /** Choosing an item sets its category and drops a supplier that never supplied it. */
+    private function syncFromItem(): void
+    {
+        if (! ctype_digit((string) $this->item)) {
+            return;
+        }
+
+        $record = Item::query()->visibleTo(Auth::user())->find((int) $this->item, ['id', 'category_id']);
+        if (! $record) {
+            return;
+        }
+
+        $this->category = (string) $record->category_id;
+        if ($this->supplier !== '' && $this->supplier !== null && ! $this->suppliersOfItems(itemId: $record->id)->contains((int) $this->supplier)) {
+            $this->supplier = '';
+        }
+    }
+
+    /** Ids of suppliers with a posted receipt of this item, or of any item in the category. */
+    private function suppliersOfItems(?int $itemId = null, ?int $category = null): Collection
+    {
+        return DB::table('inward_lines as l')
+            ->join('inward_transactions as t', 't.id', '=', 'l.inward_transaction_id')
+            ->join('items as i', 'i.id', '=', 'l.item_id')
+            ->where('t.status', 'posted')
+            ->when($itemId, fn ($q) => $q->where('l.item_id', $itemId))
+            ->when($category, fn ($q) => $q->where('i.category_id', $category))
+            ->distinct()->pluck('t.supplier_id')->map(fn ($id) => (int) $id);
     }
 
     public function updatedSupplier(): void
@@ -166,8 +292,16 @@ class ItemDetails extends Component
                     default => null,
                 };
 
+                $kind = match (true) {
+                    $m->source instanceof InwardTransaction => 'inward',
+                    $m->source instanceof OutwardVoucher => 'outward',
+                    default => null,
+                };
+
                 return [
                     'no' => $i + 1,
+                    'kind' => $kind,
+                    'sourceId' => $m->source_id,
                     'date' => $m->transaction_date,
                     'type' => $m->movement_type,
                     'code' => $m->source?->code,
@@ -285,13 +419,41 @@ class ItemDetails extends Component
         [$from, $to] = $this->dates();
         $data = [
             'mode' => $this->range !== '' ? $this->range : ($this->from.$this->to !== '' ? 'custom' : ''),
-            'supplierOptions' => Supplier::query()->visibleTo($user)->orderBy('name')->get(['id', 'name'])
+            'supplierOptions' => Supplier::query()->visibleTo($user)
+                ->when($record || $this->category !== '', fn (Builder $q) => $q->whereIn('suppliers.id', $this->suppliersOfItems($record?->id, $record ? null : (int) $this->category)))
+                ->orderBy('name')->get(['id', 'name'])
                 ->map(fn (Supplier $s) => ['label' => $s->name, 'value' => (string) $s->id])->all(),
             'admin' => $admin,
             'record' => $record,
             'rangeFrom' => $from,
             'rangeTo' => $to,
-            'categories' => Category::query()->visibleTo($user)->orderBy('name')->get(['id', 'name']),
+            'categories' => Category::query()->visibleTo($user)
+                ->when(ctype_digit((string) $this->supplier), fn (Builder $q) => $q->whereIn('categories.id', DB::table('inward_lines as l')
+                    ->join('inward_transactions as t', 't.id', '=', 'l.inward_transaction_id')
+                    ->join('items as i', 'i.id', '=', 'l.item_id')
+                    ->where('t.status', 'posted')->where('t.supplier_id', (int) $this->supplier)->select('i.category_id')))
+                ->orderBy('name')->get(['id', 'name']),
+            'modalTitle' => match ($this->modal) {
+                'item-form' => $this->modalId ? 'Edit item' : 'Add new item',
+                'inward-form' => $this->modalId ? 'Edit inward draft' : 'New inward',
+                'outward-form' => $this->modalId ? 'Edit outward draft' : 'New outward',
+                'inward-show' => 'Inward voucher',
+                'outward-show' => 'Outward voucher',
+                'supplier' => 'Supplier',
+                default => '',
+            },
+            'modalSize' => match ($this->modal) {
+                'inward-form', 'outward-form' => '5xl',
+                'inward-show', 'outward-show' => '4xl',
+                'supplier' => '3xl',
+                default => '2xl',
+            },
+            'modalFull' => match ($this->modal) {
+                'inward-show' => route('sms.stock.inward.show', $this->modalId ?? 0),
+                'outward-show' => route('sms.stock.outward.show', $this->modalId ?? 0),
+                'supplier' => route('sms.masters.suppliers.show', $this->modalId ?? 0),
+                default => null,
+            },
             'itemOptions' => $this->items()->orderBy('name')->get(['id', 'code', 'name'])
                 ->map(fn (Item $i) => ['label' => "{$i->code} – {$i->name}", 'value' => (string) $i->id])->all(),
         ];

@@ -1,10 +1,12 @@
 <div>
-    <x-sms.page-header :title="$voucherId ? 'Edit inward draft' : 'New inward'"
-        :back="$voucherId ? route('sms.stock.inward.show', $voucherId) : route('sms.stock.inward')"
-        :back-label="$voucherId ? 'Back to draft' : 'Inward'"
-        description="Saving creates a draft only. Stock and average cost change when you post it from the next screen." />
+    @unless ($embedded)
+        <x-sms.page-header :title="$voucherId ? 'Edit inward draft' : 'New inward'"
+            :back="$voucherId ? route('sms.stock.inward.show', $voucherId) : route('sms.stock.inward')"
+            :back-label="$voucherId ? 'Back to draft' : 'Inward'"
+            description="Saving creates a draft only. Stock and average cost change when you post it from the next screen." />
+    @endunless
 
-    <form wire:submit="save" class="space-y-5" x-data="smsGuard(['lines', 'supplier_id'])">
+    <form wire:submit="save" class="space-y-5" x-data="{{ $embedded ? '{}' : "smsGuard(['lines', 'supplier_id'])" }}">
         <x-sms.panel title="Supplier and invoice">
             <div class="grid gap-4 sm:grid-cols-2">
                 <div class="sm:col-span-2">
@@ -54,7 +56,15 @@
         </x-sms.panel>
 
         <div class="flex flex-wrap justify-end gap-2">
-            <x-button text="Cancel" color="secondary" outline :href="$voucherId ? route('sms.stock.inward.show', $voucherId) : route('sms.stock.inward')" wire:navigate />
+            @if ($embedded)
+                @if ($voucherId)
+                    <x-button text="Cancel" color="secondary" outline wire:click="$dispatch('modal-open', { modal: 'inward-show', id: {{ $voucherId }} })" />
+                @else
+                    <x-button text="Cancel" color="secondary" outline wire:click="$dispatch('modal-close')" />
+                @endif
+            @else
+                <x-button text="Cancel" color="secondary" outline :href="$voucherId ? route('sms.stock.inward.show', $voucherId) : route('sms.stock.inward')" wire:navigate />
+            @endif
             <x-button text="Save draft" type="submit" icon="check" loading="save" />
         </div>
     </form>

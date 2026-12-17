@@ -17,6 +17,10 @@ trait ManagesVoucherActions
     #[Locked]
     public int $voucherId = 0;
 
+    /** True when shown inside a pop-up (Item Details): actions tell the page instead of navigating away. */
+    #[Locked]
+    public bool $embedded = false;
+
     public bool $reverseOpen = false;
 
     public string $reverseReason = '';
@@ -64,6 +68,7 @@ trait ManagesVoucherActions
         }
 
         $this->toast()->success("{$this->noun()} posted", "{$voucher->code} is now in the stock ledger.")->send();
+        $this->dispatch('stock-changed');
     }
 
     public function openReverse(): void
@@ -89,6 +94,7 @@ trait ManagesVoucherActions
         }
 
         $this->reverseOpen = false;
+        $this->dispatch('stock-changed');
         $this->toast()->success("{$this->noun()} reversed", "{$voucher->code} was reversed. The original stays visible.")->send();
     }
 
@@ -113,6 +119,14 @@ trait ManagesVoucherActions
             $voucher->delete();
         } catch (LogicException $e) {
             $this->toast()->error('Cannot delete', $e->getMessage())->send();
+
+            return;
+        }
+
+        if ($this->embedded) {
+            $this->toast()->success('Draft deleted', "{$voucher->code} is in the Recycle Bin.")->send();
+            $this->dispatch('stock-changed');
+            $this->dispatch('modal-close');
 
             return;
         }

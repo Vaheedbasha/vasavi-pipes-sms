@@ -1,6 +1,12 @@
 <div>
-    <x-sms.voucher-header :voucher="$voucher" noun="Outward" :back="route('sms.stock.outward')" back-label="Outward">
-        @can('update', $voucher) <x-button text="Edit" icon="pencil-square" color="secondary" outline :href="route('sms.stock.outward.edit', $voucher->id)" wire:navigate /> @endcan
+    <x-sms.voucher-header :voucher="$voucher" noun="Outward" :back="$embedded ? null : route('sms.stock.outward')" back-label="Outward">
+        @can('update', $voucher)
+            @if ($embedded)
+                <x-button text="Edit" icon="pencil-square" color="secondary" outline wire:click="$dispatch('modal-open', { modal: 'outward-form', id: {{ $voucher->id }} })" />
+            @else
+                <x-button text="Edit" icon="pencil-square" color="secondary" outline :href="route('sms.stock.outward.edit', $voucher->id)" wire:navigate />
+            @endif
+        @endcan
         @can('delete', $voucher) <x-button text="Delete draft" icon="trash" color="red" outline wire:click="askDelete" /> @endcan
         @can('reverse', $voucher) <x-button text="Reverse" icon="arrow-uturn-left" color="red" outline wire:click="openReverse" /> @endcan
         @can('post', $voucher) <x-button text="Post to stock" icon="check-badge" color="green" wire:click="askPost" /> @endcan

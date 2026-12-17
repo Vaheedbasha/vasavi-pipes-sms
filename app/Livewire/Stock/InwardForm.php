@@ -42,17 +42,23 @@ class InwardForm extends Component
     /** @var list<array{item_id: string, quantity: string, line_total: string}> */
     public array $lines = [];
 
-    public function mount(?int $id = null): void
+    /** Shown inside a pop-up (Item Details): saving and cancelling tell the page instead of navigating. */
+    #[Locked]
+    public bool $embedded = false;
+
+    public function mount(?int $id = null, bool $embedded = false, ?int $item = null): void
     {
+        $this->embedded = $embedded;
+
         if ($id === null) {
             Gate::authorize('create', InwardTransaction::class);
             $this->invoice_date = $this->transaction_date = now()->toDateString();
             $this->lines = [$this->blankLine()];
 
             // "Inward" / "Outward" on Item Details: start the first line with that item, if it can be used.
-            $item = (string) request()->query('item');
-            if (ctype_digit($item) && Item::selectable()->whereKey((int) $item)->exists()) {
-                $this->lines[0]['item_id'] = $item;
+            $item ??= (int) request()->query('item');
+            if ($item > 0 && Item::selectable()->whereKey($item)->exists()) {
+                $this->lines[0]['item_id'] = (string) $item;
             }
 
             return;
@@ -143,6 +149,13 @@ class InwardForm extends Component
 
             return $voucher;
         });
+
+        if ($this->embedded) {
+            $this->toast()->success('Draft saved', "{$voucher->code} has not changed stock yet. Post it when it is correct.")->send();
+            $this->dispatch('voucher-saved', kind: 'inward', id: $voucher->id);
+
+            return;
+        }
 
         $this->toast()->success('Draft saved', "{$voucher->code} has not changed stock yet. Post it when it is correct.")->flash()->send();
         $this->redirectRoute('sms.stock.inward.show', $voucher->id, navigate: true);

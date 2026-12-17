@@ -21,8 +21,9 @@ class InwardShow extends Component
     use Interactions;
     use ManagesVoucherActions;
 
-    public function mount(int $id): void
+    public function mount(int $id, bool $embedded = false): void
     {
+        $this->embedded = $embedded;
         $this->voucherId = $id;
         Gate::authorize('view', $this->voucher());
     }

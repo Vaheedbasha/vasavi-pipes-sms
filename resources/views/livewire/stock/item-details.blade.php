@@ -11,7 +11,7 @@
         <x-slot:actions>
             @if (! $record)
                 @can('create', \App\Models\Item::class)
-                    <x-button text="Add new item" icon="plus" :href="route('sms.masters.items', ['new' => 1])" wire:navigate />
+                    <x-button text="Add new item" icon="plus" wire:click="open('item-form')" />
                 @endcan
             @endif
         </x-slot:actions>
@@ -89,15 +89,15 @@
                         <div class="flex flex-wrap items-center gap-2">
                             @if ($record->newQuery()->selectable()->whereKey($record->id)->exists())
                                 @can('create', \App\Models\InwardTransaction::class)
-                                    <x-button text="Inward" icon="arrow-down-tray" :href="route('sms.stock.inward.create', ['item' => $record->id])" wire:navigate />
+                                    <x-button text="Inward" icon="arrow-down-tray" wire:click="open('inward-form')" />
                                 @endcan
                                 @can('create', \App\Models\OutwardVoucher::class)
-                                    <x-button text="Outward" icon="arrow-up-tray" color="secondary" outline :href="route('sms.stock.outward.create', ['item' => $record->id])" wire:navigate />
+                                    <x-button text="Outward" icon="arrow-up-tray" color="secondary" outline wire:click="open('outward-form')" />
                                 @endcan
                             @endif
                             @can('update', $record)
-                                <a href="{{ route('sms.masters.items', ['edit' => $record->id]) }}" wire:navigate title="Edit item details" aria-label="Edit item details"
-                                   class="flex size-9 items-center justify-center rounded-md border border-line bg-surface text-muted hover:bg-surface-2 hover:text-primary-600"><x-icon name="pencil-square" class="size-5" /></a>
+                                <button type="button" wire:click="open('item-form', {{ $record->id }})" title="Edit item details" aria-label="Edit item details"
+                                   class="flex size-9 items-center justify-center rounded-md border border-line bg-surface text-muted hover:bg-surface-2 hover:text-primary-600"><x-icon name="pencil-square" class="size-5" /></button>
                             @endcan
                         </div>
                     </div>
@@ -145,7 +145,7 @@
                     <ul class="sms-scroll max-h-48 divide-y divide-line overflow-y-auto">
                         @foreach ($suppliers as $s)
                             <li class="flex flex-wrap items-center justify-between gap-x-4 gap-y-0.5 py-1.5 text-sm">
-                                <a href="{{ route('sms.masters.suppliers.show', $s->id) }}" wire:navigate class="text-primary-600 hover:underline">{{ $s->name }}</a>
+                                <a href="{{ route('sms.masters.suppliers.show', $s->id) }}" wire:click.prevent="open('supplier', {{ $s->id }})" class="text-primary-600 hover:underline">{{ $s->name }}</a>
                                 <span class="text-xs tabular-nums text-muted">{{ $qty($s->quantity) }} {{ $record->uom?->name }} in {{ $s->receipts }} {{ \Illuminate\Support\Str::plural('receipt', $s->receipts) }} · last {{ \Carbon\Carbon::parse($s->last_date)->format('d M Y') }}@if ($admin) · avg. rate ₹{{ number_format((float) $s->rate, 2) }}@endif</span>
                             </li>
                         @endforeach
@@ -199,7 +199,9 @@
                                         @if ($r[$side] > 0)
                                             <span class="font-medium {{ $tone }}">{{ $sign }}{{ $qty($r[$side]) }}</span>
                                             <span class="block whitespace-nowrap">
-                                                @if ($r['url'])
+                                                @if ($r['kind'])
+                                                    <a href="{{ $r['url'] }}" wire:click.prevent="open('{{ $r['kind'] }}-show', {{ $r['sourceId'] }})" class="{{ $link }}">{{ $r['code'] ?? 'Open' }}</a>
+                                                @elseif ($r['url'])
                                                     <a href="{{ $r['url'] }}" wire:navigate class="{{ $link }}">{{ $r['code'] ?? 'Open' }}</a>
                                                 @endif
                                                 @if ($r['type'] === \App\Enums\MovementType::Reversal)
@@ -258,4 +260,43 @@
             @endforeach
         </div>
     @endif
+    <x-modal wire="showModal" :title="$modalTitle" :size="$modalSize" :persistent="str_ends_with($modal, '-form')" scrollable>
+        @if ($showModal && $modal !== '')
+            <div wire:key="modal-{{ $nonce }}">
+                @if (count($trail) || $modalFull)
+                    <div class="mb-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+                        <span>
+                            @if (count($trail))
+                                <button type="button" wire:click="backModal" class="inline-flex items-center gap-1 font-medium text-primary-600 hover:underline"><x-icon name="arrow-left" class="size-3.5" /> Back</button>
+                            @endif
+                        </span>
+                        @if ($modalFull)
+                            <a href="{{ $modalFull }}" wire:navigate class="inline-flex items-center gap-1 font-medium text-primary-600 hover:underline">Open full page <x-icon name="arrow-top-right-on-square" class="size-3.5" /></a>
+                        @endif
+                    </div>
+                @endif
+
+                @switch($modal)
+                    @case('item-form')
+                        <livewire:masters.item-form :id="$modalId" :key="'item-form-'.$nonce" />
+                        @break
+                    @case('inward-form')
+                        <livewire:stock.inward-form :id="$modalId" :embedded="true" :item="$modalId ? null : ((int) $item ?: null)" :key="'inward-form-'.$nonce" />
+                        @break
+                    @case('outward-form')
+                        <livewire:stock.outward-form :id="$modalId" :embedded="true" :item="$modalId ? null : ((int) $item ?: null)" :key="'outward-form-'.$nonce" />
+                        @break
+                    @case('inward-show')
+                        <livewire:stock.inward-show :id="$modalId" :embedded="true" :key="'inward-show-'.$nonce" />
+                        @break
+                    @case('outward-show')
+                        <livewire:stock.outward-show :id="$modalId" :embedded="true" :key="'outward-show-'.$nonce" />
+                        @break
+                    @case('supplier')
+                        <livewire:masters.supplier-show :id="$modalId" :embedded="true" :key="'supplier-'.$nonce" />
+                        @break
+                @endswitch
+            </div>
+        @endif
+    </x-modal>
 </div>

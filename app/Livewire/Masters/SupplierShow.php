@@ -24,8 +24,13 @@ class SupplierShow extends Component
     #[Locked]
     public int $supplierId;
 
-    public function mount(int $id): void
+    /** Shown inside a pop-up (Item Details): item and voucher links open in the page instead of navigating. */
+    #[Locked]
+    public bool $embedded = false;
+
+    public function mount(int $id, bool $embedded = false): void
     {
+        $this->embedded = $embedded;
         Gate::authorize('viewAny', Supplier::class);
         $this->supplierId = Supplier::query()->visibleTo(Auth::user())->findOrFail($id)->id;
     }
@@ -51,11 +56,12 @@ class SupplierShow extends Component
                 'value'
             ))
             ->where('supplier_id', $this->supplierId)->where('status', 'posted')
-            ->orderByDesc('transaction_date')->orderByDesc('id')->paginate(15);
+            ->orderByDesc('transaction_date')->orderByDesc('id')->paginate(15, pageName: 'vp');
 
         return view('livewire.masters.supplier-show', [
             'supplier' => Supplier::query()->visibleTo($user)->findOrFail($this->supplierId),
             'admin' => $admin,
+            'embedded' => $this->embedded,
             'items' => $items,
             'vouchers' => $vouchers,
         ]);

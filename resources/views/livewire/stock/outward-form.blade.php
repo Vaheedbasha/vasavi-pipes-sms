@@ -1,10 +1,12 @@
 <div>
-    <x-sms.page-header :title="$voucherId ? 'Edit outward draft' : 'New outward'"
-        :back="$voucherId ? route('sms.stock.outward.show', $voucherId) : route('sms.stock.outward')"
-        :back-label="$voucherId ? 'Back to draft' : 'Outward'"
-        description="Saving creates a draft only. Stock changes when you post it from the next screen, and posting needs at least one attachment." />
+    @unless ($embedded)
+        <x-sms.page-header :title="$voucherId ? 'Edit outward draft' : 'New outward'"
+            :back="$voucherId ? route('sms.stock.outward.show', $voucherId) : route('sms.stock.outward')"
+            :back-label="$voucherId ? 'Back to draft' : 'Outward'"
+            description="Saving creates a draft only. Stock changes when you post it from the next screen, and posting needs at least one attachment." />
+    @endunless
 
-    <form wire:submit="save" class="space-y-5" x-data="smsGuard(['lines'])">
+    <form wire:submit="save" class="space-y-5" x-data="{{ $embedded ? '{}' : "smsGuard(['lines'])" }}">
         <x-sms.panel title="Issue details">
             <div class="grid gap-4 sm:grid-cols-2">
                 <x-select.native wire:model.live="department_id" label="Department *">
@@ -100,7 +102,15 @@
         </x-sms.panel>
 
         <div class="flex flex-wrap justify-end gap-2">
-            <x-button text="Cancel" color="secondary" outline :href="$voucherId ? route('sms.stock.outward.show', $voucherId) : route('sms.stock.outward')" wire:navigate />
+            @if ($embedded)
+                @if ($voucherId)
+                    <x-button text="Cancel" color="secondary" outline wire:click="$dispatch('modal-open', { modal: 'outward-show', id: {{ $voucherId }} })" />
+                @else
+                    <x-button text="Cancel" color="secondary" outline wire:click="$dispatch('modal-close')" />
+                @endif
+            @else
+                <x-button text="Cancel" color="secondary" outline :href="$voucherId ? route('sms.stock.outward.show', $voucherId) : route('sms.stock.outward')" wire:navigate />
+            @endif
             <x-button text="Save draft" type="submit" icon="check" loading="save" />
         </div>
     </form>

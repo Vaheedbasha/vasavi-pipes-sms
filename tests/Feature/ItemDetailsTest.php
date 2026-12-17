@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Enums\MovementType;
+use App\Livewire\Masters\ItemForm;
 use App\Livewire\Masters\Items;
 use App\Livewire\Stock\InwardForm;
 use App\Livewire\Stock\ItemDetails;
@@ -164,5 +165,82 @@ class ItemDetailsTest extends TestCase
         $this->item->forceFill(['status' => 'approved'])->save();
         Livewire::test(ItemDetails::class)->set('item', (string) $this->item->id)->assertSee('Acme Traders')->assertDontSee('avg. rate')->assertDontSee('Current stock value');
         $this->get($url)->assertOk()->assertSee('INV-77')->assertDontSee('125.00')->assertDontSee('500.00');
+    }
+
+    public function test_choosing_an_item_sets_its_category_and_narrows_the_suppliers(): void
+    {
+        $other = Category::create(['name' => 'Other']);
+        $fuse = Item::create(['name' => 'Fuse', 'category_id' => $other->id, 'uom_id' => $this->item->uom_id, 'min_stock' => 0]);
+        $acme = $this->receive($this->item, 'Acme Traders');
+        $beta = $this->receive($fuse, 'Beta Supplies');
+
+        $page = Livewire::test(ItemDetails::class);
+        $this->assertCount(2, $page->viewData('supplierOptions'));
+
+        $page->set('item', (string) $fuse->id)->assertSet('category', (string) $other->id);
+        $this->assertSame(['Beta Supplies'], array_column($page->viewData('supplierOptions'), 'label'));
+
+        // A supplier that never supplied the chosen item is dropped when the item changes.
+        $page->set('supplier', (string) $beta)->set('item', (string) $this->item->id)->assertSet('supplier', '');
+        $this->assertSame(['Acme Traders'], array_column($page->viewData('supplierOptions'), 'label'));
+
+        // Choosing a supplier narrows the categories to what it supplied.
+        $page->set('item', '')->set('category', '')->set('supplier', (string) $acme);
+        $this->assertSame([$this->item->category_id], $page->viewData('categories')->pluck('id')->all());
+
+        Livewire::withQueryParams(['item' => (string) $fuse->id])->test(ItemDetails::class)->assertSet('category', (string) $other->id);
+    }
+
+    public function test_the_popups_open_only_known_screens_and_the_page_follows_their_events(): void
+    {
+        $page = Livewire::test(ItemDetails::class)->set('item', (string) $this->item->id);
+
+        $page->call('open', 'inward-form')->assertSet('showModal', true)->assertSet('modal', 'inward-form')->assertSeeLivewire('stock.inward-form');
+        $page->call('open', 'outward-form')->assertSeeLivewire('stock.outward-form');
+        $page->call('open', 'item-form', $this->item->id)->assertSeeLivewire('masters.item-form');
+        $page->call('open', 'not-a-screen')->assertSet('modal', 'item-form');
+
+        // A saved draft swaps the form for the voucher; closing and picking an item reset the pop-up.
+        $dept = DB::table('departments')->insertGetId(['code' => 'DEP-1', 'name' => 'Extrusion']);
+        $voucher = DB::table('outward_vouchers')->insertGetId(['department_id' => $dept, 'transaction_date' => '2026-05-01', 'requested_by' => 'Ravi', 'status' => 'draft', 'created_by' => $this->admin->id]);
+        $supplier = $this->receive($this->item, 'Acme Traders');
+
+        $page->dispatch('voucher-saved', kind: 'outward', id: $voucher)->assertSet('modal', 'outward-show')->assertSet('modalId', $voucher);
+        $page->dispatch('modal-open', modal: 'supplier', id: $supplier, push: true)->assertSet('trail', [['outward-show', $voucher]])
+            ->call('backModal')->assertSet('modal', 'outward-show');
+        $page->dispatch('modal-close')->assertSet('showModal', false)->assertSet('trail', []);
+        $page->dispatch('item-pick', id: $this->item->id)->assertSet('item', (string) $this->item->id);
+    }
+
+    public function test_the_item_form_popup_saves_through_the_same_rules_as_the_items_screen(): void
+    {
+        $page = Livewire::test(ItemForm::class, ['id' => $this->item->id])
+            ->set('description', 'From the pop-up')->set('min_stock', '12')->call('save')->assertHasNoErrors()
+            ->assertDispatched('item-saved', id: $this->item->id, created: false);
+        $this->assertSame('From the pop-up', $this->item->fresh()->description);
+
+        Livewire::test(ItemForm::class)->set('name', '')->call('save')->assertHasErrors('name');
+        Livewire::test(ItemForm::class)->set('name', 'Brand new')->set('category_id', (string) $this->item->category_id)
+            ->set('uom_id', (string) $this->item->uom_id)->call('save')->assertHasNoErrors()->assertDispatched('item-saved', created: true);
+        $this->assertTrue(Item::where('name', 'Brand new')->exists());
+    }
+
+    public function test_a_voucher_saved_in_the_popup_stays_on_the_page_and_the_form_prefills_the_item(): void
+    {
+        $form = Livewire::test(InwardForm::class, ['embedded' => true, 'item' => $this->item->id]);
+        $this->assertSame((string) $this->item->id, $form->get('lines.0.item_id'));
+        $supplier = DB::table('suppliers')->insertGetId(['code' => 'SUP-9', 'name' => 'Pop Supplier', 'contact_person' => 'Ravi', 'phone' => '9000000000', 'address' => 'Kadapa', 'status' => 'approved', 'is_active' => true]);
+
+        $form->set('supplier_id', (string) $supplier)->set('invoice_number', 'POP-1')->set('lines.0.quantity', '3')->set('lines.0.line_total', '90')
+            ->call('save')->assertHasNoErrors()->assertDispatched('voucher-saved', kind: 'inward')->assertNoRedirect();
+    }
+
+    private function receive(Item $item, string $supplierName): int
+    {
+        $supplier = DB::table('suppliers')->insertGetId(['code' => 'S-'.$supplierName, 'name' => $supplierName, 'contact_person' => 'Ravi', 'phone' => '9000000000', 'address' => 'Kadapa', 'status' => 'approved']);
+        $t = DB::table('inward_transactions')->insertGetId(['supplier_id' => $supplier, 'invoice_number' => 'I-'.$supplierName, 'invoice_date' => '2026-05-01', 'transaction_date' => '2026-05-01', 'status' => 'posted', 'created_by' => $this->admin->id]);
+        DB::table('inward_lines')->insert(['inward_transaction_id' => $t, 'item_id' => $item->id, 'uom_id' => $item->uom_id, 'quantity' => 4, 'line_total' => 400]);
+
+        return $supplier;
     }
 }

@@ -48,17 +48,23 @@ class OutwardForm extends Component
     /** @var array<int, mixed> files chosen in this session, stored when the draft is saved */
     public array $newFiles = [];
 
-    public function mount(?int $id = null): void
+    /** Shown inside a pop-up (Item Details): saving and cancelling tell the page instead of navigating. */
+    #[Locked]
+    public bool $embedded = false;
+
+    public function mount(?int $id = null, bool $embedded = false, ?int $item = null): void
     {
+        $this->embedded = $embedded;
+
         if ($id === null) {
             Gate::authorize('create', OutwardVoucher::class);
             $this->transaction_date = now()->toDateString();
             $this->lines = [$this->blankLine()];
 
             // "Inward" / "Outward" on Item Details: start the first line with that item, if it can be used.
-            $item = (string) request()->query('item');
-            if (ctype_digit($item) && Item::selectable()->whereKey((int) $item)->exists()) {
-                $this->lines[0]['item_id'] = $item;
+            $item ??= (int) request()->query('item');
+            if ($item > 0 && Item::selectable()->whereKey($item)->exists()) {
+                $this->lines[0]['item_id'] = (string) $item;
             }
 
             return;
@@ -189,10 +195,17 @@ class OutwardForm extends Component
             }
         }
 
-        $this->toast()->success('Draft saved', "{$voucher->code} has not changed stock yet. Post it when it is correct.")->flash()->send();
+        $notice = fn ($toast) => $this->embedded ? $toast->send() : $toast->flash()->send();
+        $notice($this->toast()->success('Draft saved', "{$voucher->code} has not changed stock yet. Post it when it is correct."));
 
         if ($rejected) {
-            $this->toast()->warning('Attachment rejected', implode(' ', array_unique($rejected)))->flash()->send();
+            $notice($this->toast()->warning('Attachment rejected', implode(' ', array_unique($rejected))));
+        }
+
+        if ($this->embedded) {
+            $this->dispatch('voucher-saved', kind: 'outward', id: $voucher->id);
+
+            return;
         }
 
         $this->redirectRoute('sms.stock.outward.show', $voucher->id, navigate: true);

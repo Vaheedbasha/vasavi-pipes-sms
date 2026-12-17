@@ -5,7 +5,14 @@
 @endphp
 
 <div>
-    <x-sms.page-header :title="$supplier->name" :description="$supplier->code" :back="route('sms.masters.suppliers')" back-label="Suppliers" />
+    @if ($embedded)
+        <div class="mb-4">
+            <h2 class="text-lg font-semibold leading-tight text-ink">{{ $supplier->name }}</h2>
+            <p class="mt-0.5 font-mono text-xs text-muted">{{ $supplier->code }}</p>
+        </div>
+    @else
+        <x-sms.page-header :title="$supplier->name" :description="$supplier->code" :back="route('sms.masters.suppliers')" back-label="Suppliers" />
+    @endif
 
     <x-sms.panel class="mb-4" title="Supplier details">
         <dl class="grid grid-cols-1 gap-4 text-sm sm:grid-cols-2 lg:grid-cols-3">
@@ -32,7 +39,7 @@
         <ul class="divide-y divide-line">
             @forelse ($items as $i)
                 <li class="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 py-2.5 text-sm">
-                    <a href="{{ route('sms.stock.item-details', ['item' => $i->id]) }}" wire:navigate class="font-medium text-primary-600 hover:underline">{{ $i->code }} – {{ $i->name }}</a>
+                    <a href="{{ route('sms.stock.item-details', ['item' => $i->id]) }}" @if ($embedded) wire:click.prevent="$dispatch('item-pick', { id: {{ $i->id }} })" @else wire:navigate @endif class="font-medium text-primary-600 hover:underline">{{ $i->code }} – {{ $i->name }}</a>
                     <span class="text-xs tabular-nums text-muted">{{ $qty($i->quantity) }} {{ $i->uom }} · last {{ $date($i->last_date) }}@if ($admin) · avg. rate {{ $money($i->rate) }}@endif</span>
                 </li>
             @empty
@@ -46,7 +53,7 @@
             @forelse ($vouchers as $v)
                 <li wire:key="v-{{ $v->id }}" class="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 py-2.5 text-sm">
                     <span>
-                        <a href="{{ route('sms.stock.inward.show', $v->id) }}" wire:navigate class="font-mono text-primary-600 hover:underline">{{ $v->code }}</a>
+                        <a href="{{ route('sms.stock.inward.show', $v->id) }}" @if ($embedded) wire:click.prevent="$dispatch('modal-open', { modal: 'inward-show', id: {{ $v->id }}, push: true })" @else wire:navigate @endif class="font-mono text-primary-600 hover:underline">{{ $v->code }}</a>
                         <span class="ml-2 text-xs text-muted">Invoice {{ $v->invoice_number }}</span>
                     </span>
                     <span class="text-xs tabular-nums text-muted">{{ $date($v->transaction_date) }}@if ($admin) · {{ $money($v->value) }}@endif</span>
@@ -56,7 +63,11 @@
             @endforelse
         </ul>
         @if ($vouchers->hasPages())
-            <div class="border-t border-line px-4 py-3">{{ $vouchers->links() }}</div>
+            @if ($embedded)
+                <p class="border-t border-line px-4 py-2.5 text-xs text-muted">Showing the latest {{ $vouchers->perPage() }} of {{ $vouchers->total() }}. Open the full page to see them all.</p>
+            @else
+                <div class="border-t border-line px-4 py-3">{{ $vouchers->links() }}</div>
+            @endif
         @endif
     </x-sms.panel>
 </div>
