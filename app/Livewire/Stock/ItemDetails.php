@@ -79,6 +79,12 @@ class ItemDetails extends Component
 
     private const MODALS = ['item-form', 'inward-form', 'outward-form', 'inward-show', 'outward-show', 'supplier'];
 
+    /** True in the read-only pop-up variant, which has no page header, filters or action buttons. */
+    protected function embedded(): bool
+    {
+        return false;
+    }
+
     public function mount(): void
     {
         Gate::authorize('viewAny', Item::class);
@@ -424,6 +430,7 @@ class ItemDetails extends Component
                 ->orderBy('name')->get(['id', 'name'])
                 ->map(fn (Supplier $s) => ['label' => $s->name, 'value' => (string) $s->id])->all(),
             'admin' => $admin,
+            'embedded' => $this->embedded(),
             'record' => $record,
             'rangeFrom' => $from,
             'rangeTo' => $to,

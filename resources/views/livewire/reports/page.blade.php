@@ -1,4 +1,5 @@
 @php
+    $opt = fn ($rows, callable $label, array $extra = []) => array_merge($extra, $rows->map(fn ($r) => ['label' => $label($r), 'value' => (string) $r->id])->values()->all());
     $show = fn (string $k) => in_array($k, $keys, true);
     $cell = function ($value, string $type) {
         if ($value === null || $value === '') {
@@ -52,35 +53,19 @@
             @if ($show('from')) <x-sms.date-filter label="From" wire:model.live="filters.from" /> @endif
             @if ($show('to')) <x-sms.date-filter label="To" wire:model.live="filters.to" /> @endif
             @if ($show('department'))
-                <x-sms.filter-select label="Department" wire:model.live="filters.department" class="max-w-[11rem]">
-                    <option value="">All departments</option>
-                    @foreach ($departments as $d) <option value="{{ $d->id }}">{{ $d->name }}</option> @endforeach
-                </x-sms.filter-select>
+                <div class="w-52 max-w-full"><x-select.styled wire:model.live="filters.department" label="Department" searchable :options="$opt($departments, fn ($r) => $r->name)" select="label:label|value:value" placeholder="All departments" /></div>
             @endif
             @if ($show('machine'))
-                <x-sms.filter-select label="Machine" wire:model.live="filters.machine" class="max-w-[11rem]">
-                    <option value="">All machines</option>
-                    <option value="none">{{ \App\Services\Analytics\ConsumptionAnalytics::NOT_SPECIFIED }}</option>
-                    @foreach ($machines as $m) <option value="{{ $m->id }}">{{ $m->name }}</option> @endforeach
-                </x-sms.filter-select>
+                <div class="w-52 max-w-full"><x-select.styled wire:model.live="filters.machine" label="Machine" searchable :options="$opt($machines, fn ($r) => $r->name, [['label' => \App\Services\Analytics\ConsumptionAnalytics::NOT_SPECIFIED, 'value' => 'none']])" select="label:label|value:value" placeholder="All machines" /></div>
             @endif
             @if ($show('supplier'))
-                <x-sms.filter-select label="Supplier" wire:model.live="filters.supplier" class="max-w-[11rem]">
-                    <option value="">All suppliers</option>
-                    @foreach ($suppliers as $s) <option value="{{ $s->id }}">{{ $s->name }}</option> @endforeach
-                </x-sms.filter-select>
+                <div class="w-52 max-w-full"><x-select.styled wire:model.live="filters.supplier" label="Supplier" searchable :options="$opt($suppliers, fn ($r) => $r->name)" select="label:label|value:value" placeholder="All suppliers" /></div>
             @endif
             @if ($show('category'))
-                <x-sms.filter-select label="Category" wire:model.live="filters.category" class="max-w-[11rem]">
-                    <option value="">All categories</option>
-                    @foreach ($categories as $c) <option value="{{ $c->id }}">{{ $c->name }}</option> @endforeach
-                </x-sms.filter-select>
+                <div class="w-52 max-w-full"><x-select.styled wire:model.live="filters.category" label="Category" searchable :options="$opt($categories, fn ($r) => $r->name)" select="label:label|value:value" placeholder="All categories" /></div>
             @endif
             @if ($show('item'))
-                <x-sms.filter-select label="Item" wire:model.live="filters.item" class="max-w-[14rem]">
-                    <option value="">All items</option>
-                    @foreach ($items as $i) <option value="{{ $i->id }}">{{ $i->code }} – {{ $i->name }}</option> @endforeach
-                </x-sms.filter-select>
+                <div class="w-64 max-w-full"><x-select.styled wire:model.live="filters.item" label="Item" searchable :options="$opt($items, fn ($r) => $r->code.' – '.$r->name)" select="label:label|value:value" placeholder="Search by name or code" /></div>
             @endif
             @if ($show('uom') && ! $admin)
                 <x-sms.filter-select label="UOM for quantity charts" wire:model.live="filters.uom" class="max-w-[9rem]">
@@ -115,44 +100,6 @@
                 <x-sms.kpi wire:key="kpi-{{ $loop->index }}" :label="$k['label']" :value="$k['value']" :hint="$k['note']" :tone="$k['tone'] ?? null" />
             @endforeach
         </div>
-    @endif
-
-    {{-- Charts --}}
-    @if (count($charts))
-        <div class="mb-4 grid gap-4 lg:grid-cols-2">
-            @foreach ($charts as $c)
-                @php
-                    $isPie = in_array($c['type'], ['pie', 'doughnut'], true);
-                    $height = match (true) {
-                        (bool) $c['horizontal'] => max(280, 70 + count($c['labels']) * 32),
-                        $isPie => 340,
-                        default => 320,
-                    };
-                    $wide = ! $isPie || $pies === 1 || count($c['labels']) > 12;
-                    if ($isPie && count($c['labels']) > 8) {
-                        $height = 340 + (int) ceil((count($c['labels']) - 8) / 3) * 24;
-                    }
-                    $tall = $c['horizontal'] && $height > 560;
-                @endphp
-                <x-sms.panel wire:key="chart-{{ $c['key'] }}" :title="$c['title']" :description="$c['description']" class="{{ $wide ? 'lg:col-span-2' : '' }}">
-                    <p class="-mt-1 mb-2 flex flex-wrap gap-1.5 text-[11px]" aria-label="What this chart covers">
-                        @foreach (explode(' · ', $c['scope']) as $chip)
-                            <span class="rounded-full border border-line bg-surface-2 px-2 py-0.5 text-muted">{{ $chip }}</span>
-                        @endforeach
-                        <span class="rounded-full border border-line bg-surface-2 px-2 py-0.5 text-muted">All {{ count($c['labels']) }} shown</span>
-                    </p>
-                    {{-- A long list keeps the page short: the chart scrolls inside its panel, and the PDF/Excel export holds every row. --}}
-                    <div @class(['sms-scroll', 'max-h-[34rem] overflow-y-auto pr-1' => $tall]) @if ($tall) tabindex="0" role="region" aria-label="{{ $c['title'] }} (scrollable)" @endif>
-                        <x-sms.chart :type="$c['type']" :labels="$c['labels']" :datasets="$c['datasets']" :format="$c['format']" :horizontal="$c['horizontal']" :links="$c['links']"
-                                     :colors="$c['colors']" height="" class="{{ $isPie ? 'mx-auto max-w-xl' : '' }}" :style="'height:'.$height.'px'" :data-chart-title="$c['title']" :summary="$c['title'].'. '.$c['description']" />
-                    </div>
-                </x-sms.panel>
-            @endforeach
-        </div>
-    @else
-        <x-sms.panel class="mb-4">
-            <x-sms.empty-state icon="chart-bar" title="No data for these filters" description="Widen the period or clear a filter to see charts." />
-        </x-sms.panel>
     @endif
 
     {{-- Supporting table --}}
@@ -192,7 +139,13 @@
                                     'whitespace-nowrap text-right tabular-nums' => in_array($col['type'], $right, true),
                                     'text-warning' => $col['type'] === 'percent' && $v !== null && (float) $v > 0,
                                     'text-success' => $col['type'] === 'percent' && $v !== null && (float) $v < 0,
-                                ])>{{ $cell($v, $col['type']) }}</td>
+                                ])>
+                                    @if (isset($links[$col['key']]) && ($row['_link_'.$col['key']] ?? null))
+                                        <button type="button" wire:click="$dispatch('modal-open', { modal: '{{ $links[$col['key']] }}', id: {{ (int) $row['_link_'.$col['key']] }} })" class="text-left font-medium text-primary-600 hover:underline">{{ $cell($v, $col['type']) }}</button>
+                                    @else
+                                        {{ $cell($v, $col['type']) }}
+                                    @endif
+                                </td>
                             @endforeach
                         </tr>
                     @empty
@@ -219,4 +172,44 @@
             </div>
         </div>
     </x-sms.panel>
+    {{-- Charts --}}
+    @if (count($charts))
+        <div class="mb-4 grid gap-4 lg:grid-cols-2">
+            @foreach ($charts as $c)
+                @php
+                    $isPie = in_array($c['type'], ['pie', 'doughnut'], true);
+                    $height = match (true) {
+                        (bool) $c['horizontal'] => max(280, 70 + count($c['labels']) * 32),
+                        $isPie => 340,
+                        default => 320,
+                    };
+                    $wide = ! $isPie || $pies === 1 || count($c['labels']) > 12;
+                    if ($isPie && count($c['labels']) > 8) {
+                        $height = 340 + (int) ceil((count($c['labels']) - 8) / 3) * 24;
+                    }
+                    $tall = $c['horizontal'] && $height > 560;
+                @endphp
+                <x-sms.panel wire:key="chart-{{ $c['key'] }}" :title="$c['title']" :description="$c['description']" class="{{ $wide ? 'lg:col-span-2' : '' }}">
+                    <p class="-mt-1 mb-2 flex flex-wrap gap-1.5 text-[11px]" aria-label="What this chart covers">
+                        @foreach (explode(' · ', $c['scope']) as $chip)
+                            <span class="rounded-full border border-line bg-surface-2 px-2 py-0.5 text-muted">{{ $chip }}</span>
+                        @endforeach
+                        <span class="rounded-full border border-line bg-surface-2 px-2 py-0.5 text-muted">All {{ count($c['labels']) }} shown</span>
+                    </p>
+                    {{-- A long list keeps the page short: the chart scrolls inside its panel, and the PDF/Excel export holds every row. --}}
+                    <div @class(['sms-scroll', 'max-h-[34rem] overflow-y-auto pr-1' => $tall]) @if ($tall) tabindex="0" role="region" aria-label="{{ $c['title'] }} (scrollable)" @endif>
+                        <x-sms.chart :type="$c['type']" :labels="$c['labels']" :datasets="$c['datasets']" :format="$c['format']" :horizontal="$c['horizontal']" :links="$c['links']"
+                                     :colors="$c['colors']" height="" class="{{ $isPie ? 'mx-auto max-w-xl' : '' }}" :style="'height:'.$height.'px'" :data-chart-title="$c['title']" :summary="$c['title'].'. '.$c['description']" />
+                    </div>
+                </x-sms.panel>
+            @endforeach
+        </div>
+    @else
+        <x-sms.panel class="mb-4">
+            <x-sms.empty-state icon="chart-bar" title="No data for these filters" description="Widen the period or clear a filter to see charts." />
+        </x-sms.panel>
+    @endif
+
+
+    <livewire:record-popup />
 </div>

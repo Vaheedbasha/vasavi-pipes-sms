@@ -6,6 +6,7 @@
 @endphp
 
 <div>
+    @unless ($embedded)
     <x-sms.page-header title="Item Details" description="Pick an item to see its stock, every receipt and issue, and how it is used."
         :back="$record ? route('sms.stock.item-details', array_filter(['category' => $category, 'supplier' => $supplier])) : null" back-label="All items">
         <x-slot:actions>
@@ -16,9 +17,10 @@
             @endif
         </x-slot:actions>
     </x-sms.page-header>
+    @endunless
 
     {{-- Category and Supplier only help to find an item; once one is open its card already shows both. --}}
-    <div @class(['mb-4 grid gap-3', 'sm:grid-cols-3' => ! $record, 'sm:max-w-xl' => $record])>
+    <div @class(['mb-4 grid gap-3', 'sm:grid-cols-3' => ! $record, 'sm:max-w-xl' => $record, 'hidden' => $embedded])>
         @unless ($record)
             <x-select.native wire:model.live="category" label="Category">
                 <option value="">All categories</option>
@@ -89,7 +91,7 @@
                             <h2 class="text-lg font-semibold leading-tight text-ink">{{ $record->name }}</h2>
                             <p class="mt-0.5 font-mono text-xs text-muted">{{ $record->code }}</p>
                         </div>
-                        <div class="flex flex-wrap items-center gap-2">
+                        <div @class(['flex flex-wrap items-center gap-2', 'hidden' => $embedded])>
                             @if ($record->newQuery()->selectable()->whereKey($record->id)->exists())
                                 @can('create', \App\Models\InwardTransaction::class)
                                     <x-button text="Inward" icon="arrow-down-tray" wire:click="open('inward-form')" />
@@ -263,6 +265,7 @@
             @endforeach
         </div>
     @endif
+    @unless ($embedded)
     <x-modal wire="showModal" :title="$modalTitle" :size="$modalSize" :persistent="str_ends_with($modal, '-form')" scrollable>
         @if ($showModal && $modal !== '')
             <div wire:key="modal-{{ $nonce }}">
@@ -302,4 +305,5 @@
             </div>
         @endif
     </x-modal>
+    @endunless
 </div>

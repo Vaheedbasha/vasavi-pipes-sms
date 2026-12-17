@@ -42,6 +42,11 @@ class CurrentStockReport extends Report
         ];
     }
 
+    public function links(): array
+    {
+        return ['code' => ['item', 'i.id'], 'name' => ['item', 'i.id']];
+    }
+
     protected function base(): Builder
     {
         return DB::table('items as i')

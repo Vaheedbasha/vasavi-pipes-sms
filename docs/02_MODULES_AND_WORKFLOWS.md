@@ -349,3 +349,10 @@ List screens no longer have an Actions column. A row is clickable: the name (or 
 - **Recycle Bin** (Admin): the pop-up lists the deleted voucher's lines with Restore as draft and Delete permanently.
 - **Inward, Outward and Opening Stock registers**: the row opens the voucher page; Edit and the other actions are on that page.
 - Permissions are unchanged (still decided by the policies), and the Item pop-up shows stock value and average cost to Admin only.
+
+## Reports and registers: table first, searchable filters, pop-up links (2026-12-17)
+
+- Report pages show the headline figures, then the table, then the graphs.
+- Item, Supplier, Category, Department and Machine filters on the report pages are type-to-search dropdowns.
+- Inward register: searchable Supplier and Item filters (a voucher matches when any of its lines is that item). Outward register: searchable Department and Item filters. Exports follow the same filters.
+- Item and supplier names in report tables, and the supplier name on the Inward register, open a pop-up (read-only Item Details, or the supplier page) with an "Open full page" link and a Back link when opened from inside another pop-up.

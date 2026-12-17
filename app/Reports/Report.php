@@ -107,10 +107,24 @@ abstract class Report
         return $query;
     }
 
+    /**
+     * Columns whose text opens a pop-up: column key => [kind (item|supplier), id expression]. The id rides along as `_link_<key>`.
+     *
+     * @return array<string, array{0: string, 1: string}>
+     */
+    public function links(): array
+    {
+        return [];
+    }
+
     /** @return LengthAwarePaginator<int, array<string, mixed>> */
     public function paginate(User $user, array $filters, ?string $search, ?string $sortColumn, string $sortDirection, int $page, int $perPage): LengthAwarePaginator
     {
-        $paginator = $this->query($user, $filters, $search, $sortColumn, $sortDirection)->paginate($perPage, ['*'], 'page', $page);
+        $query = $this->query($user, $filters, $search, $sortColumn, $sortDirection);
+        foreach ($this->links() as $key => [, $expr]) {
+            $query->selectRaw("{$expr} AS `_link_{$key}`");
+        }
+        $paginator = $query->paginate($perPage, ['*'], 'page', $page);
         $paginator->setCollection($paginator->getCollection()->map(fn ($row) => (array) $row));
 
         return $paginator;

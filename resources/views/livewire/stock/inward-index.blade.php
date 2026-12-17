@@ -23,10 +23,8 @@
         placeholder="Search voucher, invoice or supplier" empty-icon="arrow-down-tray" empty-title="No inward entries yet" empty-description="Record the first receipt from a supplier.">
 
         <x-slot:filters>
-            <x-sms.filter-select label="Filter by supplier" wire:model.live="filters.supplier" class="max-w-[12rem]">
-                <option value="">All suppliers</option>
-                @foreach ($suppliers as $s) <option value="{{ $s->id }}">{{ $s->name }}</option> @endforeach
-            </x-sms.filter-select>
+            <div class="w-52 max-w-full"><x-select.styled wire:model.live="filters.supplier" label="Supplier" searchable :options="$suppliers->map(fn ($s) => ['label' => $s->name, 'value' => (string) $s->id])->all()" select="label:label|value:value" placeholder="All suppliers" /></div>
+            <div class="w-64 max-w-full"><x-select.styled wire:model.live="filters.item" label="Item" searchable :options="$items->map(fn ($i) => ['label' => $i->code.' – '.$i->name, 'value' => (string) $i->id])->all()" select="label:label|value:value" placeholder="All items" /></div>
             <x-sms.filter-select label="Filter by status" wire:model.live="filters.status">
                 <option value="">Any status</option>
                 @foreach ($statuses as $s) <option value="{{ $s->value }}">{{ $s->label() }}</option> @endforeach
@@ -39,7 +37,7 @@
             <x-sms.row wire:key="inw-{{ $row->id }}">
                 <td class="whitespace-nowrap px-3 py-2.5 font-mono text-xs font-medium"><a data-row-open href="{{ route('sms.stock.inward.show', $row->id) }}" wire:navigate class="hover:text-primary-600 hover:underline">{{ $row->code }}</a></td>
                 <td class="whitespace-nowrap px-3 py-2.5">{{ $row->transaction_date?->format('d M Y') }}</td>
-                <td class="px-3 py-2.5">{{ $row->supplier?->name }}</td>
+                <td class="px-3 py-2.5">@if ($row->supplier)<button type="button" wire:click="$dispatch('modal-open', { modal: 'supplier', id: {{ $row->supplier->id }} })" class="text-left font-medium text-primary-600 hover:underline">{{ $row->supplier->name }}</button>@endif</td>
                 <td class="whitespace-nowrap px-3 py-2.5 text-muted">{{ $row->invoice_number }}</td>
                 <td class="px-3 py-2.5"><x-sms.status-badge :status="$row->status" /></td>
                 <td class="px-3 py-2.5 text-right tabular-nums">{{ $row->lines_count }}</td>
@@ -48,4 +46,6 @@
             </x-sms.row>
         @endforeach
     </x-sms.data-table>
+
+    <livewire:record-popup />
 </div>

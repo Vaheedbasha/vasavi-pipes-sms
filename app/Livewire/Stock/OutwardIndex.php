@@ -6,6 +6,7 @@ use App\Enums\VoucherStatus;
 use App\Livewire\Concerns\ExportsRegister;
 use App\Livewire\Concerns\HasDataTable;
 use App\Models\Department;
+use App\Models\Item;
 use App\Models\OutwardVoucher;
 use App\Reports\Registers\OutwardRegisterReport;
 use App\Reports\Report;
@@ -37,7 +38,7 @@ class OutwardIndex extends Component
 
     protected function exportFilters(): array
     {
-        return ['status' => $this->filter('status'), 'department_id' => $this->filter('department'), 'from' => $this->filter('from'), 'to' => $this->filter('to')];
+        return ['status' => $this->filter('status'), 'department_id' => $this->filter('department'), 'item_id' => $this->filter('item'), 'from' => $this->filter('from'), 'to' => $this->filter('to')];
     }
 
     protected function exportDescription(): array
@@ -45,6 +46,7 @@ class OutwardIndex extends Component
         return array_values(array_filter([
             $this->filter('status') ? 'Status: '.ucfirst((string) $this->filter('status')) : null,
             $this->filter('department') ? 'Department: '.(Department::find($this->filter('department'))?->name ?? '?') : null,
+            $this->filter('item') ? 'Item: '.(Item::find($this->filter('item'))?->name ?? '?') : null,
             $this->filter('from') ? 'From '.$this->filter('from') : null,
             $this->filter('to') ? 'To '.$this->filter('to') : null,
         ]));
@@ -62,6 +64,7 @@ class OutwardIndex extends Component
             ->withCount('lines')
             ->when($this->filter('status'), fn (Builder $q, $v) => $q->where('status', $v))
             ->when($this->filter('department'), fn (Builder $q, $v) => $q->where('department_id', $v))
+            ->when($this->filter('item'), fn (Builder $q, $v) => $q->whereHas('lines', fn (Builder $l) => $l->where('item_id', $v)))
             ->when($this->filter('from'), fn (Builder $q, $v) => $q->whereDate('transaction_date', '>=', $v))
             ->when($this->filter('to'), fn (Builder $q, $v) => $q->whereDate('transaction_date', '<=', $v));
 
@@ -87,10 +90,12 @@ class OutwardIndex extends Component
     public function render(): View
     {
         $departments = Department::query()->orderBy('name')->get(['id', 'name']);
+        $items = Item::query()->visibleTo(Auth::user())->orderBy('name')->get(['id', 'code', 'name']);
 
         $chips = collect([
             $this->filter('status') ? ['label' => 'Status: '.ucfirst((string) $this->filter('status')), 'clear' => 'status'] : null,
             $this->filter('department') ? ['label' => 'Department: '.($departments->firstWhere('id', (int) $this->filter('department'))?->name ?? '?'), 'clear' => 'department'] : null,
+            $this->filter('item') ? ['label' => 'Item: '.($items->firstWhere('id', (int) $this->filter('item'))?->name ?? '?'), 'clear' => 'item'] : null,
             $this->filter('from') ? ['label' => 'From '.$this->filter('from'), 'clear' => 'from'] : null,
             $this->filter('to') ? ['label' => 'To '.$this->filter('to'), 'clear' => 'to'] : null,
         ])->filter()->values()->all();
@@ -100,6 +105,7 @@ class OutwardIndex extends Component
             'chips' => $chips,
             'statuses' => VoucherStatus::cases(),
             'departments' => $departments,
+            'items' => $items,
             'admin' => Auth::user()?->isAdmin() ?? false,
         ]);
     }

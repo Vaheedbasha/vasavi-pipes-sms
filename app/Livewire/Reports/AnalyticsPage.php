@@ -150,6 +150,7 @@ abstract class AnalyticsPage extends Component
             'charts' => $data['charts'],
             'context' => AnalyticsContext::line($filters),
             'columns' => $columns,
+            'links' => $report->tableLinks(),
             'sortKey' => $sort,
             'table' => $table,
             'tableTitle' => $report->tableHeading($user, $parsed),

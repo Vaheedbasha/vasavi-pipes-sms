@@ -27,7 +27,7 @@ class OutwardRegisterReport extends Report
 
     public function filterKeys(): array
     {
-        return ['status', 'department_id', 'from', 'to'];
+        return ['status', 'department_id', 'item_id', 'from', 'to'];
     }
 
     protected function definitions(): array
@@ -66,7 +66,8 @@ class OutwardRegisterReport extends Report
     protected function applyFilters(Builder $query, array $filters): void
     {
         $query->when($filters['status'] ?? null, fn ($q, $v) => $q->where('v.status', $v))
-            ->when($filters['department_id'] ?? null, fn ($q, $v) => $q->where('v.department_id', $v));
+            ->when($filters['department_id'] ?? null, fn ($q, $v) => $q->where('v.department_id', $v))
+            ->when($filters['item_id'] ?? null, fn ($q, $v) => $q->where('l.item_id', $v));
         $this->period($query, 'v.transaction_date', $filters);
     }
 

@@ -6,6 +6,7 @@ use App\Enums\VoucherStatus;
 use App\Livewire\Concerns\ExportsRegister;
 use App\Livewire\Concerns\HasDataTable;
 use App\Models\InwardTransaction;
+use App\Models\Item;
 use App\Models\Supplier;
 use App\Reports\Registers\InwardRegisterReport;
 use App\Reports\Report;
@@ -37,7 +38,7 @@ class InwardIndex extends Component
 
     protected function exportFilters(): array
     {
-        return ['status' => $this->filter('status'), 'supplier_id' => $this->filter('supplier'), 'from' => $this->filter('from'), 'to' => $this->filter('to')];
+        return ['status' => $this->filter('status'), 'supplier_id' => $this->filter('supplier'), 'item_id' => $this->filter('item'), 'from' => $this->filter('from'), 'to' => $this->filter('to')];
     }
 
     protected function exportDescription(): array
@@ -45,6 +46,7 @@ class InwardIndex extends Component
         return array_values(array_filter([
             $this->filter('status') ? 'Status: '.ucfirst((string) $this->filter('status')) : null,
             $this->filter('supplier') ? 'Supplier: '.(Supplier::find($this->filter('supplier'))?->name ?? '?') : null,
+            $this->filter('item') ? 'Item: '.(Item::find($this->filter('item'))?->name ?? '?') : null,
             $this->filter('from') ? 'From '.$this->filter('from') : null,
             $this->filter('to') ? 'To '.$this->filter('to') : null,
         ]));
@@ -62,6 +64,7 @@ class InwardIndex extends Component
             ->withCount('lines')
             ->when($this->filter('status'), fn (Builder $q, $v) => $q->where('status', $v))
             ->when($this->filter('supplier'), fn (Builder $q, $v) => $q->where('supplier_id', $v))
+            ->when($this->filter('item'), fn (Builder $q, $v) => $q->whereHas('lines', fn (Builder $l) => $l->where('item_id', $v)))
             ->when($this->filter('from'), fn (Builder $q, $v) => $q->whereDate('transaction_date', '>=', $v))
             ->when($this->filter('to'), fn (Builder $q, $v) => $q->whereDate('transaction_date', '<=', $v));
 
@@ -87,10 +90,12 @@ class InwardIndex extends Component
     public function render(): View
     {
         $suppliers = Supplier::query()->orderBy('name')->get(['id', 'name']);
+        $items = Item::query()->visibleTo(Auth::user())->orderBy('name')->get(['id', 'code', 'name']);
 
         $chips = collect([
             $this->filter('status') ? ['label' => 'Status: '.ucfirst((string) $this->filter('status')), 'clear' => 'status'] : null,
             $this->filter('supplier') ? ['label' => 'Supplier: '.($suppliers->firstWhere('id', (int) $this->filter('supplier'))?->name ?? '?'), 'clear' => 'supplier'] : null,
+            $this->filter('item') ? ['label' => 'Item: '.($items->firstWhere('id', (int) $this->filter('item'))?->name ?? '?'), 'clear' => 'item'] : null,
             $this->filter('from') ? ['label' => 'From '.$this->filter('from'), 'clear' => 'from'] : null,
             $this->filter('to') ? ['label' => 'To '.$this->filter('to'), 'clear' => 'to'] : null,
         ])->filter()->values()->all();
@@ -100,6 +105,7 @@ class InwardIndex extends Component
             'chips' => $chips,
             'statuses' => VoucherStatus::cases(),
             'suppliers' => $suppliers,
+            'items' => $items,
             'admin' => Auth::user()?->isAdmin() ?? false,
         ]);
     }

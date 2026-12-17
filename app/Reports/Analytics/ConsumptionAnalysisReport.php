@@ -139,9 +139,14 @@ class ConsumptionAnalysisReport extends AnalyticsReport
         return $cols;
     }
 
+    public function tableLinks(): array
+    {
+        return ['item' => 'item'];
+    }
+
     public function tablePage(User $user, AnalyticsFilters $f, ?string $search, ?string $sort, string $dir, int $page, int $perPage): LengthAwarePaginator
     {
-        $paginator = (new ConsumptionAnalytics($user))->detailQuery($f, $search, $sort, $dir)->paginate($perPage, ['*'], 'page', $page);
+        $paginator = (new ConsumptionAnalytics($user))->detailQuery($f, $search, $sort, $dir)->selectRaw('x.item_id AS _link_item')->paginate($perPage, ['*'], 'page', $page);
         $paginator->setCollection($paginator->getCollection()->map(fn ($r) => (array) $r));
 
         return $paginator;

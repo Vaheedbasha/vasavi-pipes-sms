@@ -26,7 +26,7 @@ class InwardRegisterReport extends Report
 
     public function filterKeys(): array
     {
-        return ['status', 'supplier_id', 'from', 'to'];
+        return ['status', 'supplier_id', 'item_id', 'from', 'to'];
     }
 
     protected function definitions(): array
@@ -64,7 +64,8 @@ class InwardRegisterReport extends Report
     protected function applyFilters(Builder $query, array $filters): void
     {
         $query->when($filters['status'] ?? null, fn ($q, $v) => $q->where('t.status', $v))
-            ->when($filters['supplier_id'] ?? null, fn ($q, $v) => $q->where('t.supplier_id', $v));
+            ->when($filters['supplier_id'] ?? null, fn ($q, $v) => $q->where('t.supplier_id', $v))
+            ->when($filters['item_id'] ?? null, fn ($q, $v) => $q->where('l.item_id', $v));
         $this->period($query, 't.transaction_date', $filters);
     }
 

@@ -128,6 +128,11 @@ class StockAnalysisReport extends AnalyticsReport
         return 'Current stock by item';
     }
 
+    public function tableLinks(): array
+    {
+        return array_map(fn (array $l) => $l[0], $this->report()->links());
+    }
+
     private function report(): Report
     {
         return ReportRegistry::find('current-stock') ?? abort(404);

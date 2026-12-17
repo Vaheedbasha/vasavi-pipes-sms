@@ -60,6 +60,12 @@ abstract class AnalyticsReport
     /** @return list<array{key: string, label: string, type: string, sortable: bool}> type: text|qty|money|date|percent */
     abstract public function tableColumns(User $user, AnalyticsFilters $f): array;
 
+    /** Table columns whose text opens an item or supplier pop-up: column key => kind. @return array<string, string> */
+    public function tableLinks(): array
+    {
+        return [];
+    }
+
     abstract public function tablePage(User $user, AnalyticsFilters $f, ?string $search, ?string $sort, string $dir, int $page, int $perPage): LengthAwarePaginator;
 
     /** Pre-selected financial years for the compare field. @return list<int> */

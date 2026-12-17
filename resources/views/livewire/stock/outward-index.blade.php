@@ -23,10 +23,8 @@
         placeholder="Search voucher, department or requester" empty-icon="arrow-up-tray" empty-title="No outward vouchers yet" empty-description="Record the first issue of material to a department.">
 
         <x-slot:filters>
-            <x-sms.filter-select label="Filter by department" wire:model.live="filters.department" class="max-w-[12rem]">
-                <option value="">All departments</option>
-                @foreach ($departments as $d) <option value="{{ $d->id }}">{{ $d->name }}</option> @endforeach
-            </x-sms.filter-select>
+            <div class="w-52 max-w-full"><x-select.styled wire:model.live="filters.department" label="Department" searchable :options="$departments->map(fn ($d) => ['label' => $d->name, 'value' => (string) $d->id])->all()" select="label:label|value:value" placeholder="All departments" /></div>
+            <div class="w-64 max-w-full"><x-select.styled wire:model.live="filters.item" label="Item" searchable :options="$items->map(fn ($i) => ['label' => $i->code.' – '.$i->name, 'value' => (string) $i->id])->all()" select="label:label|value:value" placeholder="All items" /></div>
             <x-sms.filter-select label="Filter by status" wire:model.live="filters.status">
                 <option value="">Any status</option>
                 @foreach ($statuses as $s) <option value="{{ $s->value }}">{{ $s->label() }}</option> @endforeach
@@ -48,4 +46,6 @@
             </x-sms.row>
         @endforeach
     </x-sms.data-table>
+
+    <livewire:record-popup />
 </div>

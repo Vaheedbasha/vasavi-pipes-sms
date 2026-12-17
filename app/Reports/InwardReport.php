@@ -43,6 +43,11 @@ class InwardReport extends Report
         ];
     }
 
+    public function links(): array
+    {
+        return ['supplier' => ['supplier', 't.supplier_id'], 'item' => ['item', 'l.item_id']];
+    }
+
     protected function base(): Builder
     {
         return DB::table('inward_lines as l')

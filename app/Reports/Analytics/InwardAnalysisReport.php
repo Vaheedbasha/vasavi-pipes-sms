@@ -106,6 +106,11 @@ class InwardAnalysisReport extends AnalyticsReport
         return 'Inward lines';
     }
 
+    public function tableLinks(): array
+    {
+        return array_map(fn (array $l) => $l[0], $this->report()->links());
+    }
+
     private function report(): Report
     {
         return ReportRegistry::find('inward') ?? abort(404);

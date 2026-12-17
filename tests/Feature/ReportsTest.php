@@ -97,7 +97,8 @@ class ReportsTest extends TestCase
 
             $rows = $report->paginate($this->operator, [], null, null, 'asc', 1, 5)->items();
             foreach ($rows as $row) {
-                $this->assertSame(array_keys($columns), array_keys($row));
+                // Link ids (_link_*) are hidden helpers for the pop-up links; every other key must be a permitted column.
+                $this->assertSame(array_keys($columns), array_values(array_filter(array_keys($row), fn ($k) => ! str_starts_with($k, '_link_'))));
             }
         }
 
