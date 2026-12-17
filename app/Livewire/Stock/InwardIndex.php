@@ -26,6 +26,11 @@ class InwardIndex extends Component
     use ExportsRegister;
     use HasDataTable;
 
+    protected function selectFilters(): array
+    {
+        return ['supplier', 'item'];
+    }
+
     protected function exportModel(): string
     {
         return InwardTransaction::class;
@@ -61,6 +66,7 @@ class InwardIndex extends Component
     {
         $query = InwardTransaction::query()
             ->with(['supplier:id,code,name', 'creator:id,name'])
+            ->with(['lines.item:id,code,name'])
             ->withCount('lines')
             ->when($this->filter('status'), fn (Builder $q, $v) => $q->where('status', $v))
             ->when($this->filter('supplier'), fn (Builder $q, $v) => $q->where('supplier_id', $v))
@@ -74,7 +80,7 @@ class InwardIndex extends Component
 
     protected function searchable(): array
     {
-        return ['code', 'invoice_number', 'supplier.name'];
+        return ['code', 'invoice_number', 'supplier.name', 'lines.item.name', 'lines.item.code', 'lines.item.category.name'];
     }
 
     protected function sortable(): array

@@ -36,6 +36,24 @@ trait HasDataTable
 
     abstract protected function tableQuery(): Builder;
 
+    /** Filter keys shown as searchable dropdowns: they must always exist in $filters, even when empty. @return list<string> */
+    protected function selectFilters(): array
+    {
+        return [];
+    }
+
+    public function mountHasDataTable(): void
+    {
+        $this->blankSelectFilters();
+    }
+
+    private function blankSelectFilters(): void
+    {
+        foreach ($this->selectFilters() as $key) {
+            $this->filters[$key] ??= '';
+        }
+    }
+
     /** Columns searched with LIKE. Use "relation.column" to search through a relationship. @return list<string> */
     protected function searchable(): array
     {
@@ -73,12 +91,14 @@ trait HasDataTable
     public function clearFilter(string $key): void
     {
         unset($this->filters[$key]);
+        $this->blankSelectFilters();
         $this->resetPage();
     }
 
     public function clearFilters(): void
     {
         $this->filters = [];
+        $this->blankSelectFilters();
         $this->search = '';
         $this->resetPage();
     }
@@ -91,6 +111,7 @@ trait HasDataTable
     public function updatedFilters(): void
     {
         $this->filters = array_filter($this->filters, fn ($v) => $v !== null && $v !== '');
+        $this->blankSelectFilters();
         $this->resetPage();
     }
 
@@ -120,8 +141,10 @@ trait HasDataTable
             $query->where(function (Builder $q) use ($like) {
                 foreach ($this->searchable() as $column) {
                     if (str_contains($column, '.')) {
-                        [$relation, $field] = explode('.', $column, 2);
-                        $q->orWhereHas($relation, fn (Builder $r) => $r->where($field, 'like', $like));
+                        // "a.b.column": every segment but the last is a (nested) relationship.
+                        $parts = explode('.', $column);
+                        $field = array_pop($parts);
+                        $q->orWhereHas(implode('.', $parts), fn (Builder $r) => $r->where($field, 'like', $like));
                     } else {
                         $q->orWhere($column, 'like', $like);
                     }

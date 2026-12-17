@@ -32,7 +32,7 @@
     ]))">
         @foreach ($lines as $line)
             <tr wire:key="l-{{ $line->id }}">
-                <td class="px-3 py-2.5"><span class="font-medium">{{ $line->item?->name }}</span><span class="block font-mono text-xs text-muted">{{ $line->item?->code }}</span></td>
+                <td class="px-3 py-2.5">@if ($line->item)<x-sms.item-link :id="$line->item->id" class="font-medium">{{ $line->item->name }}</x-sms.item-link>@endif<span class="block font-mono text-xs text-muted">{{ $line->item?->code }}</span></td>
                 <td class="px-3 py-2.5 text-muted">{{ $line->uom?->name }}</td>
                 <td class="px-3 py-2.5 text-right tabular-nums">{{ number_format((float) $line->quantity, 2) }}</td>
                 @if ($admin)

@@ -150,7 +150,7 @@ class AnalyticsPagesTest extends TestCase
             ->set('filters.machine', 'none')
             ->assertSee('Machine: Machine Not Specified')
             ->set('filters.bogus', 'x')
-            ->assertSet('filters', ['fy' => (string) FinancialYear::current(), 'machine' => 'none'])
+            ->assertSet('filters', ['fy' => (string) FinancialYear::current(), 'machine' => 'none', 'department' => '', 'category' => '', 'item' => ''])
             ->call('resetFilters')
             ->assertSet('filters.fy', (string) FinancialYear::current());
 

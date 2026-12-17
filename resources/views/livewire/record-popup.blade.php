@@ -1,4 +1,4 @@
-<div>
+<div data-record-popup>
     <x-modal wire="show" :title="$title" :size="$size" scrollable>
         @if ($show && $kind !== '')
             <div wire:key="record-{{ $nonce }}">

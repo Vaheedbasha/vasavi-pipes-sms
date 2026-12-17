@@ -26,6 +26,11 @@ class OutwardIndex extends Component
     use ExportsRegister;
     use HasDataTable;
 
+    protected function selectFilters(): array
+    {
+        return ['department', 'item'];
+    }
+
     protected function exportModel(): string
     {
         return OutwardVoucher::class;
@@ -61,6 +66,7 @@ class OutwardIndex extends Component
     {
         $query = OutwardVoucher::query()
             ->with(['department:id,name', 'creator:id,name'])
+            ->with(['lines.item:id,code,name'])
             ->withCount('lines')
             ->when($this->filter('status'), fn (Builder $q, $v) => $q->where('status', $v))
             ->when($this->filter('department'), fn (Builder $q, $v) => $q->where('department_id', $v))
@@ -74,7 +80,7 @@ class OutwardIndex extends Component
 
     protected function searchable(): array
     {
-        return ['code', 'requested_by', 'department.name'];
+        return ['code', 'requested_by', 'department.name', 'lines.item.name', 'lines.item.code', 'lines.item.category.name'];
     }
 
     protected function sortable(): array

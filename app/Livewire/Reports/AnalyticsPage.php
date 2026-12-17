@@ -64,6 +64,21 @@ abstract class AnalyticsPage extends Component
         if (in_array('compare', $keys, true) && Auth::user()->isAdmin() && empty($this->filters['compare']) && $this->report()->defaultCompare() !== []) {
             $this->filters['compare'] = array_map('strval', $this->report()->defaultCompare());
         }
+        $this->blankSelectFilters();
+    }
+
+    /** The searchable dropdowns bind to their key, so it must exist even while nothing is chosen. */
+    private function blankSelectFilters(): void
+    {
+        foreach (array_intersect(['department', 'machine', 'supplier', 'category', 'item'], $this->report()->filterKeys()) as $key) {
+            $this->filters[$key] ??= '';
+        }
+    }
+
+    /** The chosen filters only, without the empty dropdown placeholders. @return array<string, mixed> */
+    private function activeFilters(): array
+    {
+        return array_filter($this->filters, fn ($v) => $v !== null && $v !== '' && $v !== []);
     }
 
     public function updatedFilters(): void
@@ -74,6 +89,7 @@ abstract class AnalyticsPage extends Component
             array_intersect_key($this->filters, array_flip($keys)),
             fn ($v) => $v !== null && $v !== '' && $v !== [],
         );
+        $this->blankSelectFilters();
         $this->resetPage();
     }
 
@@ -120,7 +136,7 @@ abstract class AnalyticsPage extends Component
     private function download(string $format, string $scope, array $images = []): StreamedResponse
     {
         $scope = $scope === 'all' ? 'all' : 'filtered';
-        $filters = $scope === 'filtered' ? $this->filters : ['fy' => 'all', 'compare' => $this->report()->defaultCompare()];
+        $filters = $scope === 'filtered' ? $this->activeFilters() : ['fy' => 'all', 'compare' => $this->report()->defaultCompare()];
 
         $file = AnalyticsExporter::exportReport($this->report(), Auth::user(), $format, $filters, $scope, $images);
 
@@ -131,7 +147,7 @@ abstract class AnalyticsPage extends Component
     {
         $user = Auth::user();
         $report = $this->report();
-        $filters = $this->filters;
+        $filters = $this->activeFilters();
         $parsed = AnalyticsFilters::fromArray($filters);
         $keys = $report->filterKeys();
 

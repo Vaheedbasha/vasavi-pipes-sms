@@ -27,7 +27,7 @@
 <x-sms.panel flush>
     <div class="flex flex-wrap items-center gap-2 border-b border-line px-3 py-3" x-data="{ filtersOpen: false }">
         @if ($search)
-            <div class="relative min-w-0 grow sm:max-w-xs">
+            <div class="relative min-w-0 grow sm:max-w-[13rem]">
                 <x-icon name="magnifying-glass" class="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted" />
                 <input type="search" wire:model.live.debounce.300ms="search" placeholder="{{ $placeholder }}" aria-label="{{ $placeholder }}"
                        class="h-9 w-full rounded-md border-line bg-canvas pl-8 pr-3 text-sm text-ink placeholder:text-muted focus:border-primary-600 focus:ring-primary-600">
@@ -37,7 +37,7 @@
             <button type="button" x-on:click="filtersOpen = ! filtersOpen" x-bind:aria-expanded="filtersOpen" class="flex h-9 items-center gap-1.5 rounded-md border border-line px-3 text-sm text-ink hover:bg-surface-2 sm:hidden">
                 <x-icon name="funnel" class="size-4" /> Filters @if (count($chips)) <span class="rounded-full bg-primary-700 px-1.5 text-xs text-white">{{ count($chips) }}</span> @endif
             </button>
-            <div class="flex flex-wrap items-center gap-2 max-sm:hidden max-sm:w-full" x-bind:class="{ 'max-sm:hidden': ! filtersOpen }">{{ $filters }}</div>
+            <div class="flex flex-wrap items-center gap-2 max-sm:hidden max-sm:w-full sm:contents" x-bind:class="{ 'max-sm:hidden': ! filtersOpen }">{{ $filters }}</div>
         @endisset
         @isset($actions)
             <div class="ml-auto flex items-center gap-2">{{ $actions }}</div>

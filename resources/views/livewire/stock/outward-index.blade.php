@@ -15,16 +15,15 @@
             ['key' => 'department', 'label' => 'Department'],
             ['key' => 'requested', 'label' => 'Requested by'],
             ['key' => 'status', 'label' => 'Status', 'sortable' => true],
-            ['key' => 'items', 'label' => 'Items', 'align' => 'right'],
+            ['key' => 'items', 'label' => 'Items'],
             $admin ? ['key' => 'value', 'label' => 'Issue value', 'align' => 'right'] : null,
-            ['key' => 'by', 'label' => 'Issued by'],
         ]))"
         :rows="$rows" :sort-by="$sortBy" :sort-dir="$sortDir" :term="$search" :chips="$chips" :per-page="$perPage"
-        placeholder="Search voucher, department or requester" empty-icon="arrow-up-tray" empty-title="No outward vouchers yet" empty-description="Record the first issue of material to a department.">
+        placeholder="Search voucher, department, item or category" empty-icon="arrow-up-tray" empty-title="No outward vouchers yet" empty-description="Record the first issue of material to a department.">
 
         <x-slot:filters>
-            <div class="w-52 max-w-full"><x-select.styled wire:model.live="filters.department" label="Department" searchable :options="$departments->map(fn ($d) => ['label' => $d->name, 'value' => (string) $d->id])->all()" select="label:label|value:value" placeholder="All departments" /></div>
-            <div class="w-64 max-w-full"><x-select.styled wire:model.live="filters.item" label="Item" searchable :options="$items->map(fn ($i) => ['label' => $i->code.' – '.$i->name, 'value' => (string) $i->id])->all()" select="label:label|value:value" placeholder="All items" /></div>
+            <div class="w-40 max-w-full"><x-select.styled wire:model.live="filters.department" searchable :options="$departments->map(fn ($d) => ['label' => $d->name, 'value' => (string) $d->id])->all()" select="label:label|value:value" placeholder="All departments" /></div>
+            <div class="w-44 max-w-full"><x-select.styled wire:model.live="filters.item" searchable :options="$items->map(fn ($i) => ['label' => $i->code.' – '.$i->name, 'value' => (string) $i->id])->all()" select="label:label|value:value" placeholder="All items" aria-label="Filter by item" /></div>
             <x-sms.filter-select label="Filter by status" wire:model.live="filters.status">
                 <option value="">Any status</option>
                 @foreach ($statuses as $s) <option value="{{ $s->value }}">{{ $s->label() }}</option> @endforeach
@@ -40,9 +39,14 @@
                 <td class="px-3 py-2.5">{{ $row->department?->name }}</td>
                 <td class="px-3 py-2.5 text-muted">{{ $row->requested_by }}</td>
                 <td class="px-3 py-2.5"><x-sms.status-badge :status="$row->status" /></td>
-                <td class="px-3 py-2.5 text-right tabular-nums">{{ $row->lines_count }}</td>
+                <td class="px-3 py-2.5">
+                    @php $its = $row->lines->pluck('item')->filter()->unique('id')->values(); @endphp
+                    @foreach ($its->take(2) as $it)
+                        <x-sms.item-link :id="$it->id" class="block max-w-[14rem] truncate">{{ $it->name }}</x-sms.item-link>
+                    @endforeach
+                    @if ($its->count() > 2) <span class="text-xs text-muted">+{{ $its->count() - 2 }} more</span> @endif
+                </td>
                 @if ($admin) <td class="px-3 py-2.5 text-right tabular-nums">₹{{ number_format((float) $row->lines_sum_issue_value, 2) }}</td> @endif
-                <td class="whitespace-nowrap px-3 py-2.5 text-muted">{{ $row->creator?->name }}</td>
             </x-sms.row>
         @endforeach
     </x-sms.data-table>
