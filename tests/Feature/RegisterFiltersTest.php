@@ -18,7 +18,7 @@ class RegisterFiltersTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_supplier_and_item_filters_and_category_search_narrow_the_list(): void
+    public function test_item_filter_and_supplier_item_and_category_search_narrow_the_list(): void
     {
         $admin = User::factory()->admin()->create();
         $this->actingAs($admin);
@@ -36,12 +36,11 @@ class RegisterFiltersTest extends TestCase
         }
 
         $page = Livewire::actingAs($admin)->test(InwardIndex::class)
-            ->assertSet('filters.supplier', '')
             ->assertSet('filters.item', '')
             ->assertSee('Alpha Traders')->assertSee('Beta Stores');
 
-        $page->set('filters.supplier', (string) $a->id)->assertSee('Alpha Traders')->assertDontSee('Beta Stores')
-            ->set('filters.supplier', null)->assertSee('Beta Stores')
+        $page->set('search', 'Alpha')->assertSee('Alpha Traders')->assertDontSee('Beta Stores')
+            ->set('search', '')->assertSee('Beta Stores')
             ->set('filters.item', (string) $fuse->id)->assertSee('Beta Stores')->assertDontSee('Alpha Traders')
             ->set('filters.item', null)
             ->set('search', 'Electrical')->assertSee('Beta Stores')->assertDontSee('Alpha Traders')

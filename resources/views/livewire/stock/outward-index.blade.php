@@ -19,11 +19,10 @@
             $admin ? ['key' => 'value', 'label' => 'Issue value', 'align' => 'right'] : null,
         ]))"
         :rows="$rows" :sort-by="$sortBy" :sort-dir="$sortDir" :term="$search" :chips="$chips" :per-page="$perPage"
-        placeholder="Search voucher, department, item or category" empty-icon="arrow-up-tray" empty-title="No outward vouchers yet" empty-description="Record the first issue of material to a department.">
+        placeholder="Search voucher, requester, department, item or category" empty-icon="arrow-up-tray" empty-title="No outward vouchers yet" empty-description="Record the first issue of material to a department.">
 
         <x-slot:filters>
-            <div class="w-40 max-w-full"><x-select.styled wire:model.live="filters.department" searchable :options="$departments->map(fn ($d) => ['label' => $d->name, 'value' => (string) $d->id])->all()" select="label:label|value:value" placeholder="All departments" /></div>
-            <div class="w-72 max-w-full"><x-select.styled wire:model.live="filters.item" searchable :options="$items->map(fn ($i) => ['label' => $i->code.' – '.$i->name, 'value' => (string) $i->id])->all()" select="label:label|value:value" placeholder="All items" aria-label="Filter by item" /></div>
+            <div class="w-96 max-w-full"><x-select.styled wire:model.live="filters.item" searchable :options="$items->map(fn ($i) => ['label' => $i->code.' – '.$i->name, 'value' => (string) $i->id])->all()" select="label:label|value:value" placeholder="All items" aria-label="Filter by item" /></div>
             <x-sms.date-filter label="From" wire:model.live="filters.from" />
             <x-sms.date-filter label="To" wire:model.live="filters.to" />
         </x-slot:filters>
