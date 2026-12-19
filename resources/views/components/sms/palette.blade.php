@@ -10,7 +10,8 @@
             <kbd class="rounded border border-line px-1.5 text-[11px] text-muted">Esc</kbd>
         </div>
 
-        <ul class="max-h-80 overflow-y-auto py-1" role="listbox">
+        <p class="border-b border-line px-3 py-1.5 text-xs text-muted" x-show="q.trim().length >= 2 && ! searching && records.length" x-text="records.length + ' matching ' + (records.length === 1 ? 'record' : 'records')"></p>
+        <ul class="max-h-[60vh] overflow-y-auto py-1" role="listbox">
             <template x-for="(item, i) in results" :key="item.group + item.url + item.label">
                 <li role="option" x-bind:aria-selected="i === idx">
                     <button type="button" x-on:click="go(item)" x-on:mouseenter="idx = i"

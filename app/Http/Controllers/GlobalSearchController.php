@@ -21,6 +21,9 @@ use Illuminate\Support\Facades\Gate;
  */
 class GlobalSearchController extends Controller
 {
+    /** Generous on purpose: the list scrolls, and a person searching wants every match. */
+    private const PER_KIND = 100;
+
     public function __invoke(Request $request): JsonResponse
     {
         $user = $request->user();
@@ -40,42 +43,42 @@ class GlobalSearchController extends Controller
             Item::query()->visibleTo($user)->with('category:id,name')
                 ->where(fn (Builder $q) => $q->where('name', 'like', $like)->orWhere('code', 'like', $like)
                     ->orWhereHas('category', fn (Builder $c) => $c->where('name', 'like', $like)))
-                ->orderBy('name')->limit(6)->get(['id', 'code', 'name', 'category_id'])
+                ->orderBy('name')->limit(self::PER_KIND)->get(['id', 'code', 'name', 'category_id'])
                 ->each(fn (Item $i) => $add('Item', $i->name, trim($i->code.' · '.$i->category?->name, ' ·'), route('sms.stock.item-details', ['item' => $i->id])));
         }
 
         if (Gate::allows('viewAny', Supplier::class)) {
             Supplier::query()->visibleTo($user)
                 ->where(fn (Builder $q) => $q->where('name', 'like', $like)->orWhere('code', 'like', $like))
-                ->orderBy('name')->limit(5)->get(['id', 'code', 'name'])
+                ->orderBy('name')->limit(self::PER_KIND)->get(['id', 'code', 'name'])
                 ->each(fn (Supplier $s) => $add('Supplier', $s->name, (string) $s->code, route('sms.masters.suppliers.show', $s->id)));
         }
 
         InwardTransaction::query()->with('supplier:id,name')
             ->where(fn (Builder $q) => $q->where('code', 'like', $like)->orWhere('invoice_number', 'like', $like))
-            ->latest('id')->limit(4)->get()
+            ->latest('id')->limit(self::PER_KIND)->get()
             ->each(fn (InwardTransaction $v) => $add('Inward', $v->code, trim(($v->supplier?->name ?? '').' · '.$v->transaction_date?->format('d M Y').' · '.ucfirst((string) ($v->status->value ?? $v->status)), ' ·'), route('sms.stock.inward.show', $v->id)));
 
         OutwardVoucher::query()->with('department:id,name')
             ->where(fn (Builder $q) => $q->where('code', 'like', $like)->orWhere('requested_by', 'like', $like))
-            ->latest('id')->limit(4)->get()
+            ->latest('id')->limit(self::PER_KIND)->get()
             ->each(fn (OutwardVoucher $v) => $add('Outward', $v->code, trim(($v->department?->name ?? '').' · '.$v->transaction_date?->format('d M Y').' · '.ucfirst((string) ($v->status->value ?? $v->status)), ' ·'), route('sms.stock.outward.show', $v->id)));
 
-        OpeningStock::query()->where('code', 'like', $like)->latest('id')->limit(2)->get()
+        OpeningStock::query()->where('code', 'like', $like)->latest('id')->limit(self::PER_KIND)->get()
             ->each(fn (OpeningStock $v) => $add('Opening stock', $v->code, $v->transaction_date?->format('d M Y').' · '.ucfirst((string) ($v->status->value ?? $v->status)), route('sms.stock.opening.show', $v->id)));
 
         // Masters open their list with the search already typed in.
         if (Gate::allows('viewAny', Category::class)) {
             Category::query()->visibleTo($user)->where(fn (Builder $q) => $q->where('name', 'like', $like)->orWhere('code', 'like', $like))
-                ->orderBy('name')->limit(3)->get(['id', 'code', 'name'])
+                ->orderBy('name')->limit(self::PER_KIND)->get(['id', 'code', 'name'])
                 ->each(fn (Category $c) => $add('Category', $c->name, (string) $c->code, route('sms.masters.categories', ['q' => $c->name])));
         }
         if (Gate::allows('viewAny', Department::class)) {
-            Department::query()->where('name', 'like', $like)->orderBy('name')->limit(3)->get(['id', 'name'])
+            Department::query()->where('name', 'like', $like)->orderBy('name')->limit(self::PER_KIND)->get(['id', 'name'])
                 ->each(fn (Department $d) => $add('Department', $d->name, '', route('sms.masters.departments', ['q' => $d->name])));
         }
         if (Gate::allows('viewAny', Machine::class)) {
-            Machine::query()->where(fn (Builder $q) => $q->where('name', 'like', $like)->orWhere('code', 'like', $like))->orderBy('name')->limit(3)->get(['id', 'code', 'name'])
+            Machine::query()->where(fn (Builder $q) => $q->where('name', 'like', $like)->orWhere('code', 'like', $like))->orderBy('name')->limit(self::PER_KIND)->get(['id', 'code', 'name'])
                 ->each(fn (Machine $m) => $add('Machine', $m->name, (string) $m->code, route('sms.masters.machines', ['q' => $m->name])));
         }
 

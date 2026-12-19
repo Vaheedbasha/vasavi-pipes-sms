@@ -73,4 +73,19 @@ class GlobalSearchTest extends TestCase
         auth()->logout();
         $this->getJson(route('sms.search', ['q' => 'bearing']))->assertUnauthorized();
     }
+
+    public function test_every_match_is_returned_not_just_the_first_few(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $this->actingAs($admin);
+        $cat = Category::create(['name' => 'Mechanical']);
+        $uom = Uom::create(['name' => 'Nos']);
+        foreach (range(1, 15) as $n) {
+            Item::create(['name' => "Widget $n", 'category_id' => $cat->id, 'uom_id' => $uom->id, 'min_stock' => 1]);
+        }
+
+        $labels = array_column($this->getJson(route('sms.search', ['q' => 'widget']))->json('results'), 'label');
+
+        $this->assertCount(15, $labels);
+    }
 }

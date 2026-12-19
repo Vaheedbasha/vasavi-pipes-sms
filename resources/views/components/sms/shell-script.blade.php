@@ -153,10 +153,15 @@
                 Livewire.navigate(item.url);
             },
 
+            // Keep the highlighted result in view when arrowing through a long list.
+            reveal() {
+                this.$nextTick(() => document.querySelector('[role=dialog] [role=option][aria-selected=true]')?.scrollIntoView({ block: 'nearest' }));
+            },
+
             key(e) {
                 const n = this.results.length;
-                if (e.key === 'ArrowDown') { e.preventDefault(); this.idx = n ? (this.idx + 1) % n : 0; }
-                else if (e.key === 'ArrowUp') { e.preventDefault(); this.idx = n ? (this.idx - 1 + n) % n : 0; }
+                if (e.key === 'ArrowDown') { e.preventDefault(); this.idx = n ? (this.idx + 1) % n : 0; this.reveal(); }
+                else if (e.key === 'ArrowUp') { e.preventDefault(); this.idx = n ? (this.idx - 1 + n) % n : 0; this.reveal(); }
                 else if (e.key === 'Enter') { e.preventDefault(); this.go(this.results[this.idx]); }
                 else if (e.key === 'Escape') { this.palette = false; }
             },
