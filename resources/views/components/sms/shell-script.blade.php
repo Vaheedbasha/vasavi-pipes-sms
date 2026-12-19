@@ -79,6 +79,10 @@
             palette: false,
             q: '',
             idx: 0,
+            records: [],
+            searching: false,
+            timer: null,
+            ctl: null,
 
             // One sidebar section is open at a time. A page load opens the section of the current page.
             init() {
@@ -115,12 +119,32 @@
                 this.palette = true;
                 this.q = '';
                 this.idx = 0;
+                this.records = [];
                 this.$nextTick(() => this.$refs.q && this.$refs.q.focus());
             },
 
+            // Pages match instantly in the browser; records (items, suppliers, vouchers, masters) come from the server as you type.
             get results() {
                 const q = this.q.trim().toLowerCase();
-                return q ? this.items.filter((i) => (i.label + ' ' + i.group).toLowerCase().includes(q)) : this.items;
+                const pages = q ? this.items.filter((i) => (i.label + ' ' + i.group).toLowerCase().includes(q)) : this.items;
+                return q.length >= 2 ? this.records.concat(pages) : pages;
+            },
+
+            typed() {
+                this.idx = 0;
+                clearTimeout(this.timer);
+                if (this.ctl) this.ctl.abort();
+                const q = this.q.trim();
+                if (q.length < 2) { this.records = []; this.searching = false; return; }
+                this.searching = true;
+                this.timer = setTimeout(async () => {
+                    this.ctl = new AbortController();
+                    try {
+                        const r = await fetch(window.smsSearchUrl + '?q=' + encodeURIComponent(q), { headers: { Accept: 'application/json' }, signal: this.ctl.signal, credentials: 'same-origin' });
+                        if (r.ok) { this.records = (await r.json()).results; this.idx = 0; }
+                    } catch (e) { /* aborted by a newer keystroke */ }
+                    this.searching = false;
+                }, 250);
             },
 
             go(item) {

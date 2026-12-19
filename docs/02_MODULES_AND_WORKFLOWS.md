@@ -356,3 +356,7 @@ List screens no longer have an Actions column. A row is clickable: the name (or 
 - Item, Supplier, Category, Department and Machine filters on the report pages are type-to-search dropdowns.
 - Inward register: searchable Supplier and Item filters (a voucher matches when any of its lines is that item). Outward register: searchable Department and Item filters. Exports follow the same filters.
 - Item and supplier names in report tables, and the supplier name on the Inward register, open a pop-up (read-only Item Details, or the supplier page) with an "Open full page" link and a Back link when opened from inside another pop-up.
+
+## Universal search (2026-12-19)
+
+The top-bar search (Ctrl K) now finds records as well as pages. After two typed characters it lists, grouped by type: Items (name, code or category), Suppliers (name or code), Inward vouchers (number or invoice number), Outward vouchers (number or requested-by), Opening Stock vouchers (number) and, where the user may open those screens, Categories, Departments and Machines. Visibility follows each screen's own rules (an Operator never sees other people's unapproved records or the Admin-only masters), and results never include money. Choosing a result opens its page (Item Details, supplier page, voucher page, or the master's list already searched).

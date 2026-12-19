@@ -6,6 +6,7 @@
 @endphp
 <x-sms.document :title="$title ?? null">
     <x-sms.shell-script />
+    <script>window.smsSearchUrl = @js(route('sms.search'));</script>
     <div class="flex h-dvh overflow-hidden"
          x-data="smsShell(@js($activeGroups), @js(\App\Support\Navigation::flat($user)))"
          x-on:keydown.window.ctrl.k.prevent="openPalette()"

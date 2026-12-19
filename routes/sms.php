@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Auth\LogoutController;
+use App\Http\Controllers\GlobalSearchController;
 use App\Http\Controllers\ItemPhotoController;
 use App\Http\Controllers\ThemePreferenceController;
 use App\Livewire\Admin\AuditTrail;
@@ -51,6 +52,7 @@ Route::prefix('app')->name('sms.')->group(function () {
         Route::post('/logout', LogoutController::class)->name('logout');
         Route::post('/theme', ThemePreferenceController::class)->name('theme');
         Route::get('/password', ChangePassword::class)->name('password');
+        Route::get('/search', GlobalSearchController::class)->middleware('throttle:60,1')->name('search');
 
         Route::get('/', Home::class)->name('home');
         Route::get('/stock/item-details', ItemDetails::class)->name('stock.item-details');
