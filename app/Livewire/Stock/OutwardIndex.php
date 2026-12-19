@@ -28,7 +28,7 @@ class OutwardIndex extends Component
 
     protected function selectFilters(): array
     {
-        return ['item'];
+        return ['department', 'item'];
     }
 
     protected function exportModel(): string

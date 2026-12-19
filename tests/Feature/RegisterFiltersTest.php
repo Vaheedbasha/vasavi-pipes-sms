@@ -37,7 +37,11 @@ class RegisterFiltersTest extends TestCase
 
         $page = Livewire::actingAs($admin)->test(InwardIndex::class)
             ->assertSet('filters.item', '')
+            ->assertSet('filters.supplier', '')
             ->assertSee('Alpha Traders')->assertSee('Beta Stores');
+
+        $page->set('filters.supplier', (string) $a->id)->assertSee('Alpha Traders')->assertDontSee('Beta Stores')
+            ->set('filters.supplier', null)->assertSee('Beta Stores');
 
         $page->set('search', 'Alpha')->assertSee('Alpha Traders')->assertDontSee('Beta Stores')
             ->set('search', '')->assertSee('Beta Stores')

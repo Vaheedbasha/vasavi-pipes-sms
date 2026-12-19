@@ -63,7 +63,7 @@ class ItemDetailsTest extends TestCase
         $this->move('2026-04-12', 0, 60);
         $this->move('2026-04-12', 0, 48);
 
-        $page = Livewire::test(ItemDetails::class)->set('item', (string) $this->item->id);
+        $page = Livewire::test(ItemDetails::class)->set('item', (string) $this->item->id)->call('setRange', 'fy');
         $rows = $page->viewData('rows')->values();
 
         $this->assertSame([[80.0, 0.0, 48.0, 32.0], [140.0, 0.0, 60.0, 80.0], [40.0, 100.0, 0.0, 140.0]],
@@ -84,7 +84,7 @@ class ItemDetailsTest extends TestCase
         $t = DB::table('inward_transactions')->insertGetId(['supplier_id' => $supplier, 'invoice_number' => 'A1', 'invoice_date' => '2026-05-01', 'transaction_date' => '2026-05-01', 'status' => 'posted', 'created_by' => $this->admin->id]);
         DB::table('inward_lines')->insert(['inward_transaction_id' => $t, 'item_id' => $this->item->id, 'uom_id' => $this->item->uom_id, 'quantity' => 4, 'line_total' => 500]);
 
-        $page = Livewire::test(ItemDetails::class)->set('item', (string) $this->item->id);
+        $page = Livewire::test(ItemDetails::class)->set('item', (string) $this->item->id)->call('setRange', 'fy');
         $month = $page->viewData('consumption');
         $this->assertSame('Apr 2026', $month['labels'][0]);
         $this->assertSame([30.0, 0.0, 20.0], array_slice($month['data'], 0, 3));
@@ -143,7 +143,8 @@ class ItemDetailsTest extends TestCase
         $this->move('2026-04-05', 100, 0);
 
         $page = Livewire::test(ItemDetails::class)->set('item', (string) $this->item->id);
-        $this->assertCount(1, $page->viewData('rows'));
+        $this->assertCount(2, $page->viewData('rows')); // all data is the default
+        $this->assertCount(1, $page->call('setRange', 'fy')->viewData('rows'));
         $this->assertCount(2, $page->call('setRange', 'all')->viewData('rows'));
         $this->assertSame('2024-06-10', $page->viewData('rangeFrom'));
         $this->assertCount(1, $page->call('setRange', 'custom')->set('to', '2025-01-01')->viewData('rows'));
@@ -265,5 +266,20 @@ class ItemDetailsTest extends TestCase
             ->assertSet('item', '')
             ->assertSet('category', '')
             ->assertSet('supplier', '');
+    }
+
+    public function test_all_data_is_the_default_range_and_this_financial_year_is_a_choice(): void
+    {
+        $this->actingAs($this->admin);
+
+        $page = Livewire::test(ItemDetails::class, ['item' => (string) $this->item->id]);
+        $this->assertSame('all', $page->viewData('mode'));
+
+        $page->call('setRange', 'fy');
+        $this->assertSame('fy', $page->viewData('mode'));
+
+        $page->call('setRange', 'all');
+        $this->assertSame('all', $page->viewData('mode'));
+        $page->assertSet('range', '');
     }
 }

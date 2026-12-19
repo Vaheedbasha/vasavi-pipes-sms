@@ -28,7 +28,7 @@ class InwardIndex extends Component
 
     protected function selectFilters(): array
     {
-        return ['item'];
+        return ['supplier', 'item'];
     }
 
     protected function exportModel(): string

@@ -22,7 +22,8 @@
         placeholder="Search voucher, invoice, supplier, item or category" empty-icon="arrow-down-tray" empty-title="No inward entries yet" empty-description="Record the first receipt from a supplier.">
 
         <x-slot:filters>
-            <div class="w-96 max-w-full"><x-select.styled wire:model.live="filters.item" searchable :options="$items->map(fn ($i) => ['label' => $i->code.' – '.$i->name, 'value' => (string) $i->id])->all()" select="label:label|value:value" placeholder="All items" aria-label="Filter by item" /></div>
+            <div class="w-44 max-w-full"><x-select.styled wire:model.live="filters.supplier" searchable :options="$suppliers->map(fn ($s) => ['label' => $s->name, 'value' => (string) $s->id])->all()" select="label:label|value:value" placeholder="All suppliers" /></div>
+            <div class="w-72 max-w-full"><x-select.styled wire:model.live="filters.item" searchable :options="$items->map(fn ($i) => ['label' => $i->code.' – '.$i->name, 'value' => (string) $i->id])->all()" select="label:label|value:value" placeholder="All items" aria-label="Filter by item" /></div>
             <x-sms.date-filter label="From" wire:model.live="filters.from" />
             <x-sms.date-filter label="To" wire:model.live="filters.to" />
         </x-slot:filters>

@@ -45,7 +45,7 @@ class ItemDetails extends Component
     #[Url]
     public ?string $supplier = '';
 
-    /** '' = this financial year, or all | last | custom. */
+    /** '' = all data (the default), or fy (this financial year) | last | custom. */
     #[Url]
     public string $range = '';
 
@@ -246,7 +246,7 @@ class ItemDetails extends Component
         } else {
             $this->reset('from', 'to');
         }
-        $this->range = in_array($range, ['all', 'last', 'custom'], true) ? $range : '';
+        $this->range = in_array($range, ['fy', 'last', 'custom'], true) ? $range : '';
         $this->resetPage();
     }
 
@@ -259,12 +259,12 @@ class ItemDetails extends Component
                 ->where('t.status', 'posted')->where('t.supplier_id', (int) $this->supplier)->select('l.item_id')));
     }
 
-    /** The chosen range, falling back to the current financial year for anything missing or unreadable. @return array{0: string, 1: string} */
+    /** The chosen range: all data by default, with the current financial year for an unreadable custom date. @return array{0: string, 1: string} */
     private function dates(): array
     {
         $today = CarbonImmutable::today()->toDateString();
 
-        if ($this->range === 'all') {
+        if ($this->range === 'all' || ($this->range === '' && $this->from.$this->to === '')) {
             $span = StockMovement::query()->where('item_id', (int) $this->item)
                 ->selectRaw('MIN(transaction_date) AS first, MAX(transaction_date) AS last')->toBase()->first();
 
@@ -433,7 +433,7 @@ class ItemDetails extends Component
 
         [$from, $to] = $this->dates();
         $data = [
-            'mode' => $this->range !== '' ? $this->range : ($this->from.$this->to !== '' ? 'custom' : ''),
+            'mode' => $this->range !== '' ? $this->range : ($this->from.$this->to !== '' ? 'custom' : 'all'),
             'supplierOptions' => Supplier::query()->visibleTo($user)
                 ->when($record || $this->category !== '', fn (Builder $q) => $q->whereIn('suppliers.id', $this->suppliersOfItems($record?->id, $record ? null : (int) $this->category)))
                 ->orderBy('name')->get(['id', 'name'])

@@ -162,7 +162,7 @@
         <div class="mb-3">
             <div class="flex flex-wrap items-center gap-2">
                 <div class="inline-flex flex-wrap rounded-md border border-line bg-surface p-0.5 text-xs" role="group" aria-label="Date range">
-                    @foreach (['all' => 'All data', '' => 'This financial year', 'last' => 'Last financial year', 'custom' => 'Custom'] as $value => $label)
+                    @foreach (['all' => 'All data', 'fy' => 'This financial year', 'last' => 'Last financial year', 'custom' => 'Custom'] as $value => $label)
                         <button type="button" wire:click="setRange('{{ $value }}')" aria-pressed="{{ $mode === $value ? 'true' : 'false' }}"
                             @class(['rounded px-2.5 py-1.5 font-medium', 'bg-primary-700 text-white' => $mode === $value, 'text-muted hover:text-ink' => $mode !== $value])>{{ $label }}</button>
                     @endforeach
