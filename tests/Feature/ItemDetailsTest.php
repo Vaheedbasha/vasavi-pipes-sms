@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Enums\MovementType;
+use App\Enums\ValueTag;
 use App\Livewire\Masters\ItemForm;
 use App\Livewire\Masters\Items;
 use App\Livewire\Stock\InwardForm;
@@ -110,7 +111,7 @@ class ItemDetailsTest extends TestCase
         Storage::fake('local');
 
         Livewire::test(Items::class)->call('openEdit', $this->item->id)
-            ->set('description', 'Deep groove')->set('photo', UploadedFile::fake()->image('bearing.png', 1600, 1200))
+            ->set('description', 'Deep groove')->set('value_tag', 'low')->set('photo', UploadedFile::fake()->image('bearing.png', 1600, 1200))
             ->call('save')->assertHasNoErrors();
 
         $item = $this->item->fresh();
@@ -217,13 +218,13 @@ class ItemDetailsTest extends TestCase
     public function test_the_item_form_popup_saves_through_the_same_rules_as_the_items_screen(): void
     {
         $page = Livewire::test(ItemForm::class, ['id' => $this->item->id])
-            ->set('description', 'From the pop-up')->set('min_stock', '12')->call('save')->assertHasNoErrors()
+            ->set('description', 'From the pop-up')->set('min_stock', '12')->set('value_tag', 'medium')->call('save')->assertHasNoErrors()
             ->assertDispatched('item-saved', id: $this->item->id, created: false);
         $this->assertSame('From the pop-up', $this->item->fresh()->description);
 
         Livewire::test(ItemForm::class)->set('name', '')->call('save')->assertHasErrors('name');
         Livewire::test(ItemForm::class)->set('name', 'Brand new')->set('category_id', (string) $this->item->category_id)
-            ->set('uom_id', (string) $this->item->uom_id)->call('save')->assertHasNoErrors()->assertDispatched('item-saved', created: true);
+            ->set('uom_id', (string) $this->item->uom_id)->set('value_tag', 'low')->call('save')->assertHasNoErrors()->assertDispatched('item-saved', created: true);
         $this->assertTrue(Item::where('name', 'Brand new')->exists());
     }
 
@@ -305,7 +306,7 @@ class ItemDetailsTest extends TestCase
         $page->call('exportExcel', 'filtered')->assertFileDownloaded();
         $rows = $this->sheetOf($page);
 
-        $this->assertSame(['Sl. No', 'Item name', 'Item code', 'Category', 'Price per item', 'UOM', 'Qty', 'Value', 'Min stock'], $rows[0]);
+        $this->assertSame(['Sl. No', 'Item name', 'Item code', 'Category', 'Price per item', 'UOM', 'Qty', 'Value', 'Min stock', 'Value tag'], $rows[0]);
         $this->assertCount(2, $rows); // header + Bearing only
         $this->assertSame([1, 'Bearing'], [(int) $rows[1][0], $rows[1][1]]);
         $this->assertEquals([20, 50], [$rows[1][6], $rows[1][8]]);
@@ -316,9 +317,24 @@ class ItemDetailsTest extends TestCase
         $this->item->forceFill(['status' => 'approved'])->save();
         $this->actingAs(User::factory()->create());
 
-        $page = Livewire::test(ItemDetails::class)->assertSee('Bearing')->assertSee('Min stock')->assertDontSee('Price per item')->assertDontSee('Value');
+        $page = Livewire::test(ItemDetails::class)->assertSee('Bearing')->assertSee('Min stock')->assertDontSee('Price per item')->assertDontSee('₹');
         $page->call('exportExcel', 'all')->assertFileDownloaded();
 
-        $this->assertSame(['Sl. No', 'Item name', 'Item code', 'Category', 'UOM', 'Qty', 'Min stock'], $this->sheetOf($page)[0]);
+        $this->assertSame(['Sl. No', 'Item name', 'Item code', 'Category', 'UOM', 'Qty', 'Min stock', 'Value tag'], $this->sheetOf($page)[0]);
+    }
+
+    public function test_every_item_carries_a_value_tag_that_is_required_shown_in_the_list_and_on_the_card(): void
+    {
+        $form = Livewire::test(ItemForm::class)
+            ->set('name', 'Gasket')->set('category_id', (string) $this->item->category_id)->set('uom_id', (string) $this->item->uom_id)->set('min_stock', '5');
+        $form->call('save')->assertHasErrors(['value_tag' => 'required']);
+        $form->set('value_tag', 'urgent')->call('save')->assertHasErrors(['value_tag']);
+        $form->set('value_tag', 'high')->call('save')->assertHasNoErrors();
+
+        $gasket = Item::where('name', 'Gasket')->first();
+        $this->assertSame(ValueTag::High, $gasket->value_tag);
+
+        Livewire::test(ItemDetails::class)->assertSee('High value')->assertSee('Value tag')
+            ->set('item', (string) $gasket->id)->assertSee('High value');
     }
 }

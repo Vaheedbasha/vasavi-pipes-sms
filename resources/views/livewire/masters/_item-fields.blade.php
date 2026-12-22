@@ -21,6 +21,15 @@
     <p class="mt-1 text-xs text-muted">One fixed unit per item; it cannot change once stock movements exist.</p>
 </div>
 <x-input wire:model="min_stock" type="number" step="0.001" min="0" label="Minimum stock (reorder level) *" />
+<div>
+    <x-select.native wire:model="value_tag" label="Value tag *">
+        <option value="">Choose a tag</option>
+        @foreach (\App\Enums\ValueTag::cases() as $t)
+            <option value="{{ $t->value }}">{{ $t->label() }}</option>
+        @endforeach
+    </x-select.native>
+    <p class="mt-1 text-xs text-muted">How valuable this item is: High (red), Medium (green) or Low (blue).</p>
+</div>
 <div class="sm:col-span-2"><x-textarea wire:model="description" label="Description" rows="3" maxlength="1000" /></div>
 <div class="sm:col-span-2">
     <label for="item-photo" class="block text-sm font-medium text-ink">Photo</label>

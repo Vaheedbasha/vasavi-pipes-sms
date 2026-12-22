@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Concerns\Auditable;
 use App\Concerns\GeneratesCode;
 use App\Concerns\HasApprovalWorkflow;
+use App\Enums\ValueTag;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -12,7 +13,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 use LogicException;
 
 // Current stock and WAC are NOT item fields: they are derived from the ledger (Phase 3).
-#[Fillable(['name', 'description', 'photo_path', 'category_id', 'uom_id', 'min_stock'])]
+#[Fillable(['name', 'description', 'photo_path', 'category_id', 'uom_id', 'min_stock', 'value_tag'])]
 class Item extends Model
 {
     use Auditable, GeneratesCode, HasApprovalWorkflow;
@@ -21,7 +22,7 @@ class Item extends Model
 
     protected function casts(): array
     {
-        return ['min_stock' => 'decimal:3'];
+        return ['min_stock' => 'decimal:3', 'value_tag' => ValueTag::class];
     }
 
     protected static function booted(): void

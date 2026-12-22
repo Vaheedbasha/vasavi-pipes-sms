@@ -368,3 +368,7 @@ Settings > Notifications accepts more than one email address (up to 10, separate
 ## Item Details list: table, low-stock filter and export (2026-12-22)
 
 The Item Details list is a table: Sl no, Item name, Item code, Category, Price per item (Admin only), UOM, Qty, Value (Admin only) and Min stock. Qty shows a red badge when it is equal to or below the item's minimum stock. The filters read Category, Item, Supplier, and a toggle "Equal to or below minimum stock" narrows the list to low items. Export (Excel or PDF, current filters or all) has the same columns; a Stores Operator's file never contains price or value. Clicking a row opens the item.
+
+## Item value tag (2026-12-22)
+
+Every item carries a value tag: High value (red), Medium value (green) or Low value (blue). It is a mandatory choice on the Add / Edit item form (Items master and the Item Details pop-up) and is stored on the item (`items.value_tag`, checked by the database). It is shown as a Value tag column in the Item Details table and its Excel/PDF export, and as a small tag icon beside the item name on the item card (the words appear on hover). Items entered before the tag existed show a dash until someone edits them and chooses a tag. The tag is a classification only; it does not change any stock or value calculation.

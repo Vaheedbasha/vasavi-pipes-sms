@@ -45,7 +45,7 @@
 
         <x-sms.panel flush :title="$list->total().' '.\Illuminate\Support\Str::plural('item', $list->total())">
             <div class="sms-scroll overflow-x-auto">
-                <style>@media (max-width: 639px) { .item-list-table td:nth-child(1)::before { content: "Sl no" } .item-list-table td:nth-child(2)::before { content: "Item name" } .item-list-table td:nth-child(3)::before { content: "Item code" } .item-list-table td:nth-child(4)::before { content: "Category" } @if ($admin).item-list-table td.col-price::before { content: "Price per item" } .item-list-table td.col-value::before { content: "Value" } @endif.item-list-table td.col-uom::before { content: "UOM" } .item-list-table td.col-qty::before { content: "Qty" } .item-list-table td.col-min::before { content: "Min stock" } }</style>
+                <style>@media (max-width: 639px) { .item-list-table td:nth-child(1)::before { content: "Sl no" } .item-list-table td:nth-child(2)::before { content: "Item name" } .item-list-table td:nth-child(3)::before { content: "Item code" } .item-list-table td:nth-child(4)::before { content: "Category" } @if ($admin).item-list-table td.col-price::before { content: "Price per item" } .item-list-table td.col-value::before { content: "Value" } @endif.item-list-table td.col-uom::before { content: "UOM" } .item-list-table td.col-qty::before { content: "Qty" } .item-list-table td.col-min::before { content: "Min stock" } .item-list-table td.col-tag::before { content: "Value tag" } }</style>
                 <table class="sms-stack sms-card-table item-list-table w-full text-sm sm:min-w-[48rem]">
                     <thead class="border-b border-line bg-surface-2/60 text-xs uppercase tracking-wide text-muted">
                         <tr>
@@ -58,6 +58,7 @@
                             <th scope="col" class="px-3 py-2 text-right font-medium">Qty</th>
                             @if ($admin)<th scope="col" class="px-3 py-2 text-right font-medium">Value</th>@endif
                             <th scope="col" class="px-3 py-2 text-right font-medium">Min stock</th>
+                            <th scope="col" class="px-3 py-2 text-left font-medium">Value tag</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-line text-ink">
@@ -81,9 +82,10 @@
                                 </td>
                                 @if ($admin)<td class="col-value whitespace-nowrap px-3 py-2.5 text-right tabular-nums">₹{{ number_format((float) ($row->balance?->stock_value ?? 0), 2) }}</td>@endif
                                 <td class="col-min px-3 py-2.5 text-right tabular-nums text-muted">{{ $qty($row->min_stock) }}</td>
+                                <td class="col-tag whitespace-nowrap px-3 py-2.5"><x-sms.value-tag :tag="$row->value_tag" /></td>
                             </x-sms.row>
                         @empty
-                            <tr><td colspan="9" class="px-4 py-10 text-center text-sm text-muted">No items match these choices.</td></tr>
+                            <tr><td colspan="10" class="px-4 py-10 text-center text-sm text-muted">No items match these choices.</td></tr>
                         @endforelse
                     </tbody>
                 </table>
@@ -114,7 +116,7 @@
                 <div class="min-w-0 flex-1">
                     <div class="flex flex-wrap items-start justify-between gap-2">
                         <div class="min-w-0">
-                            <h2 class="text-lg font-semibold leading-tight text-ink">{{ $record->name }}</h2>
+                            <h2 class="flex items-center gap-1.5 text-lg font-semibold leading-tight text-ink">{{ $record->name }} <x-sms.value-tag :tag="$record->value_tag" icon /></h2>
                             <p class="mt-0.5 font-mono text-xs text-muted">{{ $record->code }}</p>
                         </div>
                         <div @class(['flex flex-wrap items-center gap-2', 'hidden' => $embedded])>

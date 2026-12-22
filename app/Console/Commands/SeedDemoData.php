@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Enums\Role;
+use App\Enums\ValueTag;
 use App\Models\Category;
 use App\Models\Department;
 use App\Models\InwardTransaction;
@@ -105,7 +106,7 @@ class SeedDemoData extends Command
             ['Grease Lithium EP2', 'Lubricants', 'Kg', 20], ['Gear Oil 90', 'Lubricants', 'Ltr', 40],
         ];
         foreach ($defs as [$name, $cat, $u, $min]) {
-            $this->items[$name] = Item::create(['name' => $name, 'category_id' => $cats[$cat]->id, 'uom_id' => $uom($u), 'min_stock' => $min]);
+            $this->items[$name] = Item::create(['name' => $name, 'category_id' => $cats[$cat]->id, 'uom_id' => $uom($u), 'min_stock' => $min, 'value_tag' => ValueTag::cases()[abs(crc32($name)) % 3]->value]);
         }
 
         foreach ([
@@ -136,10 +137,10 @@ class SeedDemoData extends Command
         $cat = Category::create(['name' => 'Safety Items']);
         $cat->submit($this->operator);
 
-        $pending = Item::create(['name' => 'Safety Gloves (Pair)', 'category_id' => Category::where('name', 'Mechanical')->value('id'), 'uom_id' => Uom::where('name', 'Pair')->value('id'), 'min_stock' => 20]);
+        $pending = Item::create(['name' => 'Safety Gloves (Pair)', 'category_id' => Category::where('name', 'Mechanical')->value('id'), 'uom_id' => Uom::where('name', 'Pair')->value('id'), 'min_stock' => 20, 'value_tag' => ValueTag::cases()[abs(crc32('Safety Gloves (Pair)')) % 3]->value]);
         $pending->submit($this->operator);
 
-        $rejected = Item::create(['name' => 'Welding Rod 3.15mm', 'category_id' => Category::where('name', 'Mechanical')->value('id'), 'uom_id' => Uom::where('name', 'Kg')->value('id'), 'min_stock' => 10]);
+        $rejected = Item::create(['name' => 'Welding Rod 3.15mm', 'category_id' => Category::where('name', 'Mechanical')->value('id'), 'uom_id' => Uom::where('name', 'Kg')->value('id'), 'min_stock' => 10, 'value_tag' => ValueTag::cases()[abs(crc32('Welding Rod 3.15mm')) % 3]->value]);
         $rejected->submit($this->operator);
         $rejected->reject($this->admin, 'Not stocked here; purchased per job.');
 

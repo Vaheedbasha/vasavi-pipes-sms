@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Enums\Role;
+use App\Enums\ValueTag;
 use App\Models\Category;
 use App\Models\Department;
 use App\Models\InwardTransaction;
@@ -113,7 +114,7 @@ class SeedDemoDataMore extends Command
             ['MCB 32A', 'Electrical', 'Nos', 6, 420, 4], ['Terminal Block', 'Electrical', 'Nos', 40, 28, 25],
         ];
         foreach ($defs as [$name, $c, $u, $min, $price, $usage]) {
-            $item = Item::create(['name' => $name, 'category_id' => $cat($c), 'uom_id' => $uom($u), 'min_stock' => $min]);
+            $item = Item::create(['name' => $name, 'category_id' => $cat($c), 'uom_id' => $uom($u), 'min_stock' => $min, 'value_tag' => ValueTag::cases()[abs(crc32($name)) % 3]->value]);
             $this->stock[$name] = ['item' => $item, 'price' => (float) $price, 'usage' => $usage];
         }
 
@@ -281,7 +282,7 @@ class SeedDemoDataMore extends Command
     {
         $this->as($this->operator);
 
-        $item = Item::create(['name' => 'Nitrile Gloves (Box)', 'category_id' => Category::firstOrCreate(['name' => 'Consumables'])->id, 'uom_id' => Uom::where('name', 'Nos')->value('id'), 'min_stock' => 10]);
+        $item = Item::create(['name' => 'Nitrile Gloves (Box)', 'category_id' => Category::firstOrCreate(['name' => 'Consumables'])->id, 'uom_id' => Uom::where('name', 'Nos')->value('id'), 'min_stock' => 10, 'value_tag' => ValueTag::cases()[abs(crc32('Nitrile Gloves (Box)')) % 3]->value]);
         $item->submit($this->operator);
         $supplier = Supplier::create(['name' => 'Godavari Safety Supplies', 'contact_person' => 'T. Rao', 'phone' => '9848088888', 'address' => 'Uppal, Hyderabad']);
         $supplier->submit($this->operator);

@@ -262,16 +262,16 @@ class MasterScreensTest extends TestCase
         $inactive->setActive(false);
 
         $c = Livewire::actingAs($this->admin)->test(Items::class)->call('openCreate')
-            ->set('name', 'Bearing')->set('category_id', (string) $cat->id)->set('uom_id', (string) $inactive->id)->set('min_stock', '2')
+            ->set('name', 'Bearing')->set('category_id', (string) $cat->id)->set('uom_id', (string) $inactive->id)->set('min_stock', '2')->set('value_tag', 'medium')
             ->call('save')->assertHasErrors(['uom_id'])
             ->set('uom_id', (string) $uom->id)->set('min_stock', '-1')->call('save')->assertHasErrors(['min_stock'])
-            ->set('min_stock', '5')->call('save')->assertHasNoErrors();
+            ->set('min_stock', '5')->set('value_tag', 'medium')->call('save')->assertHasNoErrors();
 
         $item = Item::firstWhere('name', 'Bearing');
         $this->assertSame(ApprovalStatus::Approved, $item->status);
         $this->assertMatchesRegularExpression('/^ITM-\d+$/', $item->code);
 
-        $c->call('openCreate')->set('name', 'bearing')->set('category_id', (string) $cat->id)->set('uom_id', (string) $uom->id)->set('min_stock', '0')
+        $c->call('openCreate')->set('name', 'bearing')->set('category_id', (string) $cat->id)->set('uom_id', (string) $uom->id)->set('min_stock', '0')->set('value_tag', 'medium')
             ->call('save')->assertHasErrors(['name']);
     }
 
@@ -283,7 +283,7 @@ class MasterScreensTest extends TestCase
         $uom = Uom::create(['name' => 'Nos']);
 
         Livewire::actingAs($this->operator)->test(Items::class)->call('openCreate')
-            ->set('name', 'Thing')->set('category_id', (string) $draft->id)->set('uom_id', (string) $uom->id)->set('min_stock', '1')
+            ->set('name', 'Thing')->set('category_id', (string) $draft->id)->set('uom_id', (string) $uom->id)->set('min_stock', '1')->set('value_tag', 'medium')
             ->call('save')->assertHasErrors(['category_id']);
     }
 
@@ -302,7 +302,7 @@ class MasterScreensTest extends TestCase
 
         Livewire::actingAs($this->admin)->test(Items::class)
             ->call('openEdit', $item->id)->assertSet('uomLocked', true)
-            ->set('uom_id', (string) $kg->id)->set('min_stock', '3')->call('save')->assertHasNoErrors();
+            ->set('uom_id', (string) $kg->id)->set('min_stock', '3')->set('value_tag', 'medium')->call('save')->assertHasNoErrors();
 
         $item->refresh();
         $this->assertSame($nos->id, $item->uom_id);
