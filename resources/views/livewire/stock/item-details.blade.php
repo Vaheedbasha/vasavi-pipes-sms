@@ -45,7 +45,7 @@
 
         <x-sms.panel flush :title="$list->total().' '.\Illuminate\Support\Str::plural('item', $list->total())">
             <div class="sms-scroll overflow-x-auto">
-                <style>@media (max-width: 639px) { .item-list-table td:nth-child(1)::before { content: "Sl no" } .item-list-table td:nth-child(2)::before { content: "Item name" } .item-list-table td:nth-child(3)::before { content: "Item code" } .item-list-table td:nth-child(4)::before { content: "Category" } @if ($admin).item-list-table td.col-price::before { content: "Price per item" } .item-list-table td.col-value::before { content: "Value" } @endif.item-list-table td.col-uom::before { content: "UOM" } .item-list-table td.col-qty::before { content: "Qty" } .item-list-table td.col-min::before { content: "Min stock" } .item-list-table td.col-tag::before { content: "Value tag" } }</style>
+                <style>@media (max-width: 639px) { .item-list-table td:nth-child(1)::before { content: "Sl no" } .item-list-table td:nth-child(2)::before { content: "Item name" } .item-list-table td:nth-child(3)::before { content: "Item code" } .item-list-table td:nth-child(4)::before { content: "Category" } @if ($admin).item-list-table td.col-price::before { content: "Price per item" } .item-list-table td.col-value::before { content: "Value" } @endif.item-list-table td.col-uom::before { content: "UOM" } .item-list-table td.col-qty::before { content: "Qty" } .item-list-table td.col-min::before { content: "Min stock" } .item-list-table td.col-tag::before { content: "Risk" } }</style>
                 <table class="sms-stack sms-card-table item-list-table w-full text-sm sm:min-w-[48rem]">
                     <thead class="border-b border-line bg-surface-2/60 text-xs uppercase tracking-wide text-muted">
                         <tr>
@@ -58,7 +58,7 @@
                             <th scope="col" class="px-3 py-2 text-right font-medium">Qty</th>
                             @if ($admin)<th scope="col" class="px-3 py-2 text-right font-medium">Value</th>@endif
                             <th scope="col" class="px-3 py-2 text-right font-medium">Min stock</th>
-                            <th scope="col" class="px-3 py-2 text-left font-medium">Value tag</th>
+                            <th scope="col" class="px-3 py-2 text-left font-medium">Risk</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-line text-ink">

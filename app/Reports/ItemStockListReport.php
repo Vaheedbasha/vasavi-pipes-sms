@@ -47,7 +47,7 @@ class ItemStockListReport extends Report
             'quantity' => ['label' => 'Qty', 'expr' => 'COALESCE(b.quantity, 0)', 'type' => 'qty'],
             'value' => ['label' => 'Value', 'expr' => 'COALESCE(b.stock_value, 0)', 'type' => 'money', 'admin' => true],
             'min_stock' => ['label' => 'Min stock', 'expr' => 'i.min_stock', 'type' => 'qty'],
-            'value_tag' => ['label' => 'Value tag', 'expr' => "CASE i.value_tag WHEN 'high' THEN 'High value' WHEN 'medium' THEN 'Medium value' WHEN 'low' THEN 'Low value' ELSE '' END"],
+            'value_tag' => ['label' => 'Risk', 'expr' => "CASE i.value_tag WHEN 'high' THEN 'High' WHEN 'medium' THEN 'Medium' WHEN 'low' THEN 'Low' ELSE '' END"],
         ];
     }
 

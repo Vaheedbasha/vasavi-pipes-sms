@@ -306,7 +306,7 @@ class ItemDetailsTest extends TestCase
         $page->call('exportExcel', 'filtered')->assertFileDownloaded();
         $rows = $this->sheetOf($page);
 
-        $this->assertSame(['Sl. No', 'Item name', 'Item code', 'Category', 'Price per item', 'UOM', 'Qty', 'Value', 'Min stock', 'Value tag'], $rows[0]);
+        $this->assertSame(['Sl. No', 'Item name', 'Item code', 'Category', 'Price per item', 'UOM', 'Qty', 'Value', 'Min stock', 'Risk'], $rows[0]);
         $this->assertCount(2, $rows); // header + Bearing only
         $this->assertSame([1, 'Bearing'], [(int) $rows[1][0], $rows[1][1]]);
         $this->assertEquals([20, 50], [$rows[1][6], $rows[1][8]]);
@@ -320,7 +320,7 @@ class ItemDetailsTest extends TestCase
         $page = Livewire::test(ItemDetails::class)->assertSee('Bearing')->assertSee('Min stock')->assertDontSee('Price per item')->assertDontSee('₹');
         $page->call('exportExcel', 'all')->assertFileDownloaded();
 
-        $this->assertSame(['Sl. No', 'Item name', 'Item code', 'Category', 'UOM', 'Qty', 'Min stock', 'Value tag'], $this->sheetOf($page)[0]);
+        $this->assertSame(['Sl. No', 'Item name', 'Item code', 'Category', 'UOM', 'Qty', 'Min stock', 'Risk'], $this->sheetOf($page)[0]);
     }
 
     public function test_every_item_carries_a_value_tag_that_is_required_shown_in_the_list_and_on_the_card(): void
@@ -334,7 +334,7 @@ class ItemDetailsTest extends TestCase
         $gasket = Item::where('name', 'Gasket')->first();
         $this->assertSame(ValueTag::High, $gasket->value_tag);
 
-        Livewire::test(ItemDetails::class)->assertSee('High value')->assertSee('Value tag')
-            ->set('item', (string) $gasket->id)->assertSee('High value');
+        Livewire::test(ItemDetails::class)->assertSee('High')->assertSee('Risk')
+            ->set('item', (string) $gasket->id)->assertSee('High risk');
     }
 }

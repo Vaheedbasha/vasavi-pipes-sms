@@ -22,13 +22,13 @@
 </div>
 <x-input wire:model="min_stock" type="number" step="0.001" min="0" label="Minimum stock (reorder level) *" />
 <div>
-    <x-select.native wire:model="value_tag" label="Value tag *">
-        <option value="">Choose a tag</option>
+    <x-select.native wire:model="value_tag" label="Risk *">
+        <option value="">Choose a risk</option>
         @foreach (\App\Enums\ValueTag::cases() as $t)
             <option value="{{ $t->value }}">{{ $t->label() }}</option>
         @endforeach
     </x-select.native>
-    <p class="mt-1 text-xs text-muted">How valuable this item is: High (red), Medium (green) or Low (blue).</p>
+    <p class="mt-1 text-xs text-muted">High (red), Medium (green) or Low (blue).</p>
 </div>
 <div class="sm:col-span-2"><x-textarea wire:model="description" label="Description" rows="3" maxlength="1000" /></div>
 <div class="sm:col-span-2">
