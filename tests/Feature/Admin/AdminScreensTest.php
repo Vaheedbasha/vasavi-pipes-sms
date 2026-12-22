@@ -192,7 +192,7 @@ class AdminScreensTest extends TestCase
     {
         Livewire::test(Settings::class)
             ->set('notification_email', 'ops@example.test, not-valid')->call('save')->assertHasErrors(['notification_email'])
-            ->set('notification_email', "ops@example.test;  owner@example.test\nops@example.test")->call('save')->assertHasNoErrors();
+            ->set('notification_email', "ops@example.test;  owner@example.test\nops@example.test")->call('save')->assertHasNoErrors()->assertSet('notification_email', 'ops@example.test, owner@example.test');
 
         $this->assertSame('ops@example.test, owner@example.test', Setting::get('notification_email'));
         $this->assertSame(['ops@example.test', 'owner@example.test'], Setting::notificationEmails());

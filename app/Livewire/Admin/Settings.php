@@ -91,6 +91,7 @@ class Settings extends Component
         Setting::put('company_name', trim($data['company_name']));
         // Several addresses are kept as one tidy comma-separated list.
         Setting::put('notification_email', implode(', ', Setting::splitEmails((string) $data['notification_email'])));
+        $this->notification_email = (string) Setting::get('notification_email');
         Setting::put('notify_low_stock', $data['notify_low_stock'] ? '1' : '0');
         Setting::put('email_notifications_enabled', $data['email_notifications_enabled'] ? '1' : '0');
         Setting::put('fy_start_month', (string) $data['fy_start_month']);
