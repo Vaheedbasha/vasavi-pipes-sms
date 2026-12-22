@@ -69,7 +69,7 @@ trait EditsItem
             'photo' => ['nullable', 'file', 'mimes:jpg,jpeg,png', 'max:10240'],
         ], [
             'name.unique' => 'An item with this name already exists in the selected category.',
-        ], ['name' => 'item name', 'category_id' => 'category', 'uom_id' => 'UOM', 'min_stock' => 'minimum stock', 'value_tag' => 'risk']);
+        ], ['name' => 'item name', 'category_id' => 'category', 'uom_id' => 'UOM', 'min_stock' => 'minimum stock', 'value_tag' => 'value tag']);
 
         $payload = [
             'name' => $data['name'],

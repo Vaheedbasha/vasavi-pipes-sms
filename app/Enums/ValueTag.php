@@ -2,7 +2,7 @@
 
 namespace App\Enums;
 
-/** The Risk of an item (High, Medium or Low), chosen by the user when the item is entered. Stored in items.value_tag. */
+/** The Value Tag of an item (High, Medium or Low), chosen by the user when the item is entered. Stored in items.value_tag. */
 enum ValueTag: string
 {
     case High = 'high';
@@ -21,7 +21,7 @@ enum ValueTag: string
     /** The words shown when the tag icon is hovered. */
     public function tooltip(): string
     {
-        return $this->label().' risk';
+        return $this->label().' value';
     }
 
     /** TallStackUI badge colour. */

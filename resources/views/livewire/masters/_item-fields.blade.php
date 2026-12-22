@@ -22,8 +22,8 @@
 </div>
 <x-input wire:model="min_stock" type="number" step="0.001" min="0" label="Minimum stock (reorder level) *" />
 <div>
-    <x-select.native wire:model="value_tag" label="Risk *">
-        <option value="">Choose a risk</option>
+    <x-select.native wire:model="value_tag" label="Value Tag *">
+        <option value="">Choose a value tag</option>
         @foreach (\App\Enums\ValueTag::cases() as $t)
             <option value="{{ $t->value }}">{{ $t->label() }}</option>
         @endforeach
