@@ -72,8 +72,8 @@ class Notifier
 
     private static function email(string $title, string $body, ?string $url, string $tone, array $facts): void
     {
-        $to = trim((string) Setting::get('notification_email'));
-        if ($to === '' || Setting::get('email_notifications_enabled') !== '1') {
+        $to = Setting::notificationEmails();
+        if ($to === [] || Setting::get('email_notifications_enabled') !== '1') {
             return;
         }
 

@@ -65,4 +65,15 @@ class SystemNoticeTest extends TestCase
         Mail::assertSent(SystemNotice::class, fn (SystemNotice $mail) => $mail->tone === 'danger'
             && $mail->facts['In stock now'] === '0.00 Nos' && $mail->facts['Minimum level'] === '25.00 Nos');
     }
+
+    public function test_notices_go_to_every_saved_address(): void
+    {
+        Mail::fake();
+        Setting::put('notification_email', 'ops@example.test, owner@example.test;store@example.test');
+        Setting::put('email_notifications_enabled', '1');
+
+        Notifier::admins('Awaiting approval: Item', 'Bolt was submitted.');
+
+        Mail::assertSent(SystemNotice::class, fn (SystemNotice $mail) => $mail->hasTo('ops@example.test') && $mail->hasTo('owner@example.test') && $mail->hasTo('store@example.test'));
+    }
 }

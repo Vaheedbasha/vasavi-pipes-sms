@@ -17,11 +17,11 @@
             <x-sms.panel title="Notifications" description="In-app (bell) notifications are always on. Email needs a mail provider configured on the server (see Send test email).">
                 <div class="grid gap-4 sm:grid-cols-2">
                     <x-toggle wire:model="notify_low_stock" label="Alert Admins when stock falls to its minimum" class="sm:col-span-2" />
-                    <x-input wire:model="notification_email" type="email" label="Notification email address" />
+                    <x-input wire:model="notification_email" type="text" label="Notification email addresses" hint="Several allowed: separate them with commas (up to 10)." />
                     <div class="flex items-end"><x-toggle wire:model="email_notifications_enabled" label="Also send notifications by email" /></div>
                     <div class="sm:col-span-2">
                         <x-button text="Send test email" icon="envelope" color="secondary" outline wire:click="sendTestEmail" loading="sendTestEmail" />
-                        <p class="mt-1 text-xs text-muted">Sends one message to the saved address, so you can check the server's mail setup.</p>
+                        <p class="mt-1 text-xs text-muted">Sends one message to every saved address, so you can check the server's mail setup.</p>
                     </div>
                 </div>
             </x-sms.panel>

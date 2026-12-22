@@ -187,4 +187,14 @@ class AdminScreensTest extends TestCase
 
         $this->assertGreaterThan(10, Item::count());
     }
+
+    public function test_several_notification_addresses_are_checked_and_saved_as_a_tidy_list(): void
+    {
+        Livewire::test(Settings::class)
+            ->set('notification_email', 'ops@example.test, not-valid')->call('save')->assertHasErrors(['notification_email'])
+            ->set('notification_email', "ops@example.test;  owner@example.test\nops@example.test")->call('save')->assertHasNoErrors();
+
+        $this->assertSame('ops@example.test, owner@example.test', Setting::get('notification_email'));
+        $this->assertSame(['ops@example.test', 'owner@example.test'], Setting::notificationEmails());
+    }
 }

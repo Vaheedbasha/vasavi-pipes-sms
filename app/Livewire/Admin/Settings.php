@@ -67,7 +67,19 @@ class Settings extends Component
             'company_name' => ['required', 'string', 'max:120'],
             'fy_start_month' => ['required', 'integer', 'between:1,12'],
             'notify_low_stock' => ['boolean'],
-            'notification_email' => ['nullable', 'email:rfc', 'max:190'],
+            'notification_email' => ['nullable', 'string', 'max:500', function (string $attribute, mixed $value, \Closure $fail) {
+                $list = Setting::splitEmails((string) $value);
+                if (count($list) > 10) {
+                    $fail('Use at most 10 notification email addresses.');
+                }
+                foreach ($list as $address) {
+                    if (! filter_var($address, FILTER_VALIDATE_EMAIL) || strlen($address) > 190) {
+                        $fail("\"{$address}\" is not a valid email address.");
+
+                        return;
+                    }
+                }
+            }],
             'email_notifications_enabled' => ['boolean'],
             'recycle_retention_days' => ['required', 'integer', 'between:1,365'],
             'backup_retention_days' => ['required', 'integer', 'between:1,365'],
@@ -77,7 +89,8 @@ class Settings extends Component
         $before = Setting::query()->pluck('value', 'key')->all();
 
         Setting::put('company_name', trim($data['company_name']));
-        Setting::put('notification_email', trim((string) $data['notification_email']));
+        // Several addresses are kept as one tidy comma-separated list.
+        Setting::put('notification_email', implode(', ', Setting::splitEmails((string) $data['notification_email'])));
         Setting::put('notify_low_stock', $data['notify_low_stock'] ? '1' : '0');
         Setting::put('email_notifications_enabled', $data['email_notifications_enabled'] ? '1' : '0');
         Setting::put('fy_start_month', (string) $data['fy_start_month']);
@@ -89,22 +102,23 @@ class Settings extends Component
         $this->toast()->success('Settings saved')->send();
     }
 
-    /** Sends one email to the SAVED notification address so the mail setup on the server can be checked. */
+    /** Sends one email to every SAVED notification address so the mail setup on the server can be checked. */
     public function sendTestEmail(): void
     {
         abort_unless(Gate::allows('admin-only'), 403);
 
-        $to = trim((string) Setting::get('notification_email'));
-        if ($to === '') {
-            $this->toast()->warning('Save a notification email address first', 'The test goes to the address saved above.')->send();
+        $addresses = Setting::notificationEmails();
+        $to = implode(', ', $addresses);
+        if ($addresses === []) {
+            $this->toast()->warning('Save a notification email address first', 'The test goes to the addresses saved above.')->send();
 
             return;
         }
 
         try {
-            Mail::to($to)->send(new SystemNotice(
+            Mail::to($addresses)->send(new SystemNotice(
                 'Test email',
-                'If you can read this, email notifications will reach this address.',
+                count($addresses) > 1 ? 'If you can read this, email notifications will reach all the saved addresses.' : 'If you can read this, email notifications will reach this address.',
                 route('sms.admin.settings', absolute: false),
                 'success',
                 ['Sent to' => $to, 'Sent by' => auth()->user()->name, 'Sent on' => now()->format('d M Y H:i')],

@@ -28,6 +28,18 @@ class Setting extends Model
         'company_name' => 'Vasavi Pipes Private Limited',
     ];
 
+    /** The notification addresses: one or several, separated by commas, semicolons, spaces or new lines. @return list<string> */
+    public static function notificationEmails(): array
+    {
+        return self::splitEmails((string) self::get('notification_email'));
+    }
+
+    /** @return list<string> */
+    public static function splitEmails(string $text): array
+    {
+        return array_values(array_unique(array_filter(array_map('trim', preg_split('/[\s,;]+/', $text) ?: []))));
+    }
+
     /** Container binding that holds the settings for the rest of the current request (see stored()). */
     private const MEMO = 'sms.settings.memo';
 

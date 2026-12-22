@@ -360,3 +360,7 @@ List screens no longer have an Actions column. A row is clickable: the name (or 
 ## Universal search (2026-12-19)
 
 The top-bar search (Ctrl K) now finds records as well as pages. After two typed characters it lists, grouped by type: Items (name, code or category), Suppliers (name or code), Inward vouchers (number or invoice number), Outward vouchers (number or requested-by), Opening Stock vouchers (number) and, where the user may open those screens, Categories, Departments and Machines. Visibility follows each screen's own rules (an Operator never sees other people's unapproved records or the Admin-only masters), and results never include money. Choosing a result opens its page (Item Details, supplier page, voucher page, or the master's list already searched).
+
+## Several notification addresses (2026-12-22)
+
+Settings > Notifications accepts more than one email address (up to 10, separated by commas, semicolons or new lines). They are saved as a tidy comma-separated list. Every email notification, low-stock alert and "Send test email" goes to all of them. The existing single address keeps working unchanged.
