@@ -38,7 +38,9 @@ final class AnalyticsFilters
         $machine = $state['machine'] ?? null;
         $machine = ($machine === 'none') ? 'none' : (($machine !== null && $machine !== '') ? (string) (int) $machine : null);
 
-        $compare = collect($state['compare'] ?? [])->map(fn ($v) => (int) $v)->filter()->unique()->values()->take(4)->all();
+        $compare = collect($state['compare'] ?? [])->map(fn ($v) => (int) $v)->filter()->unique()->values();
+        // At most four years are compared; when more are ticked, the four newest stay.
+        $compare = ($compare->count() > 4 ? $compare->sort()->slice(-4) : $compare)->values()->all();
 
         return new self($from, $to, $fy, $int('department'), $machine, $int('category'), $int('item'), $int('supplier'), $int('uom'), $compare);
     }

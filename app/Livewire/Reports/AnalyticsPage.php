@@ -90,7 +90,18 @@ abstract class AnalyticsPage extends Component
             fn ($v) => $v !== null && $v !== '' && $v !== [],
         );
         $this->blankSelectFilters();
+        $this->keepNewestComparedYears();
         $this->resetPage();
+    }
+
+    /** Four financial years is the most a comparison shows; ticking a fifth drops the oldest. */
+    private function keepNewestComparedYears(): void
+    {
+        $years = array_map('strval', (array) ($this->filters['compare'] ?? []));
+        if (count($years) > 4) {
+            sort($years);
+            $this->filters['compare'] = array_slice($years, -4);
+        }
     }
 
     public function updatedSearch(): void

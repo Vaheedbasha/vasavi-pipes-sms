@@ -34,7 +34,8 @@ final class AnalyticsContext
             $period = 'All time';
         }
 
-        $parts = [['label' => 'Period', 'value' => $period]];
+        // When financial years are being compared, that comparison is the period: a single "Period" would contradict it.
+        $parts = $f->compare !== [] ? [] : [['label' => 'Period', 'value' => $period]];
         $add = function (string $label, ?string $value) use (&$parts): void {
             if ($value) {
                 $parts[] = ['label' => $label, 'value' => $value];
@@ -49,7 +50,9 @@ final class AnalyticsContext
         $add('Supplier', $f->supplierId ? Supplier::query()->find($f->supplierId)?->name : null);
         $add('UOM', $f->uomId ? Uom::query()->find($f->uomId)?->name : null);
         if ($f->compare !== []) {
-            $add('Compared', implode(', ', array_map(fn ($y) => FinancialYear::label($y), $f->compare)));
+            $years = $f->compare;
+            sort($years);
+            $add('Compared', implode(', ', array_map(fn ($y) => FinancialYear::label($y), $years)));
         }
 
         return $parts;
@@ -61,7 +64,7 @@ final class AnalyticsContext
         $parts = self::parts($filters);
         $text = implode(' · ', array_map(fn ($p) => "{$p['label']}: {$p['value']}", $parts));
 
-        return count($parts) === 1 ? $text.' · all departments, machines, categories and items' : $text;
+        return array_diff(array_column($parts, 'label'), ['Period', 'Compared']) === [] ? $text.' · all departments, machines, categories and items' : $text;
     }
 
     /** Short filename fragment, e.g. "itm-0007_fy-2026-27". @param  array<string, mixed>  $filters */

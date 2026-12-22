@@ -4,6 +4,7 @@ namespace Tests\Feature\Reports;
 
 use App\Livewire\Home;
 use App\Livewire\Reports\ConsumptionAnalysis;
+use App\Livewire\Reports\FinancialYearComparison;
 use App\Models\Category;
 use App\Models\Department;
 use App\Models\InwardTransaction;
@@ -15,6 +16,8 @@ use App\Models\Supplier;
 use App\Models\Uom;
 use App\Models\User;
 use App\Reports\Analytics\AnalyticsReport;
+use App\Services\Analytics\AnalyticsContext;
+use App\Services\Analytics\AnalyticsFilters;
 use App\Services\InwardService;
 use App\Services\OpeningStockService;
 use App\Services\OutwardService;
@@ -193,6 +196,21 @@ class ChartFiltersTest extends TestCase
             $this->assertStringNotContainsString('currency', $json);
             $this->assertStringNotContainsString('₹', $json);
         }
+    }
+
+    public function test_comparing_years_keeps_the_four_newest_ticks_and_the_labels_say_so(): void
+    {
+        $this->actingAs($this->admin);
+        $current = FinancialYear::current();
+        $years = array_map('strval', range($current - 5, $current));
+
+        $c = Livewire::test(FinancialYearComparison::class)->set('filters.compare', $years);
+        $this->assertSame(array_slice($years, -4), array_values($c->get('filters.compare')));
+        $c->assertViewHas('kpis', fn ($k) => count($k) === 4)->assertDontSee('Period: FY');
+
+        $f = AnalyticsFilters::fromArray(['compare' => [$current, $current - 2]]);
+        $this->assertSame([$current, $current - 2], $f->compare);
+        $this->assertStringContainsString('Compared: '.FinancialYear::label($current - 2).', '.FinancialYear::label($current), AnalyticsContext::line(['compare' => [(string) $current, (string) ($current - 2)]]));
     }
 
     public function test_the_report_page_shows_the_scope_of_each_chart(): void
