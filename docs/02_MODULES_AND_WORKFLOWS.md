@@ -364,3 +364,7 @@ The top-bar search (Ctrl K) now finds records as well as pages. After two typed 
 ## Several notification addresses (2026-12-22)
 
 Settings > Notifications accepts more than one email address (up to 10, separated by commas, semicolons or new lines). They are saved as a tidy comma-separated list. Every email notification, low-stock alert and "Send test email" goes to all of them. The existing single address keeps working unchanged.
+
+## Item Details list: table, low-stock filter and export (2026-12-22)
+
+The Item Details list is a table: Sl no, Item name, Item code, Category, Price per item (Admin only), UOM, Qty, Value (Admin only) and Min stock. Qty shows a red badge when it is equal to or below the item's minimum stock. The filters read Category, Item, Supplier, and a toggle "Equal to or below minimum stock" narrows the list to low items. Export (Excel or PDF, current filters or all) has the same columns; a Stores Operator's file never contains price or value. Clicking a row opens the item.

@@ -20,6 +20,7 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
+use PhpOffice\PhpSpreadsheet\IOFactory;
 use Tests\TestCase;
 
 class ItemDetailsTest extends TestCase
@@ -281,5 +282,43 @@ class ItemDetailsTest extends TestCase
         $page->call('setRange', 'all');
         $this->assertSame('all', $page->viewData('mode'));
         $page->assertSet('range', '');
+    }
+
+    private function sheetOf(mixed $page): array
+    {
+        $path = tempnam(sys_get_temp_dir(), 'x').'.xlsx';
+        file_put_contents($path, base64_decode($page->effects['download']['content']));
+        $rows = array_slice(IOFactory::load($path)->getActiveSheet()->toArray(null, true, false), 3);
+        @unlink($path);
+
+        return $rows;
+    }
+
+    public function test_the_list_filters_to_items_at_or_below_minimum_stock_and_exports_the_same_rows(): void
+    {
+        $this->move('2026-04-05', 20, 0); // Bearing: 20 in stock, minimum 50 -> low
+        Item::create(['name' => 'Fuse', 'category_id' => $this->item->category_id, 'uom_id' => $this->item->uom_id, 'min_stock' => 0]);
+
+        $page = Livewire::test(ItemDetails::class)->assertSee('Bearing')->assertSee('Fuse')->assertSee('Price per item')->assertSee('Min stock')
+            ->set('low', true)->assertSee('Bearing')->assertDontSee('Fuse');
+
+        $page->call('exportExcel', 'filtered')->assertFileDownloaded();
+        $rows = $this->sheetOf($page);
+
+        $this->assertSame(['Sl. No', 'Item name', 'Item code', 'Category', 'Price per item', 'UOM', 'Qty', 'Value', 'Min stock'], $rows[0]);
+        $this->assertCount(2, $rows); // header + Bearing only
+        $this->assertSame([1, 'Bearing'], [(int) $rows[1][0], $rows[1][1]]);
+        $this->assertEquals([20, 50], [$rows[1][6], $rows[1][8]]);
+    }
+
+    public function test_an_operator_sees_and_exports_the_list_without_price_or_value(): void
+    {
+        $this->item->forceFill(['status' => 'approved'])->save();
+        $this->actingAs(User::factory()->create());
+
+        $page = Livewire::test(ItemDetails::class)->assertSee('Bearing')->assertSee('Min stock')->assertDontSee('Price per item')->assertDontSee('Value');
+        $page->call('exportExcel', 'all')->assertFileDownloaded();
+
+        $this->assertSame(['Sl. No', 'Item name', 'Item code', 'Category', 'UOM', 'Qty', 'Min stock'], $this->sheetOf($page)[0]);
     }
 }

@@ -24,6 +24,8 @@ class ItemDetailsPopup extends ItemDetails
 
     public string $to = '';
 
+    public bool $low = false;
+
     protected function embedded(): bool
     {
         return true;

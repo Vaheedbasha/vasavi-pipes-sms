@@ -28,40 +28,66 @@
                     <option value="{{ $c->id }}">{{ $c->name }}</option>
                 @endforeach
             </x-select.native>
-            <x-select.styled wire:model.live="supplier" label="Supplier" searchable :options="$supplierOptions" select="label:label|value:value" placeholder="All suppliers" />
         @endunless
         <div wire:key="item-picker-{{ $category }}-{{ $supplier }}">
             <x-select.styled wire:model.live="item" label="Item" searchable :options="$itemOptions" select="label:label|value:value" placeholder="Search by name or code" />
         </div>
+        @unless ($record)
+            <x-select.styled wire:model.live="supplier" label="Supplier" searchable :options="$supplierOptions" select="label:label|value:value" placeholder="All suppliers" />
+        @endunless
     </div>
 
     @if (! $record)
+        <div class="mb-3 flex flex-wrap items-center justify-between gap-3">
+            <x-toggle wire:model.live="low" label="Equal to or below minimum stock" />
+            <x-sms.export-menu />
+        </div>
+
         <x-sms.panel flush :title="$list->total().' '.\Illuminate\Support\Str::plural('item', $list->total())">
-            <ul class="divide-y divide-line">
-                @forelse ($list as $row)
-                    @php $low = (float) ($row->balance?->quantity ?? 0) <= (float) $row->min_stock && (float) $row->min_stock > 0; @endphp
-                    <li wire:key="row-{{ $row->id }}">
-                        <a href="{{ route('sms.stock.item-details', array_filter(['category' => $category, 'item' => $row->id])) }}" wire:navigate
-                           class="flex items-center gap-3 px-4 py-2.5 hover:bg-surface-2">
-                            @if ($url = ItemPhoto::url($row))
-                                <img src="{{ $url }}" alt="" loading="lazy" class="size-11 shrink-0 rounded-md border border-line object-cover">
-                            @else
-                                <span class="flex size-11 shrink-0 items-center justify-center rounded-md border border-line bg-surface-2 text-muted"><x-icon name="cube" class="size-5" /></span>
-                            @endif
-                            <span class="min-w-0 flex-1">
-                                <span class="block truncate text-sm font-medium text-ink">{{ $row->name }}</span>
-                                <span class="block truncate text-xs text-muted"><span class="font-mono">{{ $row->code }}</span> · {{ $row->category?->name }}</span>
-                            </span>
-                            <span class="shrink-0 text-right text-sm tabular-nums">
-                                <span @class(['font-medium', 'text-danger' => $low, 'text-ink' => ! $low])>{{ $qty($row->balance?->quantity ?? 0) }}</span>
-                                <span class="text-xs text-muted">{{ $row->uom?->name }}</span>
-                            </span>
-                        </a>
-                    </li>
-                @empty
-                    <li class="px-4 py-10 text-center text-sm text-muted">No items here yet.</li>
-                @endforelse
-            </ul>
+            <div class="sms-scroll overflow-x-auto">
+                <style>@media (max-width: 639px) { .item-list-table td:nth-child(1)::before { content: "Sl no" } .item-list-table td:nth-child(2)::before { content: "Item name" } .item-list-table td:nth-child(3)::before { content: "Item code" } .item-list-table td:nth-child(4)::before { content: "Category" } @if ($admin).item-list-table td.col-price::before { content: "Price per item" } .item-list-table td.col-value::before { content: "Value" } @endif.item-list-table td.col-uom::before { content: "UOM" } .item-list-table td.col-qty::before { content: "Qty" } .item-list-table td.col-min::before { content: "Min stock" } }</style>
+                <table class="sms-stack sms-card-table item-list-table w-full text-sm sm:min-w-[48rem]">
+                    <thead class="border-b border-line bg-surface-2/60 text-xs uppercase tracking-wide text-muted">
+                        <tr>
+                            <th scope="col" class="px-3 py-2 text-left font-medium">Sl no</th>
+                            <th scope="col" class="px-3 py-2 text-left font-medium">Item name</th>
+                            <th scope="col" class="px-3 py-2 text-left font-medium">Item code</th>
+                            <th scope="col" class="px-3 py-2 text-left font-medium">Category</th>
+                            @if ($admin)<th scope="col" class="px-3 py-2 text-right font-medium">Price per item</th>@endif
+                            <th scope="col" class="px-3 py-2 text-left font-medium">UOM</th>
+                            <th scope="col" class="px-3 py-2 text-right font-medium">Qty</th>
+                            @if ($admin)<th scope="col" class="px-3 py-2 text-right font-medium">Value</th>@endif
+                            <th scope="col" class="px-3 py-2 text-right font-medium">Min stock</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-line text-ink">
+                        @forelse ($list as $row)
+                            @php $isLow = (float) ($row->balance?->quantity ?? 0) <= (float) $row->min_stock && (float) $row->min_stock > 0; @endphp
+                            <x-sms.row wire:key="row-{{ $row->id }}">
+                                <td class="px-3 py-2.5 text-muted">{{ $list->firstItem() + $loop->index }}</td>
+                                <td class="px-3 py-2.5 font-medium">
+                                    <a href="{{ route('sms.stock.item-details', array_filter(['category' => $category, 'item' => $row->id])) }}" wire:navigate data-row-open class="hover:underline">{{ $row->name }}</a>
+                                </td>
+                                <td class="whitespace-nowrap px-3 py-2.5 font-mono text-xs">{{ $row->code }}</td>
+                                <td class="px-3 py-2.5">{{ $row->category?->name }}</td>
+                                @if ($admin)<td class="col-price whitespace-nowrap px-3 py-2.5 text-right tabular-nums">₹{{ number_format((float) ($row->balance?->wac ?? 0), 2) }}</td>@endif
+                                <td class="col-uom px-3 py-2.5">{{ $row->uom?->name }}</td>
+                                <td class="col-qty px-3 py-2.5 text-right tabular-nums">
+                                    @if ($isLow)
+                                        <x-badge :text="$qty($row->balance?->quantity ?? 0)" color="red" light sm />
+                                    @else
+                                        {{ $qty($row->balance?->quantity ?? 0) }}
+                                    @endif
+                                </td>
+                                @if ($admin)<td class="col-value whitespace-nowrap px-3 py-2.5 text-right tabular-nums">₹{{ number_format((float) ($row->balance?->stock_value ?? 0), 2) }}</td>@endif
+                                <td class="col-min px-3 py-2.5 text-right tabular-nums text-muted">{{ $qty($row->min_stock) }}</td>
+                            </x-sms.row>
+                        @empty
+                            <tr><td colspan="9" class="px-4 py-10 text-center text-sm text-muted">No items match these choices.</td></tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
             @if ($list->hasPages())
                 <div class="border-t border-line px-4 py-3">{{ $list->links() }}</div>
             @endif

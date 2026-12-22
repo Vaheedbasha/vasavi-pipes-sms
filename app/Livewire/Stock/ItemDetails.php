@@ -9,6 +9,8 @@ use App\Models\OpeningStock;
 use App\Models\OutwardVoucher;
 use App\Models\StockMovement;
 use App\Models\Supplier;
+use App\Reports\ItemStockListReport;
+use App\Services\Exports\TableExporter;
 use App\Support\FinancialYear;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\View\View;
@@ -24,6 +26,7 @@ use Livewire\Attributes\Title;
 use Livewire\Attributes\Url;
 use Livewire\Component;
 use Livewire\WithPagination;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
  * Stock Management > Item Details: everything about one item (card, stock card for a date range, graphs), or the list
@@ -44,6 +47,10 @@ class ItemDetails extends Component
 
     #[Url]
     public ?string $supplier = '';
+
+    /** List view only: show items at or below their minimum stock. */
+    #[Url]
+    public bool $low = false;
 
     /** '' = all data (the default), or fy (this financial year) | last | custom. */
     #[Url]
@@ -166,6 +173,11 @@ class ItemDetails extends Component
     #[On('stock-changed')]
     public function stockChanged(): void {}
 
+    public function updatedLow(): void
+    {
+        $this->resetPage();
+    }
+
     public function updatedCategory(): void
     {
         if ($this->item !== '' && $this->category !== '' && ! $this->items()->whereKey((int) $this->item)->exists()) {
@@ -180,7 +192,7 @@ class ItemDetails extends Component
 
         // Closing the item returns to the plain list: the category and supplier were only set by opening it.
         if ($this->item === '') {
-            $this->reset('category', 'supplier');
+            $this->reset('category', 'supplier', 'low');
             $this->resetPage();
 
             return;
@@ -253,6 +265,8 @@ class ItemDetails extends Component
     private function items(): Builder
     {
         return Item::query()->visibleTo(Auth::user())
+            ->when($this->low, fn (Builder $q) => $q->where('items.min_stock', '>', 0)
+                ->whereRaw('COALESCE((SELECT quantity FROM item_balances WHERE item_balances.item_id = items.id), 0) <= items.min_stock'))
             ->when($this->category !== '', fn (Builder $q) => $q->where('category_id', (int) $this->category))
             ->when($this->supplier !== '', fn (Builder $q) => $q->whereIn('items.id', DB::table('inward_lines as l')
                 ->join('inward_transactions as t', 't.id', '=', 'l.inward_transaction_id')
@@ -422,6 +436,45 @@ class ItemDetails extends Component
             ->orderByDesc('last_date')->get();
     }
 
+    public function exportExcel(string $scope = 'filtered'): StreamedResponse
+    {
+        return $this->downloadList('xlsx', $scope);
+    }
+
+    public function exportPdf(string $scope = 'filtered'): StreamedResponse
+    {
+        return $this->downloadList('pdf', $scope);
+    }
+
+    /** The item list as a file, following the Category / Supplier / low-stock choices on screen. */
+    private function downloadList(string $format, string $scope): StreamedResponse
+    {
+        Gate::authorize('viewAny', Item::class);
+
+        $filtered = $scope !== 'all';
+        $parts = [];
+        if ($filtered && ctype_digit($this->category)) {
+            $parts[] = 'Category: '.(Category::find((int) $this->category)?->name ?? '?');
+        }
+        if ($filtered && ctype_digit((string) $this->supplier)) {
+            $parts[] = 'Supplier: '.(Supplier::find((int) $this->supplier)?->name ?? '?');
+        }
+        if ($filtered && $this->low) {
+            $parts[] = 'Equal to or below minimum stock';
+        }
+
+        $file = TableExporter::export(
+            new ItemStockListReport(Auth::user()), Auth::user(), $format,
+            $filtered ? ['category_id' => $this->category !== '' ? $this->category : null, 'supplier_id' => $this->supplier !== '' ? $this->supplier : null, 'low_stock' => $this->low] : [],
+            null, $filtered ? 'filtered' : 'all', $parts === [] ? 'none (all records)' : implode('; ', $parts),
+        );
+
+        return response()->streamDownload(function () use ($file) {
+            readfile($file['path']);
+            @unlink($file['path']);
+        }, $file['filename'], ['Content-Type' => $file['mime']]);
+    }
+
     public function render(): View
     {
         $user = Auth::user();
@@ -477,7 +530,7 @@ class ItemDetails extends Component
 
         if (! $record) {
             return view('livewire.stock.item-details', $data + [
-                'list' => $this->items()->with(['category:id,name', 'uom:id,name', 'balance:item_id,quantity'])->orderBy('name')->paginate(25),
+                'list' => $this->items()->with(['category:id,name', 'uom:id,name', 'balance' => fn ($q) => $admin ? $q : $q->select('item_id', 'quantity')])->orderBy('name')->paginate(25),
             ]);
         }
 
