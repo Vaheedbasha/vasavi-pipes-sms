@@ -38,7 +38,7 @@ class InwardAnalysisReport extends AnalyticsReport
     {
         $k = (new InwardAnalytics($user))->kpis($f);
         $out = [];
-        if ($user->isAdmin()) {
+        if ($user->canSeeMoney()) {
             $out[] = ['label' => 'Value received', 'value' => $this->money($k['value']), 'note' => 'Posted inward in the period'];
         }
 
@@ -51,7 +51,7 @@ class InwardAnalysisReport extends AnalyticsReport
 
     public function charts(User $user, AnalyticsFilters $f): array
     {
-        $admin = $user->isAdmin();
+        $admin = $user->canSeeMoney();
         $svc = new InwardAnalytics($user);
         [$uomId, $uom] = $this->quantityUom($svc->uomOptions($f), $f);
         $mf = $admin ? $f : $f->withUom($uomId);

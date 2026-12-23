@@ -60,7 +60,7 @@ class OutwardShow extends Component
 
     public function render(): View
     {
-        $admin = Auth::user()?->isAdmin() ?? false;
+        $admin = Auth::user()?->canSeeMoney() ?? false;
 
         $voucher = OutwardVoucher::query()->with(['department:id,code,name', 'creator:id,name', 'poster:id,name'])->findOrFail($this->voucherId);
         // Operators get the quantity only; cost and value are never loaded for them.

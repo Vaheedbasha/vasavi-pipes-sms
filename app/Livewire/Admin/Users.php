@@ -2,8 +2,8 @@
 
 namespace App\Livewire\Admin;
 
-use App\Enums\Role;
 use App\Livewire\Concerns\HasDataTable;
+use App\Models\AccessRole;
 use App\Models\User;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
@@ -57,8 +57,13 @@ class Users extends Component
 
     protected function tableQuery(): Builder
     {
-        return User::query()
-            ->when($this->filter('role'), fn (Builder $q, $v) => $q->where('role', $v))
+        return User::query()->with('accessRole:id,name,slug')
+            ->when($this->filter('role'), function (Builder $q, $v) {
+                $slug = AccessRole::query()->whereKey($v)->value('slug');
+                // Users never given a role explicitly count as the built-in role matching their base kind.
+                $q->where(fn (Builder $w) => $w->where('access_role_id', $v)
+                    ->orWhere(fn (Builder $n) => $n->whereNull('access_role_id')->where('role', $slug === AccessRole::ADMIN ? 'admin' : 'stores_operator')->when(! in_array($slug, [AccessRole::ADMIN, AccessRole::OPERATOR], true), fn ($x) => $x->whereRaw('1 = 0'))));
+            })
             ->when($this->filter('status'), fn (Builder $q, $v) => $q->where('is_active', $v === 'active'));
     }
 
@@ -92,10 +97,10 @@ class Users extends Component
         $data = $this->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email:rfc', 'max:255', Rule::unique('users', 'email')],
-            'role' => ['required', Rule::in(array_keys(Role::options()))],
+            'role' => ['required', Rule::exists('access_roles', 'id')],
         ], attributes: ['email' => 'login email', 'role' => 'access (role)']);
 
-        [$user, $password] = User::provision(trim($data['name']), strtolower(trim($data['email'])), Role::from($data['role']));
+        [$user, $password] = User::provision(trim($data['name']), strtolower(trim($data['email'])), AccessRole::findOrFail((int) $data['role']));
 
         $this->createOpen = false;
         $this->announce($user, $password, 'User created');
@@ -121,7 +126,7 @@ class Users extends Component
 
         $this->viewOpen = false;
         $this->roleUserId = $user->id;
-        $this->newRole = $user->role->value;
+        $this->newRole = (string) $user->effectiveAccessRole()->id;
         $this->resetValidation();
         $this->roleOpen = true;
     }
@@ -130,18 +135,18 @@ class Users extends Component
     {
         $user = User::findOrFail($this->roleUserId);
         Gate::authorize('update', $user);
-        $this->validate(['newRole' => ['required', Rule::in(array_keys(Role::options()))]], attributes: ['newRole' => 'role']);
+        $this->validate(['newRole' => ['required', Rule::exists('access_roles', 'id')]], attributes: ['newRole' => 'role']);
 
-        $role = Role::from($this->newRole);
-        if ($role !== $user->role) {
+        $role = AccessRole::findOrFail((int) $this->newRole);
+        if ($role->id !== $user->effectiveAccessRole()->id) {
             if ($reason = $user->adminChangeBlockedFor(Auth::user())) {
                 $this->addError('newRole', $reason);
 
                 return;
             }
 
-            $user->changeRole($role);
-            $this->toast()->success('Role updated', "{$user->name} is now {$role->label()}.")->send();
+            $user->assignAccessRole($role);
+            $this->toast()->success('Role updated', "{$user->name} is now {$role->name}.")->send();
         }
 
         $this->roleOpen = false;
@@ -234,13 +239,13 @@ class Users extends Component
     public function render(): View
     {
         $chips = collect([
-            $this->filter('role') ? ['label' => 'Role: '.(Role::tryFrom((string) $this->filter('role'))?->label() ?? $this->filter('role')), 'clear' => 'role'] : null,
+            $this->filter('role') ? ['label' => 'Role: '.(AccessRole::query()->whereKey($this->filter('role'))->value('name') ?? $this->filter('role')), 'clear' => 'role'] : null,
             $this->filter('status') ? ['label' => 'Status: '.ucfirst((string) $this->filter('status')), 'clear' => 'status'] : null,
         ])->filter()->values()->all();
 
         return view('livewire.admin.users', [
             'rows' => $this->rows(),
-            'roles' => Role::options(),
+            'roles' => AccessRole::query()->orderByDesc('is_system')->orderBy('name')->pluck('name', 'id')->all(),
             'chips' => $chips,
             'me' => Auth::id(),
         ]);

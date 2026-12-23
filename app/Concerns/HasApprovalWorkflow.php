@@ -67,7 +67,9 @@ trait HasApprovalWorkflow
     /** Admin sees all; Operators see approved records plus their own submissions. */
     public function scopeVisibleTo(Builder $query, ?User $user): Builder
     {
-        if ($user?->isAdmin()) {
+        // Admin, and anyone whose role can approve or edit these records, sees all of them.
+        $table = (new static)->getTable();
+        if ($user?->isAdmin() || $user?->hasPermission($table.'.approve') || $user?->hasPermission($table.'.edit')) {
             return $query;
         }
 
@@ -135,8 +137,8 @@ trait HasApprovalWorkflow
 
     private function ensurePendingAndAdmin(User $actor): void
     {
-        if (! $actor->isAdmin()) {
-            throw new LogicException('Only an Admin can approve or reject.');
+        if (! $actor->hasPermission($this->getTable().'.approve')) {
+            throw new LogicException('Your role cannot approve or reject this kind of record.');
         }
 
         if ($this->status !== ApprovalStatus::PendingApproval) {

@@ -65,7 +65,7 @@ class StockLedger extends Component
             ->when($this->filter('to'), fn (Builder $q, $v) => $q->whereDate('transaction_date', '<=', $v));
 
         // Operators: an explicit column list, so cost and value data never leave the database.
-        return Auth::user()?->isAdmin() ? $query : $query->select([
+        return Auth::user()?->canSeeMoney() ? $query : $query->select([
             'id', 'item_id', 'movement_type', 'source_type', 'source_id', 'transaction_date',
             'entered_at', 'quantity_in', 'quantity_out', 'balance_after', 'created_by', 'reason',
         ]);
@@ -102,7 +102,7 @@ class StockLedger extends Component
             'chips' => $chips,
             'items' => $items,
             'types' => MovementType::cases(),
-            'admin' => Auth::user()?->isAdmin() ?? false,
+            'admin' => Auth::user()?->canSeeMoney() ?? false,
         ]);
     }
 }

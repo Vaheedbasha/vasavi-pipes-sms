@@ -6,6 +6,7 @@ use App\Http\Controllers\ItemPhotoController;
 use App\Http\Controllers\ThemePreferenceController;
 use App\Livewire\Admin\AuditTrail;
 use App\Livewire\Admin\RecycleBinPage;
+use App\Livewire\Admin\Roles;
 use App\Livewire\Admin\Settings;
 use App\Livewire\Admin\Users;
 use App\Livewire\Auth\ChangePassword;
@@ -94,7 +95,7 @@ Route::prefix('app')->name('sms.')->group(function () {
         Route::redirect('/cost-centre/consumption', '/app/reports/consumption');
 
         // Reports: four analytical pages for both roles. Money is produced for Admin only (the services never select it for others).
-        Route::prefix('reports')->name('reports.')->group(function () {
+        Route::prefix('reports')->name('reports.')->middleware('can:reports.view')->group(function () {
             Route::get('/stock', StockAnalysis::class)->name('stock');
             Route::get('/inward', InwardAnalysis::class)->name('inward');
             Route::get('/consumption', ConsumptionAnalysis::class)->name('consumption');
@@ -104,6 +105,7 @@ Route::prefix('app')->name('sms.')->group(function () {
         // Administration & Control (Admin only; each screen also authorises through its policy).
         Route::prefix('admin')->name('admin.')->middleware('can:admin-only')->group(function () {
             Route::get('/users', Users::class)->name('users');
+            Route::get('/roles', Roles::class)->name('roles');
             Route::get('/audit-trail', AuditTrail::class)->name('audit');
             Route::get('/recycle-bin', RecycleBinPage::class)->name('recycle');
             Route::get('/settings', Settings::class)->name('settings');

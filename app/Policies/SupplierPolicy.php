@@ -2,4 +2,10 @@
 
 namespace App\Policies;
 
-class SupplierPolicy extends ApprovalMasterPolicy {}
+class SupplierPolicy extends ApprovalMasterPolicy
+{
+    protected function module(): string
+    {
+        return 'suppliers';
+    }
+}

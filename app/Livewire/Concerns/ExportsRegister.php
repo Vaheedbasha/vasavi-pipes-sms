@@ -41,6 +41,7 @@ trait ExportsRegister
     private function downloadRegister(string $format, string $scope): StreamedResponse
     {
         Gate::authorize('viewAny', $this->exportModel());
+        Gate::authorize('export', $this->exportModel());
 
         $scope = $scope === 'all' ? 'all' : 'filtered';
         $filtered = $scope === 'filtered';

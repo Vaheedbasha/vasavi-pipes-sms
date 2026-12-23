@@ -22,7 +22,7 @@ The system is intended for factory stores operations and management. It is not a
 
 ## 3. User roles
 
-V1 has exactly two roles:
+V1 has two built-in roles, and an Admin can create further custom roles with chosen permissions (decision 2026-12-23, see `docs/04` section 1A). The two built-in roles are:
 
 ### Admin
 

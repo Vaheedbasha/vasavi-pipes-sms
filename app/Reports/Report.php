@@ -49,7 +49,7 @@ abstract class Report
 
     public function availableTo(User $user): bool
     {
-        return ! $this->adminOnly() || $user->isAdmin();
+        return ! $this->adminOnly() || $user->canSeeMoney();
     }
 
     /** @return array<string, array{label: string, type: string, sortable: bool, searchable: bool}> */
@@ -59,7 +59,7 @@ abstract class Report
 
         $columns = [];
         foreach ($this->definitions() as $key => $def) {
-            if (($def['admin'] ?? false) && ! $user->isAdmin()) {
+            if (($def['admin'] ?? false) && ! $user->canSeeMoney()) {
                 continue;
             }
 

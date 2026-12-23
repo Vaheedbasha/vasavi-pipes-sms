@@ -36,7 +36,7 @@ class ConsumptionAnalysisReport extends AnalyticsReport
     {
         $k = (new ConsumptionAnalytics($user))->kpis($f);
 
-        if ($user->isAdmin()) {
+        if ($user->canSeeMoney()) {
             return [
                 ['label' => 'Consumption (Outward value)', 'value' => $this->money($k['net_value']), 'note' => $f->describe()],
                 ['label' => 'Outward vouchers', 'value' => (string) $k['vouchers'], 'note' => $k['departments'].' '.Str::plural('department', $k['departments']).' · '.$k['items'].' '.Str::plural('item', $k['items'])],
@@ -54,7 +54,7 @@ class ConsumptionAnalysisReport extends AnalyticsReport
 
     public function charts(User $user, AnalyticsFilters $f): array
     {
-        $admin = $user->isAdmin();
+        $admin = $user->canSeeMoney();
         $svc = new ConsumptionAnalytics($user);
         [$uomId, $uom] = $this->quantityUom($svc->uomOptions($f), $f);
         $mf = $admin ? $f : $f->withUom($uomId);
@@ -131,7 +131,7 @@ class ConsumptionAnalysisReport extends AnalyticsReport
             ['key' => 'net_qty', 'label' => 'Net qty', 'type' => 'qty', 'sortable' => true],
         ];
 
-        if ($user->isAdmin()) {
+        if ($user->canSeeMoney()) {
             $cols[] = ['key' => 'outward_value', 'label' => 'Issued value', 'type' => 'money', 'sortable' => true];
             $cols[] = ['key' => 'net_value', 'label' => 'Net value', 'type' => 'money', 'sortable' => true];
         }

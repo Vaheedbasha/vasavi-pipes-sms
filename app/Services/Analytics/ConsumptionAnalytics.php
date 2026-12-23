@@ -34,14 +34,14 @@ class ConsumptionAnalytics
 
     public function __construct(private readonly User $user) {}
 
-    public function isAdmin(): bool
+    public function seesMoney(): bool
     {
-        return $this->user->isAdmin();
+        return $this->user->canSeeMoney();
     }
 
     private function base(AnalyticsFilters $f): Builder
     {
-        $money = $this->isAdmin();
+        $money = $this->seesMoney();
 
         $out = DB::table('outward_lines as l')
             ->join('outward_vouchers as v', 'v.id', '=', 'l.outward_voucher_id')
@@ -82,7 +82,7 @@ class ConsumptionAnalytics
         }
 
         [$key, $label, $groupBy] = self::GROUPS[$group];
-        $money = $this->isAdmin();
+        $money = $this->seesMoney();
 
         $q = $this->base($f)->selectRaw("{$key} AS gkey, {$label} AS glabel, ".($group === 'item' ? 'u.name AS uom, ' : "'' AS uom, ")
             .'SUM(x.oq) AS oq, SUM(x.rq) AS rq, SUM(x.ov) AS ov, SUM(x.rv) AS rv')
@@ -142,7 +142,7 @@ class ConsumptionAnalytics
         $t = $this->base($f)->selectRaw('COUNT(DISTINCT x.vid) AS vouchers, COUNT(DISTINCT x.department_id) AS depts, COUNT(DISTINCT x.item_id) AS items, SUM(x.ov) AS ov, SUM(x.rv) AS rv, SUM(x.oq) AS oq')->first();
 
         $out = ['vouchers' => (int) $t->vouchers, 'departments' => (int) $t->depts, 'items' => (int) $t->items];
-        if ($this->isAdmin()) {
+        if ($this->seesMoney()) {
             $out += [
                 'outward_value' => bcadd((string) $t->ov, '0', 2),
                 'return_value' => bcadd((string) $t->rv, '0', 2),
@@ -166,7 +166,7 @@ class ConsumptionAnalytics
             'return_qty' => 'SUM(x.rq)',
             'net_qty' => 'SUM(x.oq) - SUM(x.rq)',
         ];
-        if ($this->isAdmin()) {
+        if ($this->seesMoney()) {
             $cols += ['outward_value' => 'SUM(x.ov)', 'return_value' => 'SUM(x.rv)', 'net_value' => 'SUM(x.ov) - SUM(x.rv)'];
         }
 
@@ -195,7 +195,7 @@ class ConsumptionAnalytics
 
         isset($cols[$sort])
             ? $q->orderByRaw("`{$sort}` ".(strtolower($dir) === 'desc' ? 'DESC' : 'ASC'))
-            : $q->orderByRaw($this->isAdmin() ? '`net_value` DESC' : '`net_qty` DESC');
+            : $q->orderByRaw($this->seesMoney() ? '`net_value` DESC' : '`net_qty` DESC');
 
         return $q;
     }

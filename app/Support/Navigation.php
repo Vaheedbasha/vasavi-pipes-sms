@@ -36,7 +36,7 @@ class Navigation
             $items = [];
 
             foreach ($group['items'] as $item) {
-                if (! self::allowed($user, $item['can'] ?? null)) {
+                if (! self::allowed($user, $item['can'] ?? null) || ! self::allowed($user, $item['also'] ?? null)) {
                     continue;
                 }
 
@@ -77,6 +77,10 @@ class Navigation
             return $user->isAdmin();
         }
 
+        if (is_string($can)) {
+            return Gate::forUser($user)->allows($can);
+        }
+
         return Gate::forUser($user)->allows($can[0], $can[1]);
     }
 
@@ -84,10 +88,10 @@ class Navigation
     {
         return [
             ['label' => 'Dashboard', 'icon' => 'home', 'items' => [
-                ['label' => 'Dashboard', 'icon' => 'home', 'route' => 'sms.home'],
+                ['label' => 'Dashboard', 'icon' => 'home', 'route' => 'sms.home', 'can' => 'dashboard.view'],
             ]],
             ['label' => 'Stock Management', 'icon' => 'archive-box', 'items' => [
-                ['label' => 'Item Details', 'icon' => 'magnifying-glass', 'route' => 'sms.stock.item-details', 'can' => ['viewAny', Item::class]],
+                ['label' => 'Item Details', 'icon' => 'magnifying-glass', 'route' => 'sms.stock.item-details', 'can' => ['viewAny', Item::class], 'also' => ['viewAny', StockMovement::class]],
                 ['label' => 'Opening Stock', 'icon' => 'flag', 'route' => 'sms.stock.opening', 'can' => ['viewAny', OpeningStock::class]],
                 ['label' => 'Inward', 'icon' => 'arrow-down-tray', 'route' => 'sms.stock.inward', 'can' => ['viewAny', InwardTransaction::class]],
                 ['label' => 'Outward', 'icon' => 'arrow-up-tray', 'route' => 'sms.stock.outward', 'can' => ['viewAny', OutwardVoucher::class]],
@@ -102,13 +106,14 @@ class Navigation
                 ['label' => 'Items', 'icon' => 'cube', 'route' => 'sms.masters.items', 'can' => ['viewAny', Item::class]],
             ]],
             ['label' => 'Reports', 'icon' => 'chart-bar', 'items' => [
-                ['label' => 'Stock Analysis', 'icon' => 'chart-bar', 'route' => 'sms.reports.stock'],
-                ['label' => 'Inward Analysis', 'icon' => 'chart-bar', 'route' => 'sms.reports.inward'],
-                ['label' => 'Consumption Analysis', 'icon' => 'chart-bar', 'route' => 'sms.reports.consumption'],
-                ['label' => 'Financial Year Comparison', 'icon' => 'chart-bar', 'route' => 'sms.reports.financial-year'],
+                ['label' => 'Stock Analysis', 'icon' => 'chart-bar', 'route' => 'sms.reports.stock', 'can' => 'reports.view'],
+                ['label' => 'Inward Analysis', 'icon' => 'chart-bar', 'route' => 'sms.reports.inward', 'can' => 'reports.view'],
+                ['label' => 'Consumption Analysis', 'icon' => 'chart-bar', 'route' => 'sms.reports.consumption', 'can' => 'reports.view'],
+                ['label' => 'Financial Year Comparison', 'icon' => 'chart-bar', 'route' => 'sms.reports.financial-year', 'can' => 'reports.view'],
             ]],
             ['label' => 'Administration & Control', 'icon' => 'shield-check', 'items' => [
                 ['label' => 'Users', 'icon' => 'users', 'route' => 'sms.admin.users', 'can' => ['viewAny', User::class]],
+                ['label' => 'Roles', 'icon' => 'key', 'route' => 'sms.admin.roles', 'can' => 'admin'],
                 ['label' => 'Audit Trail', 'icon' => 'clock', 'route' => 'sms.admin.audit', 'can' => ['viewAny', AuditLog::class]],
                 ['label' => 'Recycle Bin', 'icon' => 'trash', 'route' => 'sms.admin.recycle', 'can' => ['viewAny', RecycleBinItem::class]],
                 ['label' => 'Settings', 'icon' => 'cog-6-tooth', 'route' => 'sms.admin.settings', 'can' => 'admin'],

@@ -16,9 +16,9 @@ class StockAnalytics
 {
     public function __construct(private readonly User $user) {}
 
-    public function isAdmin(): bool
+    public function seesMoney(): bool
     {
-        return $this->user->isAdmin();
+        return $this->user->canSeeMoney();
     }
 
     private function items(AnalyticsFilters $f): Builder
@@ -36,7 +36,7 @@ class StockAnalytics
 
     private function value(): string
     {
-        return $this->isAdmin() ? 'COALESCE(b.stock_value, 0)' : '0';
+        return $this->seesMoney() ? 'COALESCE(b.stock_value, 0)' : '0';
     }
 
     /** @return array{items: int, low: int, out: int, stock_value?: string} */
@@ -50,7 +50,7 @@ class StockAnalytics
         )->first();
 
         $out = ['items' => (int) $r->n, 'low' => (int) $r->low, 'out' => (int) $r->out_of_stock];
-        if ($this->isAdmin()) {
+        if ($this->seesMoney()) {
             $out['stock_value'] = bcadd((string) $r->v, '0', 2);
         }
 
@@ -69,9 +69,9 @@ class StockAnalytics
     public function byCategory(AnalyticsFilters $f): Collection
     {
         $rows = $this->items($f)->selectRaw('c.name AS label, COUNT(*) AS n, SUM('.$this->value().') AS v')
-            ->groupBy('c.name')->orderByRaw($this->isAdmin() ? 'SUM(COALESCE(b.stock_value, 0)) DESC' : 'COUNT(*) DESC')->get();
+            ->groupBy('c.name')->orderByRaw($this->seesMoney() ? 'SUM(COALESCE(b.stock_value, 0)) DESC' : 'COUNT(*) DESC')->get();
 
-        return $rows->map(fn ($r) => ['label' => $r->label, 'items' => (int) $r->n] + ($this->isAdmin() ? ['value' => bcadd((string) $r->v, '0', 2)] : []));
+        return $rows->map(fn ($r) => ['label' => $r->label, 'items' => (int) $r->n] + ($this->seesMoney() ? ['value' => bcadd((string) $r->v, '0', 2)] : []));
     }
 
     /**
@@ -82,12 +82,12 @@ class StockAnalytics
     public function topItems(AnalyticsFilters $f, ?int $limit = null): Collection
     {
         $q = $this->items($f)->selectRaw("CONCAT(i.code, ' – ', i.name) AS label, u.name AS uom, COALESCE(b.quantity, 0) AS qty, ".$this->value().' AS v')
-            ->orderByRaw($this->isAdmin() ? 'v DESC' : 'qty DESC');
+            ->orderByRaw($this->seesMoney() ? 'v DESC' : 'qty DESC');
         if ($limit) {
             $q->limit($limit);
         }
 
-        return $q->get()->map(fn ($r) => ['label' => $r->label, 'uom' => $r->uom, 'quantity' => bcadd((string) $r->qty, '0', 2)] + ($this->isAdmin() ? ['value' => bcadd((string) $r->v, '0', 2)] : []));
+        return $q->get()->map(fn ($r) => ['label' => $r->label, 'uom' => $r->uom, 'quantity' => bcadd((string) $r->qty, '0', 2)] + ($this->seesMoney() ? ['value' => bcadd((string) $r->v, '0', 2)] : []));
     }
 
     /** Items at or below minimum, most urgent first. Percentage is unit-less so items with different UOMs compare fairly. @return Collection<int, array<string, mixed>> */
@@ -118,7 +118,7 @@ class StockAnalytics
      */
     public function valuationTrend(AnalyticsFilters $f, int $defaultMonths = 12): Collection
     {
-        if (! $this->isAdmin()) {
+        if (! $this->seesMoney()) {
             return collect();
         }
 
@@ -152,7 +152,7 @@ class StockAnalytics
      */
     public function bridge(AnalyticsFilters $f): array
     {
-        if (! $this->isAdmin()) {
+        if (! $this->seesMoney()) {
             return [];
         }
 
@@ -231,8 +231,8 @@ class StockAnalytics
             $out[] = [
                 'month' => $m->format('Y-m'),
                 'qty' => $qty,
-                'cost' => ($this->isAdmin() && $last && bccomp((string) $last->balance_after, '0', 2) > 0) ? bcdiv((string) $last->value_after, (string) $last->balance_after, 4) : null,
-                'rate' => ($this->isAdmin() && bccomp($inQty, '0', 2) > 0) ? bcdiv($inVal, $inQty, 4) : null,
+                'cost' => ($this->seesMoney() && $last && bccomp((string) $last->balance_after, '0', 2) > 0) ? bcdiv((string) $last->value_after, (string) $last->balance_after, 4) : null,
+                'rate' => ($this->seesMoney() && bccomp($inQty, '0', 2) > 0) ? bcdiv($inVal, $inQty, 4) : null,
             ];
         }
 

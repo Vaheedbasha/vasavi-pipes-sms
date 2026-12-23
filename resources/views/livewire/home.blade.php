@@ -55,7 +55,7 @@
                 :summary="'Inward against outward for each week of '.$monthName" />
         </x-sms.panel>
 
-        @if ($admin)
+        @if ($isAdmin)
             {{-- Pending approvals --}}
             <x-sms.panel title="Pending approvals" :description="$pendingTotal > 0 ? $pendingTotal.' waiting for an Admin' : 'Nothing is waiting'">
                 <ul class="divide-y divide-line">

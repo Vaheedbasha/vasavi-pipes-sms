@@ -2,4 +2,10 @@
 
 namespace App\Policies;
 
-class CategoryPolicy extends ApprovalMasterPolicy {}
+class CategoryPolicy extends ApprovalMasterPolicy
+{
+    protected function module(): string
+    {
+        return 'categories';
+    }
+}

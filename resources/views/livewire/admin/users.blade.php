@@ -48,7 +48,7 @@
             <x-sms.row wire:key="user-{{ $user->id }}">
                 <td class="whitespace-nowrap px-3 py-2.5"><button type="button" data-row-open wire:click="openView({{ $user->id }})" class="font-medium hover:text-primary-600 hover:underline">{{ $user->name }}</button> @if ($user->id === $me) <span class="ml-1 text-xs font-normal text-muted">(you)</span> @endif</td>
                 <td class="px-3 py-2.5 text-muted">{{ $user->email }}</td>
-                <td class="px-3 py-2.5">{{ $user->role->label() }}</td>
+                <td class="px-3 py-2.5">{{ $user->roleName() }}</td>
                 <td class="px-3 py-2.5"><x-sms.status-badge :status="$user->is_active ? 'active' : 'disabled'" /></td>
                 <td class="whitespace-nowrap px-3 py-2.5 text-muted">{{ $user->created_at?->format('d M Y') }}</td>
             </x-sms.row>
@@ -66,7 +66,7 @@
                 <x-sms.status-badge :status="$u->is_active ? 'active' : 'disabled'" />
             </div>
             <dl class="mt-4 grid gap-4 text-sm sm:grid-cols-2">
-                <div><dt class="text-xs text-muted">Role</dt><dd class="mt-0.5 text-ink">{{ $u->role->label() }}</dd></div>
+                <div><dt class="text-xs text-muted">Role</dt><dd class="mt-0.5 text-ink">{{ $u->roleName() }}</dd></div>
                 <div><dt class="text-xs text-muted">Created</dt><dd class="mt-0.5 text-ink">{{ $u->created_at?->format('d M Y') }}</dd></div>
             </dl>
             <div class="mt-5 flex flex-wrap items-center gap-2 border-t border-line pt-4">
@@ -96,7 +96,7 @@
                     <option value="{{ $value }}">{{ $label }}</option>
                 @endforeach
             </x-select.native>
-            <p class="text-xs text-muted">Admin: everything, including approvals, costs and users. Stores Operator: day-to-day stock entries, quantity views only.</p>
+            <p class="text-xs text-muted">What each role may do is set under Administration > Roles.</p>
         </form>
         <x-slot:footer>
             <x-button text="Cancel" color="secondary" outline wire:click="$set('createOpen', false)" />

@@ -31,7 +31,7 @@
                 <span class="flex size-8 items-center justify-center rounded-full bg-primary-700 text-xs font-semibold text-white">{{ $initials }}</span>
                 <span class="hidden text-left leading-tight md:block">
                     <span class="block max-w-32 truncate text-[13px] font-medium">{{ $user->name }}</span>
-                    <span class="block text-[11px] text-muted">{{ $user->role->label() }}</span>
+                    <span class="block text-[11px] text-muted">{{ $user->roleName() }}</span>
                 </span>
                 <span class="sr-only">Account menu</span>
             </button>
@@ -41,7 +41,7 @@
                 <div class="border-b border-line px-3 py-2">
                     <div class="truncate text-sm font-medium">{{ $user->name }}</div>
                     <div class="truncate text-xs text-muted">{{ $user->email }}</div>
-                    <div class="mt-1 text-xs text-muted">{{ $user->role->label() }}</div>
+                    <div class="mt-1 text-xs text-muted">{{ $user->roleName() }}</div>
                 </div>
                 <a href="{{ route('sms.password') }}" wire:navigate class="flex items-center gap-2 px-3 py-2 text-sm hover:bg-surface-2">
                     <x-icon name="key" class="size-4 shrink-0 text-muted" /> Change password

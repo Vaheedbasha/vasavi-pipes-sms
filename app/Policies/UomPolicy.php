@@ -10,27 +10,27 @@ class UomPolicy
 {
     public function viewAny(User $user): bool
     {
-        return $user->isAdmin();
+        return $user->hasPermission('uoms.view');
     }
 
     public function view(User $user, Uom $uom): bool
     {
-        return $user->isAdmin();
+        return $user->hasPermission('uoms.view');
     }
 
     public function create(User $user): bool
     {
-        return $user->isAdmin();
+        return $user->hasPermission('uoms.create');
     }
 
     public function update(User $user, Uom $uom): bool
     {
-        return $user->isAdmin();
+        return $user->hasPermission('uoms.edit');
     }
 
     public function toggleActive(User $user, Uom $uom): bool
     {
-        return $user->isAdmin();
+        return $user->hasPermission('uoms.deactivate');
     }
 
     // UOMs are deactivated, never deleted (they will be referenced by Items).

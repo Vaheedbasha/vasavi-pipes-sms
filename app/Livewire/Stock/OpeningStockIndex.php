@@ -63,7 +63,7 @@ class OpeningStockIndex extends Component
             ->when($this->filter('to'), fn (Builder $q, $v) => $q->whereDate('transaction_date', '<=', $v));
 
         // Monetary totals are loaded for Admin only.
-        return Auth::user()?->isAdmin() ? $query->withSum('lines', 'total_value') : $query;
+        return Auth::user()?->canSeeMoney() ? $query->withSum('lines', 'total_value') : $query;
     }
 
     protected function searchable(): array
@@ -93,7 +93,7 @@ class OpeningStockIndex extends Component
             'rows' => $this->rows(),
             'chips' => $chips,
             'statuses' => VoucherStatus::cases(),
-            'admin' => Auth::user()?->isAdmin() ?? false,
+            'admin' => Auth::user()?->canSeeMoney() ?? false,
         ]);
     }
 }

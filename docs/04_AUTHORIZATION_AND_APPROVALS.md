@@ -4,12 +4,25 @@
 
 ## 1. Roles
 
-Exactly two roles exist in V1:
+> **Changed 2026-12-23 (project author):** an Admin can create custom roles and choose their permissions (section 1A). The two built-in roles below remain.
 
-- `Admin`
-- `Stores Operator`
+Two built-in roles exist:
 
-Multiple users may share either role. No Employee role or employee self-service access is permitted in V1.
+- `Admin` (full access, locked)
+- `Stores Operator` (starts with the access Operators always had; an Admin may edit it; it cannot be deleted)
+
+Multiple users may share a role; each user holds exactly one. No Employee role or employee self-service access is permitted in V1.
+
+## 1A. Custom roles and permissions (2026-12-23)
+
+Admin > Roles creates a role (name, purpose) and ticks permissions in a module x action grid:
+
+- Modules: Dashboard, Items, Categories, Suppliers, Departments, Machines, Units of measure, Opening Stock, Inward, Outward, Stock Ledger, Reports.
+- Actions (where the module has them): View, Create / draft, Edit any, Post, Reverse, Approve / reject, Activate / deactivate, Export. Any action on a module also gives View.
+- Money is a separate permission (`money.view`): prices, values and cost reports. Without it a role sees quantities only, everywhere, and the data is never selected.
+- Users, Roles, Settings, Audit Trail, Recycle Bin and backups are Admin-only and are not permissions, so a custom role can never grant itself more.
+- The Admin role cannot be edited or deleted; Stores Operator can be edited but not deleted; a role held by users cannot be deleted. Approval of Items, Categories and Suppliers still applies: records created by users without the Approve permission wait for someone who has it (Admin-created records are approved directly).
+- Enforcement is server-side: policies read `User::hasPermission()`, report and export gates use the same keys, and menus follow the policies. Role creation, edits, deletion and assignment are audited.
 
 ## 2. High-level permission matrix
 

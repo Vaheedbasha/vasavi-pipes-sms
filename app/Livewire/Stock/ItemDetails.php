@@ -478,7 +478,7 @@ class ItemDetails extends Component
     public function render(): View
     {
         $user = Auth::user();
-        $admin = $user->isAdmin();
+        $admin = $user->canSeeMoney();
 
         $record = ctype_digit((string) $this->item)
             ? Item::query()->visibleTo($user)->with(['category:id,name', 'uom:id,name', 'balance' => fn ($q) => $admin ? $q : $q->select('item_id', 'quantity')])->find((int) $this->item)

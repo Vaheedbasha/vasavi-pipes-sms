@@ -60,7 +60,7 @@ class InwardShow extends Component
 
     public function render(): View
     {
-        $admin = Auth::user()?->isAdmin() ?? false;
+        $admin = Auth::user()?->canSeeMoney() ?? false;
 
         $voucher = InwardTransaction::query()->with(['supplier', 'creator:id,name', 'poster:id,name'])->findOrFail($this->voucherId);
         // Operators get the quantity only; amounts are never loaded for them.

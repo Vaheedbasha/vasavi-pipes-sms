@@ -57,7 +57,7 @@ class FinancialYearReport extends AnalyticsReport
     /** @return array{0: string, 1: AnalyticsFilters, 2: string, 3: string, 4: string} key, filters, series label, noun, suffix */
     private function metric(User $user, AnalyticsFilters $f): array
     {
-        if ($user->isAdmin()) {
+        if ($user->canSeeMoney()) {
             return ['net_value', $f, 'currency', '', 'consumption value'];
         }
 
@@ -68,7 +68,7 @@ class FinancialYearReport extends AnalyticsReport
 
     public function kpis(User $user, AnalyticsFilters $f): array
     {
-        $admin = $user->isAdmin();
+        $admin = $user->canSeeMoney();
         $svc = new ConsumptionAnalytics($user);
         $kpis = [];
         $prev = null;
@@ -94,7 +94,7 @@ class FinancialYearReport extends AnalyticsReport
 
     public function charts(User $user, AnalyticsFilters $f): array
     {
-        $admin = $user->isAdmin();
+        $admin = $user->canSeeMoney();
         $svc = new ConsumptionAnalytics($user);
         $years = $this->years($f);
         [$key, $mf, $format, $suffix, $noun] = $this->metric($user, $f);
@@ -202,7 +202,7 @@ class FinancialYearReport extends AnalyticsReport
 
     public function tableColumns(User $user, AnalyticsFilters $f): array
     {
-        $admin = $user->isAdmin();
+        $admin = $user->canSeeMoney();
         $cols = [['key' => 'department', 'label' => 'Department', 'type' => 'text', 'sortable' => true]];
         foreach ($this->years($f) as $fy) {
             $cols[] = ['key' => "fy_{$fy}", 'label' => FinancialYear::label($fy), 'type' => $admin ? 'money' : 'qty', 'sortable' => true];

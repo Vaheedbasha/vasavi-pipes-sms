@@ -39,7 +39,7 @@ class StockAnalysisReport extends AnalyticsReport
     {
         $k = (new StockAnalytics($user))->kpis($f);
         $out = [];
-        if ($user->isAdmin()) {
+        if ($user->canSeeMoney()) {
             $out[] = ['label' => 'Current stock value', 'value' => $this->money($k['stock_value']), 'note' => 'Today, at weighted average cost'];
         }
 
@@ -52,7 +52,7 @@ class StockAnalysisReport extends AnalyticsReport
 
     public function charts(User $user, AnalyticsFilters $f): array
     {
-        $admin = $user->isAdmin();
+        $admin = $user->canSeeMoney();
         $stock = new StockAnalytics($user);
         $inward = new InwardAnalytics($user);
         $consumption = new ConsumptionAnalytics($user);

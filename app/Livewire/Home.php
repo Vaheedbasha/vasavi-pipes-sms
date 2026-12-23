@@ -11,9 +11,11 @@ use App\Services\Analytics\ConsumptionAnalytics;
 use App\Services\AnalyticsExporter;
 use App\Services\DashboardData;
 use App\Support\FinancialYear;
+use App\Support\Navigation;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Title;
@@ -34,11 +36,25 @@ class Home extends Component
     #[Url(as: 'period', history: true)]
     public string $period = 'month';
 
+    public function mount(): void
+    {
+        $user = Auth::user();
+        if ($user->hasPermission('dashboard.view')) {
+            return;
+        }
+
+        // No dashboard for this role: go to the first screen the role can open.
+        $first = collect(Navigation::flat($user))->first();
+        abort_if($first === null, 403, 'Your role has no screens yet. Ask an Admin to give it some access.');
+        $this->redirect($first['url'], navigate: true);
+    }
+
     /** The dashboard's charts and figures as plain data, for the screen and for the PDF. @return array<string, mixed> */
     private function figures(): array
     {
         $user = Auth::user();
-        $admin = $user->isAdmin();
+        $admin = $user->canSeeMoney(); // sees money (named for the view)
+        $isAdmin = $user->isAdmin();
         $period = $this->period === 'fy' ? 'fy' : 'month';
 
         $today = CarbonImmutable::today();
@@ -62,7 +78,7 @@ class Home extends Component
             ->when(! $admin, fn ($q) => $q->select(['id', 'item_id', 'movement_type', 'source_type', 'source_id', 'transaction_date', 'quantity_in', 'quantity_out']))
             ->latest('id')->limit(8)->get();
 
-        $pending = $admin ? DashboardData::pendingForAdmin($user) : null;
+        $pending = $isAdmin ? DashboardData::pendingForAdmin($user) : null;
 
         $lowStock = DashboardData::lowStockQuery()->with(['uom:id,name', 'balance:item_id,quantity'])
             ->orderByRaw('COALESCE((SELECT quantity FROM item_balances WHERE item_balances.item_id = items.id), 0) / items.min_stock ASC')
@@ -74,15 +90,16 @@ class Home extends Component
 
         return [
             'admin' => $admin,
+            'isAdmin' => $isAdmin,
             'itemCount' => DashboardData::itemCount(),
             'lowCount' => DashboardData::lowStockCount(),
             'stockValue' => $admin ? DashboardData::stockValuation($user) : null,
             'flow' => DashboardData::monthFlow($user),
             'pending' => $pending,
             'pendingTotal' => $pending ? array_sum($pending) : 0,
-            'pendingNames' => $admin ? DashboardData::pendingRecordsForAdmin($user, 3) : null,
+            'pendingNames' => $isAdmin ? DashboardData::pendingRecordsForAdmin($user, 3) : null,
             'pendingStatus' => ApprovalStatus::PendingApproval->value,
-            'mySubmissions' => $admin ? collect() : DashboardData::mySubmissions($user),
+            'mySubmissions' => $isAdmin ? collect() : DashboardData::mySubmissions($user),
             'lowStock' => $lowStock,
             'period' => $period,
             'periodLabel' => $period === 'fy' ? FinancialYear::label(FinancialYear::current()) : $today->format('F Y'),
@@ -114,6 +131,7 @@ class Home extends Component
      */
     public function exportPdf(array $images = []): StreamedResponse
     {
+        Gate::authorize('reports.export');
         $user = Auth::user();
         $d = $this->figures();
         $admin = $d['admin'];

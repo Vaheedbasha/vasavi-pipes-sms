@@ -14,9 +14,9 @@ class InwardAnalytics
 {
     public function __construct(private readonly User $user) {}
 
-    public function isAdmin(): bool
+    public function seesMoney(): bool
     {
-        return $this->user->isAdmin();
+        return $this->user->canSeeMoney();
     }
 
     private function base(AnalyticsFilters $f): Builder
@@ -41,7 +41,7 @@ class InwardAnalytics
 
     private function total(): string
     {
-        return $this->isAdmin() ? 'l.line_total' : '0';
+        return $this->seesMoney() ? 'l.line_total' : '0';
     }
 
     /** @return Collection<int, array{key: string, label: string, uom: string, quantity: string, value?: string}> */
@@ -60,7 +60,7 @@ class InwardAnalytics
         $q = $this->base($f)->selectRaw("{$key} AS gkey, {$label} AS glabel, ".($group === 'item' ? 'u.name AS uom, ' : "'' AS uom, ").'SUM(l.quantity) AS qty, SUM('.$this->total().') AS v, COUNT(DISTINCT t.id) AS vouchers')
             ->groupByRaw($by.($group === 'item' ? ', u.name' : ''));
 
-        $q->orderByRaw(in_array($group, ['month', 'fy'], true) ? 'gkey ASC' : ($this->isAdmin() ? 'SUM(l.line_total) DESC' : 'SUM(l.quantity) DESC'));
+        $q->orderByRaw(in_array($group, ['month', 'fy'], true) ? 'gkey ASC' : ($this->seesMoney() ? 'SUM(l.line_total) DESC' : 'SUM(l.quantity) DESC'));
         if ($limit) {
             $q->limit($limit);
         }
@@ -71,7 +71,7 @@ class InwardAnalytics
             'uom' => (string) $r->uom,
             'quantity' => bcadd((string) $r->qty, '0', 2),
             'vouchers' => (int) $r->vouchers,
-        ] + ($this->isAdmin() ? ['value' => bcadd((string) $r->v, '0', 2)] : []));
+        ] + ($this->seesMoney() ? ['value' => bcadd((string) $r->v, '0', 2)] : []));
     }
 
     /** @return array<int, string> uom id => name, most active first */
@@ -87,6 +87,6 @@ class InwardAnalytics
         $r = $this->base($f)->selectRaw('COUNT(DISTINCT t.id) AS vouchers, COUNT(DISTINCT t.supplier_id) AS suppliers, COUNT(DISTINCT l.item_id) AS items, SUM('.$this->total().') AS v')->first();
 
         return ['vouchers' => (int) $r->vouchers, 'suppliers' => (int) $r->suppliers, 'items' => (int) $r->items]
-            + ($this->isAdmin() ? ['value' => bcadd((string) $r->v, '0', 2)] : []);
+            + ($this->seesMoney() ? ['value' => bcadd((string) $r->v, '0', 2)] : []);
     }
 }

@@ -59,7 +59,7 @@ class OpeningStockShow extends Component
 
     public function render(): View
     {
-        $admin = Auth::user()?->isAdmin() ?? false;
+        $admin = Auth::user()?->canSeeMoney() ?? false;
 
         // Operators get the quantity only; value columns are never loaded for them.
         $voucher = OpeningStock::query()->with(['creator:id,name', 'poster:id,name'])->findOrFail($this->voucherId);

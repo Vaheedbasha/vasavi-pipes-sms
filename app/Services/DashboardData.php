@@ -44,7 +44,7 @@ class DashboardData
 
     public static function stockValuation(User $actor): string
     {
-        if (! $actor->isAdmin()) {
+        if (! $actor->canSeeMoney()) {
             throw new AuthorizationException('Stock valuation is Admin-only.');
         }
 
@@ -149,7 +149,7 @@ class DashboardData
         $on ??= CarbonImmutable::today();
         $from = $on->startOfMonth();
         $to = $on->endOfMonth();
-        $admin = $user->isAdmin();
+        $admin = $user->canSeeMoney();
         $weeks = (int) ceil($from->daysInMonth / 7);
 
         $bucket = fn (string $dateCol) => "FLOOR((DAY({$dateCol}) - 1) / 7)";

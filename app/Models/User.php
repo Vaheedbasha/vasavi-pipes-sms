@@ -4,10 +4,12 @@ namespace App\Models;
 
 use App\Enums\Role;
 use App\Services\AuditLogger;
+use App\Support\Permissions;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Facades\DB;
@@ -36,12 +38,13 @@ class User extends Authenticatable
     protected static function booted(): void
     {
         static::updated(function (User $user) {
-            if ($user->wasChanged('role')) {
+            if ($user->wasChanged(['role', 'access_role_id'])) {
+                $names = AccessRole::query()->whereIn('id', array_filter([$user->getOriginal('access_role_id'), $user->access_role_id]))->pluck('name', 'id');
                 AuditLogger::record(
                     'user.role_changed',
                     $user,
-                    ['role' => $user->getOriginal('role')?->value],
-                    ['role' => $user->role->value],
+                    ['role' => $names[$user->getOriginal('access_role_id')] ?? $user->getOriginal('role')?->label()],
+                    ['role' => $names[$user->access_role_id] ?? $user->role->label()],
                 );
             }
 
@@ -54,6 +57,56 @@ class User extends Authenticatable
                 );
             }
         });
+    }
+
+    /** Permission keys memoised for this instance; see forgetPermissions(). @var array<string, true>|null */
+    private ?array $permissionSet = null;
+
+    public function accessRole(): BelongsTo
+    {
+        return $this->belongsTo(AccessRole::class, 'access_role_id');
+    }
+
+    /** The role whose permissions apply: the assigned one, or the built-in role matching the user's base kind. */
+    public function effectiveAccessRole(): AccessRole
+    {
+        return $this->accessRole ?? ($this->isAdmin() ? AccessRole::admin() : AccessRole::operator());
+    }
+
+    public function roleName(): string
+    {
+        return $this->effectiveAccessRole()->name;
+    }
+
+    /** Admin holds every permission; everyone else holds what their role grants. */
+    public function hasPermission(string $permission): bool
+    {
+        if ($this->isAdmin()) {
+            return true;
+        }
+
+        $this->permissionSet ??= array_fill_keys($this->effectiveAccessRole()->permissionKeys(), true);
+
+        return isset($this->permissionSet[$permission]);
+    }
+
+    /** Prices, values and cost reports. */
+    public function canSeeMoney(): bool
+    {
+        return $this->hasPermission(Permissions::MONEY);
+    }
+
+    public function forgetPermissions(): void
+    {
+        $this->permissionSet = null;
+        $this->unsetRelation('accessRole');
+    }
+
+    /** Give the user a role. An Admin-role user is an Admin; any other role makes them a non-Admin (a custom role can never reach the Admin-only areas). */
+    public function assignAccessRole(AccessRole $role): void
+    {
+        $this->forceFill(['role' => $role->isAdminRole() ? Role::Admin : Role::StoresOperator, 'access_role_id' => $role->getKey()])->save();
+        $this->forgetPermissions();
     }
 
     public function isAdmin(): bool
@@ -102,7 +155,7 @@ class User extends Authenticatable
 
     public function changeRole(Role $role): void
     {
-        $this->forceFill(['role' => $role])->save();
+        $this->assignAccessRole($role === Role::Admin ? AccessRole::admin() : AccessRole::operator());
     }
 
     /**
@@ -111,14 +164,16 @@ class User extends Authenticatable
      *
      * @return array{0: User, 1: string}
      */
-    public static function provision(string $name, string $email, Role $role): array
+    public static function provision(string $name, string $email, Role|AccessRole $role): array
     {
+        $accessRole = $role instanceof AccessRole ? $role : ($role === Role::Admin ? AccessRole::admin() : AccessRole::operator());
+        $role = $accessRole->isAdminRole() ? Role::Admin : Role::StoresOperator;
         $plain = static::generateTemporaryPassword();
 
         $user = new static(['name' => $name, 'email' => $email, 'password' => $plain]);
-        $user->forceFill(['role' => $role, 'is_active' => true, 'must_change_password' => true, 'email_verified_at' => now()])->save();
+        $user->forceFill(['role' => $role, 'access_role_id' => $accessRole->getKey(), 'is_active' => true, 'must_change_password' => true, 'email_verified_at' => now()])->save();
 
-        AuditLogger::record('user.created', $user, after: ['role' => $role->value, 'email' => $email, 'via' => 'admin-issued temporary password']);
+        AuditLogger::record('user.created', $user, after: ['role' => $accessRole->name, 'email' => $email, 'via' => 'admin-issued temporary password']);
 
         return [$user, $plain];
     }

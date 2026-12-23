@@ -56,7 +56,7 @@ class Items extends Component
 
     protected function tableQuery(): Builder
     {
-        $admin = Auth::user()?->isAdmin() ?? false;
+        $admin = Auth::user()?->canSeeMoney() ?? false;
 
         return $this->baseQuery()
             ->with(['category:id,name', 'uom:id,name'])
@@ -119,7 +119,7 @@ class Items extends Component
             'categories' => $categories,
             'filterCategories' => $filterCategories,
             'uoms' => Uom::selectable()->orderBy('name')->get(['id', 'name']),
-            'admin' => Auth::user()?->isAdmin() ?? false,
+            'admin' => Auth::user()?->canSeeMoney() ?? false,
         ]);
     }
 }

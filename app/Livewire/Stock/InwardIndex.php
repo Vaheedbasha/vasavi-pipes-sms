@@ -75,7 +75,7 @@ class InwardIndex extends Component
             ->when($this->filter('to'), fn (Builder $q, $v) => $q->whereDate('transaction_date', '<=', $v));
 
         // Monetary totals are loaded for Admin only.
-        return Auth::user()?->isAdmin() ? $query->withSum('lines', 'line_total') : $query;
+        return Auth::user()?->canSeeMoney() ? $query->withSum('lines', 'line_total') : $query;
     }
 
     protected function searchable(): array
@@ -112,7 +112,7 @@ class InwardIndex extends Component
             'statuses' => VoucherStatus::cases(),
             'suppliers' => $suppliers,
             'items' => $items,
-            'admin' => Auth::user()?->isAdmin() ?? false,
+            'admin' => Auth::user()?->canSeeMoney() ?? false,
         ]);
     }
 }

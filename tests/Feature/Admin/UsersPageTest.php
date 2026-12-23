@@ -4,6 +4,7 @@ namespace Tests\Feature\Admin;
 
 use App\Enums\Role;
 use App\Livewire\Admin\Users;
+use App\Models\AccessRole;
 use App\Models\AuditLog;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -39,7 +40,7 @@ class UsersPageTest extends TestCase
             ->call('openCreate')
             ->set('name', 'Ravi Operator')
             ->set('email', 'Ravi@Example.test')
-            ->set('role', Role::StoresOperator->value)
+            ->set('role', (string) AccessRole::operator()->id)
             ->call('create')
             ->assertHasNoErrors();
 
@@ -77,13 +78,13 @@ class UsersPageTest extends TestCase
         $operator = User::factory()->create();
 
         Livewire::actingAs($this->admin)->test(Users::class)
-            ->call('openRole', $operator->id)->set('newRole', Role::Admin->value)->call('saveRole')
+            ->call('openRole', $operator->id)->set('newRole', (string) AccessRole::admin()->id)->call('saveRole')
             ->assertHasNoErrors()->assertSet('roleOpen', false);
         $this->assertSame(Role::Admin, $operator->fresh()->role);
 
         // Yourself.
         Livewire::actingAs($this->admin)->test(Users::class)
-            ->call('openRole', $this->admin->id)->set('newRole', Role::StoresOperator->value)->call('saveRole')
+            ->call('openRole', $this->admin->id)->set('newRole', (string) AccessRole::operator()->id)->call('saveRole')
             ->assertHasErrors('newRole');
         $this->assertSame(Role::Admin, $this->admin->fresh()->role);
     }
@@ -144,7 +145,7 @@ class UsersPageTest extends TestCase
         Livewire::actingAs($this->admin)->test(Users::class)
             ->set('search', 'zed')->assertSee('Zed Operator')->assertDontSee('Amy Operator')
             ->set('search', '')->set('filters.status', 'disabled')->assertSee('Amy Operator')->assertDontSee('Zed Operator')
-            ->call('clearFilters')->set('filters.role', Role::Admin->value)->assertSee('Asha Admin')->assertDontSee('Zed Operator')
+            ->call('clearFilters')->set('filters.role', (string) AccessRole::admin()->id)->assertSee('Asha Admin')->assertDontSee('Zed Operator')
             ->call('clearFilters')->call('sort', 'name')->call('sort', 'name')->assertSeeInOrder(['Zed Operator', 'Asha Admin']);
     }
 

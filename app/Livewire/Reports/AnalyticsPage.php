@@ -15,6 +15,7 @@ use App\Services\AnalyticsExporter;
 use App\Support\FinancialYear;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Gate;
 use Livewire\Attributes\Url;
 use Livewire\Component;
 use Livewire\WithPagination;
@@ -146,6 +147,7 @@ abstract class AnalyticsPage extends Component
     /** @param  array<string, string>  $images */
     private function download(string $format, string $scope, array $images = []): StreamedResponse
     {
+        Gate::authorize('reports.export');
         $scope = $scope === 'all' ? 'all' : 'filtered';
         $filters = $scope === 'filtered' ? $this->activeFilters() : ['fy' => 'all', 'compare' => $this->report()->defaultCompare()];
 
@@ -181,7 +183,7 @@ abstract class AnalyticsPage extends Component
             'sortKey' => $sort,
             'table' => $table,
             'tableTitle' => $report->tableHeading($user, $parsed),
-            'admin' => $user->isAdmin(),
+            'admin' => $user->canSeeMoney(),
             'keys' => $keys,
             'financialYears' => FinancialYear::options(),
             'departments' => $show('department') ? Department::query()->orderBy('name')->get(['id', 'name']) : collect(),

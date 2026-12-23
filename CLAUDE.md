@@ -41,7 +41,7 @@ Do not introduce Docker, Redis, microservices, a Node.js backend, or other infra
 
 ## 3. Core business rules that must not be violated
 
-- There are exactly two application roles in V1: `Admin` and `Stores Operator`.
+- There are two built-in roles, `Admin` (full access, locked) and `Stores Operator` (editable), plus any custom roles an Admin creates under Administration > Roles (project author decision 2026-12-23; see `docs/04`). A custom role is a set of module/action permissions and a Money permission; it can never reach the Admin-only areas (Users, Roles, Settings, Audit Trail, Recycle Bin, backups).
 - There is no Employee Master and no employee login/self-service module.
 - `Requested By` on an Outward voucher is a manual text field, not an Employee relation.
 - Department is mandatory on Outward; Machine is optional.

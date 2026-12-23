@@ -38,7 +38,7 @@ class SupplierShow extends Component
     public function render(): View
     {
         $user = Auth::user();
-        $admin = $user->isAdmin();
+        $admin = $user->canSeeMoney();
 
         $items = DB::table('inward_lines as l')
             ->join('inward_transactions as t', 't.id', '=', 'l.inward_transaction_id')

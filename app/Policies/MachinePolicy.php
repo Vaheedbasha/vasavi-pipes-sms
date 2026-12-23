@@ -10,27 +10,27 @@ class MachinePolicy
 {
     public function viewAny(User $user): bool
     {
-        return $user->isAdmin();
+        return $user->hasPermission('machines.view');
     }
 
     public function view(User $user, Machine $machine): bool
     {
-        return $user->isAdmin();
+        return $user->hasPermission('machines.view');
     }
 
     public function create(User $user): bool
     {
-        return $user->isAdmin();
+        return $user->hasPermission('machines.create');
     }
 
     public function update(User $user, Machine $machine): bool
     {
-        return $user->isAdmin();
+        return $user->hasPermission('machines.edit');
     }
 
     public function toggleActive(User $user, Machine $machine): bool
     {
-        return $user->isAdmin();
+        return $user->hasPermission('machines.deactivate');
     }
 
     // Deactivate, never delete: referenced by posted transactions.

@@ -49,8 +49,8 @@ class AuditLogTest extends TestCase
         $user->changeRole(Role::Admin);
 
         $log = AuditLog::where('action', 'user.role_changed')->firstOrFail();
-        $this->assertSame('stores_operator', $log->before['role']);
-        $this->assertSame('admin', $log->after['role']);
+        $this->assertSame('Stores Operator', $log->before['role']);
+        $this->assertSame('Admin', $log->after['role']);
     }
 
     public function test_disable_and_enable_are_audited(): void
