@@ -13,7 +13,7 @@ use Livewire\Attributes\Layout;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\Title;
 use Livewire\Component;
-use TallStackUI\Traits\Interactions;
+use TallStackUi\Traits\Interactions;
 
 /** Administration > Roles (Admin only): create roles and choose which modules and actions each one may use. */
 #[Layout('layouts.app', ['crumbs' => [['Administration & Control'], ['Roles']]])]
