@@ -305,7 +305,7 @@
                             @endif
                         </span>
                         @if ($modalFull)
-                            <a href="{{ $modalFull }}" wire:navigate class="inline-flex items-center gap-1 font-medium text-primary-600 hover:underline">Open full page <x-icon name="arrow-top-right-on-square" class="size-3.5" /></a>
+                            <a href="{{ $modalFull }}" target="_blank" rel="noopener" class="inline-flex items-center gap-1 font-medium text-primary-600 hover:underline">Open full page <x-icon name="arrow-top-right-on-square" class="size-3.5" /></a>
                         @endif
                     </div>
                 @endif

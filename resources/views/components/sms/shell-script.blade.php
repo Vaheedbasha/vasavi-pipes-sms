@@ -169,6 +169,21 @@
     });
 </script>
 
+{{-- A record pop-up (supplier, item, voucher) that was open when the person followed "Open full page" is stored open in the
+     page cache. Going Back restores it as a dimmed page with an empty box, so close any restored pop-up. --}}
+<script>
+    (function () {
+        // Pop-ups on list screens use `show`, the Item Details pop-up uses `showModal`.
+        const closeRestoredPopup = () => {
+            if (! window.Livewire) return;
+            const open = window.Livewire.all().some((c) => c.$wire.show === true || c.$wire.showModal === true);
+            if (open) window.Livewire.dispatch('modal-close');
+        };
+        document.addEventListener('livewire:navigated', closeRestoredPopup);
+        window.addEventListener('pageshow', (e) => { if (e.persisted) closeRestoredPopup(); });
+    })();
+</script>
+
 {{-- TallStackUI's native select renders its label without linking it to the control. Link them (and keep doing so as
      Livewire re-renders) so the label names the select for screen readers and clicking the label focuses it. --}}
 <script>

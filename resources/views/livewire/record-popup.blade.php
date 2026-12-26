@@ -9,7 +9,7 @@
                         @endif
                     </span>
                     @if ($full)
-                        <a href="{{ $full }}" wire:navigate class="inline-flex items-center gap-1 font-medium text-primary-600 hover:underline">Open full page <x-icon name="arrow-top-right-on-square" class="size-3.5" /></a>
+                        <a href="{{ $full }}" target="_blank" rel="noopener" class="inline-flex items-center gap-1 font-medium text-primary-600 hover:underline">Open full page <x-icon name="arrow-top-right-on-square" class="size-3.5" /></a>
                     @endif
                 </div>
 
